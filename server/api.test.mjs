@@ -4,7 +4,7 @@ import express from 'express';
 import {createApi} from './api.mjs';
 import {randomUUID} from 'node:crypto';
 
-test('parent and child accounts, isolation, rewards, images and sessions', {skip:!process.env.PIP_TEST_DATABASE_URL,timeout:120000}, async()=>{
+test('parent and child accounts, isolation, rewards, emoji-only profiles and sessions', {skip:!process.env.PIP_TEST_DATABASE_URL,timeout:120000}, async()=>{
  const delivered=[];
  const api=createApi({databaseUrl:process.env.PIP_TEST_DATABASE_URL,secure:false,childPictureKey:'a'.repeat(64),resetOrigin:'https://pip.example.test',sendResetEmail:async(to,link)=>{delivered.push({to,link});}});
  const root=express();root.use('/api',api);
@@ -66,12 +66,12 @@ test('parent and child accounts, isolation, rewards, images and sessions', {skip
   const allAfter=await parent('/items',{kind:'chore',scope:'all',name:'All current children',points:4},201);
   assert.equal(allAfter.assignmentIds.length,2);
   await parent('/chores/archive',{id:allAfter.choreId});
-  const task=await parent('/items',{kind:'chore',childId:ch.id,name:'Test chore',points:100,icon:'⭐',color:'#b6ffcc',image},201);
+  await parent('/items',{kind:'chore',childId:ch.id,name:'Blocked upload',points:100,image},400);
+  const task=await parent('/items',{kind:'chore',childId:ch.id,name:'Test chore',points:100,icon:'⭐',color:'#b6ffcc'},201);
   const goal=await parent('/items',{kind:'goal',childId:ch.id,name:'Test reward',points:60,icon:'🎁'},201);
   let d=await kid('/dashboard');assert.equal(d.chores[0].id,task.id);assert.equal(d.goals[0].id,goal.id);
-  assert.equal((await kid('/media/'+d.chores[0].media_id)).byteLength>0,true);
-  await other('/media/'+d.chores[0].media_id,undefined,404);
-  await kid2('/media/'+d.chores[0].media_id,undefined,404);
+  assert.equal(d.chores[0].media_id,null);
+  assert.equal(d.chores[0].icon,'⭐');
   await kid2('/complete',{id:task.id},404);
   await kid('/complete',{id:task.id});await kid('/complete',{id:task.id});
   d=await kid('/dashboard');assert.equal(d.pending.length,1);assert.equal(d.balance,0);
@@ -91,9 +91,9 @@ test('parent and child accounts, isolation, rewards, images and sessions', {skip
   await parent('/redemptions/review',{id:redemption.id,action:'approve'});
   await parent('/redemptions/review',{id:redemption.id,action:'fulfill'});
   d=await kid('/dashboard');assert.equal(d.balance,40);assert.equal(d.goals.length,0);assert.equal(d.lifetime,100);
-  await kid('/profile',{theme:'ocean',emoji:'🐸',image});
-  const profile=(await kid('/session')).user;assert.equal(profile.theme,'ocean');assert.equal(profile.emoji,'🐸');assert.ok(profile.avatar_media_id);
-  await kid2('/media/'+profile.avatar_media_id,undefined,404);
+  await kid('/profile',{theme:'ocean',emoji:'🐸',image},400);
+  await kid('/profile',{theme:'ocean',emoji:'🐸'});
+  const profile=(await kid('/session')).user;assert.equal(profile.theme,'ocean');assert.equal(profile.emoji,'🐸');assert.equal(profile.avatar_media_id,null);
   await parent('/children/reset',{childId:ch.id,pictures:replacement});
   await kid('/dashboard',undefined,401);
   await kid('/login',{role:'child',login:ch.login,pictures:seq},401);

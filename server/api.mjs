@@ -64,7 +64,7 @@ export function createApi(options={}) {
  const actorInfo=async(s)=>{if(!s)return null;const profile=await one(pool,s.parent_id?'SELECT id,display_name,emoji,theme,avatar_media_id FROM parents WHERE id=$1 AND family_id=$2':'SELECT id,display_name,emoji,theme,avatar_media_id FROM children WHERE id=$1 AND family_id=$2',[s.parent_id||s.child_id,s.family_id]);return {...profile,role:s.parent_id?'parent':'child',family_id:s.family_id};};
 
  app.use((req,res,next)=>{res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');if(!pool)return res.status(503).json({error:'DATABASE_URL is not configured on the server.'});if(!['GET','HEAD','OPTIONS'].includes(req.method)){const origin=req.get('origin');const host=req.get('host');const allowed=options.origin?[options.origin]:secure?['https://'+host]:['http://'+host,'https://'+host];if(!origin||!allowed.includes(origin)||!req.is('application/json'))return res.status(403).json({error:'Request origin or content type not allowed.'});}next();});
- app.use(express.json({limit:'4mb'}));
+ app.use(express.json({limit:'64kb'}));
  app.get('/session',wrap(async(req,res)=>res.json({user:await actorInfo(await session(req))})));
  app.post('/register',wrap(async(req,res)=>{
   const login=email(req.body.email), secret=password(req.body.password), name=str(req.body.name,80), family=str(req.body.family,80);
@@ -259,27 +259,15 @@ export function createApi(options={}) {
  app.post('/profile',auth,wrap(async(req,res)=>{
   const s=req.actor, b=req.body;
   await tx(async db=>{await familyLock(db,s);const id=s.parent_id||s.child_id,table=s.parent_id?'parents':'children';const p=await one(db,'SELECT display_name,emoji,theme,avatar_media_id FROM '+table+' WHERE family_id=$1 AND id=$2',[s.family_id,id]);const name=b.name===undefined?p.display_name:str(b.name,80),emoji=b.emoji===undefined?p.emoji:str(b.emoji,32),theme=b.theme??p.theme;if(!themes.includes(theme))fail(400,'Unknown theme.');
-   let media=p.avatar_media_id;if(b.image!==undefined)media=b.image===null?null:await saveImage(db,s,b.image);
+   if(b.image!==undefined&&b.image!==null)fail(400,'Picture uploads are disabled. Choose an emoji instead.');
+   const media=b.emoji!==undefined||b.image===null?null:p.avatar_media_id;
    await db.query('UPDATE '+table+' SET display_name=$1,emoji=$2,theme=$3,avatar_media_id=$4 WHERE family_id=$5 AND id=$6',[name,emoji,theme,media,s.family_id,id]);
   });res.json({ok:true});
- }));
- async function saveImage(db,s,image){
-  if(typeof image!=='string'||image.length>2800000)fail(400,'Image must be under 2 MB.');
-  const m=image.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);if(!m)fail(400,'Choose a PNG, JPEG or WebP image.');
-  const bytes=Buffer.from(m[2],'base64');if(!bytes.length||bytes.length>2*1024*1024)fail(400,'Image must be under 2 MB.');
-  const valid=m[1]==='image/png'?bytes.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')):m[1]==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
-  if(!valid)fail(400,'Image format does not match.');
-  return (await one(db,'INSERT INTO media(family_id,object_key,mime_type,size_bytes,data) VALUES($1,$2,$3,$4,$5) RETURNING id',[s.family_id,'pip:'+randomUUID(),m[1],bytes.length,bytes])).id;
- }
- app.get('/media/:id',auth,wrap(async(req,res)=>{
-  const s=req.actor,id=uid(req.params.id);
-  const row=await one(pool,"SELECT m.mime_type,m.data FROM media m WHERE m.family_id=$1 AND m.id=$2 AND ($3::uuid IS NOT NULL OR EXISTS(SELECT 1 FROM children ch WHERE ch.id=$4 AND ch.avatar_media_id=m.id) OR EXISTS(SELECT 1 FROM chores c JOIN chore_assignments a ON a.chore_id=c.id WHERE c.media_id=m.id AND a.child_id=$4 AND a.active AND c.active) OR EXISTS(SELECT 1 FROM prizes p JOIN goals g ON g.prize_id=p.id WHERE p.media_id=m.id AND g.child_id=$4 AND g.status='active' AND p.active))",[s.family_id,id,s.parent_id,s.child_id]);
-  if(!row?.data)fail(404,'Image not found.');res.set('Content-Type',row.mime_type).set('Content-Security-Policy',"default-src 'none'").send(row.data);
  }));
  app.post('/items',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,b=req.body;const kind=b.kind;if(!['chore','goal'].includes(kind))fail(400,'Invalid item type.');
   const name=str(b.name,120),icon=str(b.icon||'⭐',32),points=amount(b.points),color=/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#b6ffcc';
-  const result=await tx(async db=>{await familyLock(db,s);const day=await dateFor(db,s),media=b.image?await saveImage(db,s,b.image):null;
+  const result=await tx(async db=>{await familyLock(db,s);const day=await dateFor(db,s),media=null;if(b.image!==undefined&&b.image!==null)fail(400,'Picture uploads are disabled. Choose an emoji instead.');
    if(kind==='chore'){
     const scope=b.scope??(b.childId?'selected':'all');
     if(!['all','selected'].includes(scope))fail(400,'Invalid assignment option.');
