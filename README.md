@@ -15,11 +15,14 @@ For a production deployment, use a Node.js host, run `npm install`, `npm run bui
 ## Accounts
 Create a parent account and family. Add children from the parent dashboard and choose six pictures in order twice. Their generated login code is displayed in Profile when the child is selected. Children use that code and the picture sequence to sign in on another device. Parent can reset the sequence, which revokes the child's existing sessions. Sessions expire after 30 days. Sign out before changing roles on a shared device.
 
+## Parent password recovery
+The login screen includes Forgot password. Recovery uses Resend transactional email. Configure server-only `RESEND_API_KEY`, `RESET_EMAIL_FROM` (an authorized sender), and `PASSWORD_RESET_ORIGIN` (the public HTTPS origin, or http://localhost:5173 for a local-only test). The app will not send reset email until these values are configured. Do not publish credentials. Links expire in 30 minutes, are single-use, and invalidate existing parent sessions and other reset links when redeemed. `database/003_password_recovery.sql` adds the token table and must be applied before enabling recovery. No child data is changed.
+
 ## Implemented
 Separate authenticated parent/child dashboards, profile emoji/image/name, eight saved themes, chores with recurrence, parent archive controls, goal/prize requests, approvals and refunds, reward ledger, balance adjustments, custom currencies, family/child authorization, image uploads (PNG/JPEG/WebP up to 2 MB in Neon), and five-second dashboard polling plus refresh on focus. Local preview sample data is not imported automatically; there is no safe way to treat old client-local earned points as trusted server data.
 
 ## Remaining
-Production hosting/HTTPS, live application integration tests, password recovery and email verification, additional parent invitations, games and squishy inventory UI, offline/PWA support. The existing games and inventory schema is preserved. Uploaded images are retained for history, not deleted automatically. No external storage account is required for this initial implementation; monitor Neon storage usage.
+Production hosting/HTTPS, live application integration tests, email verification, additional parent invitations, games and squishy inventory UI, offline/PWA support. The existing games and inventory schema is preserved. Uploaded images are retained for history, not deleted automatically. No external storage account is required for this initial implementation; monitor Neon storage usage.
 
 ## Checks
 `npm run check:server` checks Node syntax. `npm run build` checks TypeScript and bundles the UI. Verify parent/child logins, permissions, duplicate completion prevention, approvals, redemption/refund, media and cross-device synchronization against a test family before using real accounts.

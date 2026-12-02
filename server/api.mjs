@@ -83,6 +83,45 @@ export function createApi(options={}) {
   await pool.query('DELETE FROM pip_login_attempts WHERE bucket=$1',[hash('login:'+login)]);
   res.cookie(cookieName,t,cookieOptions).json({ok:true});
  }));
+ app.post('/forgot-password',wrap(async(req,res)=>{
+  if(!options.sendResetEmail||!options.resetOrigin)fail(503,'Password recovery email is not configured yet.');
+  const login=email(req.body.email);
+  if(!await rate(pool,'reset-request-ip:'+req.ip,20))fail(429,'Too many requests. Try again in 15 minutes.');
+  const allowed=await rate(pool,'reset-request-login:'+login,3);
+  const reply=()=>res.json({ok:true,message:'If a parent account exists for that email, a password reset link will be sent.'});
+  if(!allowed)return reply();
+  const c=await one(pool,'SELECT id,family_id,parent_id FROM pip_credentials WHERE login=$1 AND parent_id IS NOT NULL',[login]);
+  if(!c)return reply();
+  const raw=randomBytes(32).toString('hex');
+  await tx(async db=>{
+   await familyLock(db,c);
+   await db.query("INSERT INTO pip_password_resets(token_hash,credential_id,expires_at) VALUES($1,$2,now()+interval '30 minutes')",[hash(raw),c.id]);
+  });
+  // Never send tokens to the browser API response or log them. The URL is configured, not taken from the request.
+  try{await options.sendResetEmail(login,options.resetOrigin+'/#reset='+raw);}
+  catch{console.error('Pip password reset email delivery failed');}
+  return reply();
+ }));
+ app.post('/reset-password',wrap(async(req,res)=>{
+  if(!await rate(pool,'reset-submit-ip:'+req.ip,30))fail(429,'Too many attempts. Try again in 15 minutes.');
+  const raw=req.body.token,secret=password(req.body.password);
+  if(typeof raw!=='string'||!/^[a-f0-9]{64}$/.test(raw))fail(400,'This reset link is invalid or expired. Request a new one.');
+  const tokenHash=hash(raw);
+  const record=await one(pool,'SELECT c.id credential_id,c.family_id,c.parent_id,c.login FROM pip_password_resets r JOIN pip_credentials c ON c.id=r.credential_id WHERE r.token_hash=$1 AND r.used_at IS NULL AND r.expires_at>now() AND c.parent_id IS NOT NULL',[tokenHash]);
+  if(!record)fail(400,'This reset link is invalid or expired. Request a new one.');
+  const encoded=await encode(secret);
+  await tx(async db=>{
+   await familyLock(db,record);
+   const valid=await one(db,'SELECT token_hash FROM pip_password_resets WHERE token_hash=$1 AND credential_id=$2 AND used_at IS NULL AND expires_at>now() FOR UPDATE',[tokenHash,record.credential_id]);
+   if(!valid)fail(400,'This reset link is invalid or expired. Request a new one.');
+   await db.query('UPDATE pip_credentials SET password_hash=$1 WHERE id=$2 AND parent_id IS NOT NULL',[encoded,record.credential_id]);
+   await db.query('UPDATE pip_password_resets SET used_at=now() WHERE credential_id=$1 AND used_at IS NULL',[record.credential_id]);
+   await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[record.credential_id]);
+   await db.query('DELETE FROM pip_login_attempts WHERE bucket=$1',[hash('login:'+record.login)]);
+   await audit(db,record,'recover_password','parent',record.parent_id);
+  });
+  res.json({ok:true});
+ }));
  app.post('/logout',wrap(async(req,res)=>{const t=token(req);if(t)await pool.query('DELETE FROM pip_sessions WHERE token_hash=$1',[hash(t)]);res.clearCookie(cookieName,{httpOnly:true,secure,sameSite:'strict',path:'/'}).json({ok:true});}));
 
  app.get('/dashboard',auth,wrap(async(req,res)=>{
@@ -128,7 +167,7 @@ export function createApi(options={}) {
   const record=await one(pool,'SELECT password_hash FROM pip_credentials WHERE id=$1',[s.credential_id]);
   if(!record||!await rate(pool,'password:'+s.credential_id,8)||!await verify(old,record.password_hash))fail(400,'Current password does not match or too many attempts.');
   const encoded=await encode(next);
-  const t=await tx(async db=>{await familyLock(db,s);const updated=await one(db,'UPDATE pip_credentials SET password_hash=$1 WHERE id=$2 AND password_hash=$3 RETURNING id',[encoded,s.credential_id,record.password_hash]);if(!updated)fail(409,'Password was changed elsewhere. Sign in again.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[s.credential_id]);await audit(db,s,'change_password','parent',s.parent_id);return loginSession(db,res,s.credential_id,null);});
+  const t=await tx(async db=>{await familyLock(db,s);const updated=await one(db,'UPDATE pip_credentials SET password_hash=$1 WHERE id=$2 AND password_hash=$3 RETURNING id',[encoded,s.credential_id,record.password_hash]);if(!updated)fail(409,'Password was changed elsewhere. Sign in again.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[s.credential_id]);await db.query('UPDATE pip_password_resets SET used_at=now() WHERE credential_id=$1 AND used_at IS NULL',[s.credential_id]);await audit(db,s,'change_password','parent',s.parent_id);return loginSession(db,res,s.credential_id,null);});
   res.cookie(cookieName,t,cookieOptions).json({ok:true});
  }));
  app.post('/children/profile',auth,wrap(async(req,res)=>{

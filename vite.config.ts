@@ -2,8 +2,9 @@ import {defineConfig,loadEnv} from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import {createApi} from './server/api.mjs';
+import {recoveryOptions} from './server/mail.mjs';
 export default defineConfig(({mode})=>{
  const env=loadEnv(mode,'.','');
- const api=createApi({databaseUrl:env.DATABASE_URL,secure:false});
+ const api=createApi({databaseUrl:env.DATABASE_URL,secure:false,...recoveryOptions(env)});
  return {plugins:[react(),tailwindcss(),{name:'pip-api',configureServer(server){server.middlewares.use('/api',api);},configurePreviewServer(server){server.middlewares.use('/api',api);}}]};
 });

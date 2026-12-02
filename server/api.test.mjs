@@ -5,7 +5,8 @@ import {createApi} from './api.mjs';
 import {randomUUID} from 'node:crypto';
 
 test('parent and child accounts, isolation, rewards, images and sessions', {skip:!process.env.PIP_TEST_DATABASE_URL,timeout:120000}, async()=>{
- const api=createApi({databaseUrl:process.env.PIP_TEST_DATABASE_URL,secure:false});
+ const delivered=[];
+ const api=createApi({databaseUrl:process.env.PIP_TEST_DATABASE_URL,secure:false,resetOrigin:'https://pip.example.test',sendResetEmail:async(to,link)=>{delivered.push({to,link});}});
  const root=express();root.use('/api',api);
  const server=await new Promise(resolve=>{const s=root.listen(0,'127.0.0.1',()=>resolve(s));});
  const origin='http://127.0.0.1:'+server.address().port;
@@ -78,5 +79,29 @@ test('parent and child accounts, isolation, rewards, images and sessions', {skip
   await secondParent('/dashboard',undefined,401);
   assert.equal((await parent('/session')).user.role,'parent');
   await kid('/logout',{});assert.equal((await kid('/session')).user,null);
+  const recovery=client();
+  const unknown=await recovery('/forgot-password',{email:'missing-'+randomUUID()+'@example.test'});
+  assert.equal(delivered.length,0);
+  const requested=await recovery('/forgot-password',{email:parentEmail});
+  assert.deepEqual(requested,unknown);
+  assert.equal(delivered.length,1);assert.equal(delivered[0].to,parentEmail);
+  const first=new URL(delivered[0].link);assert.equal(first.origin,'https://pip.example.test');
+  const resetToken=new URLSearchParams(first.hash.slice(1)).get('reset');assert.match(resetToken,/^[a-f0-9]{64}$/);
+  await recovery('/reset-password',{token:'0'.repeat(64),password:password+'-reset'},400);
+  await recovery('/forgot-password',{email:parentEmail});
+  const secondToken=new URLSearchParams(new URL(delivered[1].link).hash.slice(1)).get('reset');
+  await secondParent('/login',{role:'parent',login:parentEmail,password:password+'-new'});
+  await recovery('/reset-password',{token:resetToken,password:password+'-reset'});
+  await recovery('/reset-password',{token:resetToken,password:password+'-again'},400);
+  await recovery('/reset-password',{token:secondToken,password:password+'-again'},400);
+  await parent('/dashboard',undefined,401);await secondParent('/dashboard',undefined,401);
+  await secondParent('/login',{role:'parent',login:parentEmail,password:password+'-new'},401);
+  await secondParent('/login',{role:'parent',login:parentEmail,password:password+'-reset'});
+  assert.equal((await secondParent('/dashboard?child='+ch.id)).balance,40);
+  await recovery('/forgot-password',{email:parentEmail});
+  const thirdToken=new URLSearchParams(new URL(delivered[2].link).hash.slice(1)).get('reset');
+  await secondParent('/password',{currentPassword:password+'-reset',newPassword:password+'-final'});
+  await recovery('/reset-password',{token:thirdToken,password:password+'-again'},400);
+
  }finally{await new Promise(resolve=>server.close(resolve));await api.locals.close();}
 });

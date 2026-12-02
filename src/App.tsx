@@ -48,7 +48,20 @@ function Art({emoji,media,className=''}:{emoji:string;media?:string|null;classNa
 function PicturePicker({value,onChange}:{value:string[];onChange:(v:string[])=>void}){
  return <div><p>Choose six pictures in order. Remember your sequence!</p><div className="picture-slots" aria-label={value.length+' of 6 pictures selected'}>{Array.from({length:6},(_,i)=><span key={i}>{value[i]?'●':'○'}</span>)}</div><div className="emoji-grid">{pictures.map(p=><button type="button" key={p} aria-label={'Choose '+p} disabled={value.length>=6} onClick={()=>onChange([...value,p])}>{p}</button>)}</div><div className="form-actions"><button type="button" onClick={()=>onChange(value.slice(0,-1))}>Undo</button><button type="button" onClick={()=>onChange([])}>Clear</button></div></div>;
 }
-function Login({onLogin}:{onLogin:()=>Promise<void>}){
+function Recovery({resetToken,onClose}:{resetToken:string|null;onClose:()=>void}){
+ const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
+ async function submit(e:FormEvent){
+  e.preventDefault();setError('');setNotice('');
+  if(resetToken&&password!==confirm){setError('Passwords must match.');return;}
+  setBusy(true);
+  try{if(resetToken){await request('/reset-password',{token:resetToken,password});setPassword('');setConfirm('');setNotice('Password changed. Sign in with your new password.');}else{const result=await request<{message:string}>('/forgot-password',{email});setNotice(result.message);}}
+  catch(e){setError(msg(e));}finally{setBusy(false);}
+ }
+ return <main className="pip-shell login-shell"><header className="pip-header"><h1>Pip<span>.</span></h1></header><section className="panel"><h2>{resetToken?'Choose a new password':'Forgot your password?'}</h2><p>{resetToken?'Enter a new parent password.':'Enter your parent account email to request a reset link.'}</p>
+ {!notice&&<form className="item-form" onSubmit={submit}>{resetToken?<><label>New password<input type="password" required minLength={12} maxLength={256} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Confirm password<input type="password" required minLength={12} maxLength={256} autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label></>:<label>Email<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>}{error&&<p className="pip-error" role="alert">{error}</p>}<button className="complete-btn" disabled={busy}>{busy?'Please wait…':resetToken?'Reset password':'Send reset link'}</button></form>}
+ {notice&&<p className="pip-notice" role="status">{notice}</p>}<button className="text-action" onClick={onClose}>Back to sign in</button></section></main>;
+}
+function Login({onLogin,onForgot}:{onLogin:()=>Promise<void>;onForgot:()=>void}){
  const [mode,setMode]=useState<'parent'|'child'|'register'>('parent');
  const [login,setLogin]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[family,setFamily]=useState('');
  const [sequence,setSequence]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -68,11 +81,16 @@ function Login({onLogin}:{onLogin:()=>Promise<void>}){
  {error&&<p role="alert" className="pip-error">{error}</p>}
  <button className="complete-btn" disabled={busy||(mode==='child'&&sequence.length!==6)}>{busy?'Please wait…':mode==='register'?'Create family':'Sign in'}</button>
  </form>
+ {mode==='parent'&&<button className="text-action" onClick={onForgot}>Forgot password?</button>}
  {mode!=='child'&&<button className="text-action" onClick={()=>changeMode(mode==='register'?'parent':'register')}>{mode==='register'?'Already have an account? Sign in':'New to Pip? Create a family'}</button>}
  </section></main>;
 }
 
 export default function App(){
+ const [resetToken,setResetToken]=useState<string|null>(()=>new URLSearchParams(window.location.hash.slice(1)).get('reset'));
+ const [forgot,setForgot]=useState(false);
+ useEffect(()=>{if(window.location.hash.startsWith('#reset='))window.history.replaceState(null,'',window.location.pathname+window.location.search);},[]);
+
  const [user,setUser]=useState<Profile|null>(null),[checking,setChecking]=useState(true),[startupError,setStartupError]=useState('');
  const [data,setData]=useState<Dashboard|null>(null),[page,setPage]=useState<Page>('Home'),[selectedChild,setSelectedChild]=useState('');
  const [revision,setRevision]=useState(0),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
@@ -130,7 +148,8 @@ export default function App(){
  useEffect(()=>{const root=document.documentElement;root.style.setProperty('--pip-primary',colors.primary);root.style.setProperty('--pip-secondary',colors.secondary);root.style.setProperty('--pip-bg',colors.bg);return()=>{root.style.removeProperty('--pip-primary');root.style.removeProperty('--pip-secondary');root.style.removeProperty('--pip-bg');};},[colors.primary,colors.secondary,colors.bg]);
  const vars={'--pip-primary':colors.primary,'--pip-secondary':colors.secondary,'--pip-bg':colors.bg} as CSSProperties;
  if(checking||startupError)return <main className="pip-shell"><h1>Pip.</h1><section className="panel">{startupError?<><p role="alert">{startupError}</p><button className="add-item" onClick={()=>{setChecking(true);void checkSession().catch(()=>{});}}>Retry connection</button></>:<p>Connecting to Pip…</p>}</section></main>;
- if(!user)return <Login onLogin={checkSession}/>;
+ if(resetToken||forgot)return <Recovery resetToken={resetToken} onClose={()=>{setResetToken(null);setForgot(false);setUser(null);setData(null);void checkSession().catch(()=>{});}}/>;
+ if(!user)return <Login onLogin={checkSession} onForgot={()=>setForgot(true)}/>;
  return <main className="pip-shell themed-shell" style={vars}>
  <header className="pip-header"><h1>Pip<span>.</span></h1><span className="parent-indicator">{isParent?'Parent':'My Pip'}</span></header>
  {isParent&&<section className="panel child-selector"><label>Managing child <select value={selectedChild||child?.id||''} disabled={busy||!data} onChange={e=>chooseChild(e.target.value)}><option value="" disabled>Choose a child</option>{data?.children.map(c=><option value={c.id} key={c.id}>{c.emoji} {c.display_name}</option>)}</select></label><button className="add-item" disabled={busy} onClick={()=>setChildMode('create')}>＋ Add child</button></section>}
