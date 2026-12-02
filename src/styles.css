@@ -21,7 +21,6 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
 .theme-swatch {display:block;height:34px;border-radius:10px;margin-bottom:8px;}
 .editable-card {position:relative;min-width:0;}
 .editable-card .task-card {width:100%;height:100%;box-sizing:border-box;}
-.delete-item {position:absolute;top:8px;right:8px;border:0;border-radius:10px;background:#fff;padding:7px;z-index:1;}
 .add-item {border:0;border-radius:12px;padding:12px 16px;background:#8250b8;color:white;font-weight:750;margin:10px 0;}
 .item-form {display:flex;flex-direction:column;gap:12px;text-align:left;}
 .item-form label,.profile-section>label,.child-selector label {display:flex;flex-direction:column;gap:6px;font-weight:650;}
@@ -106,10 +105,8 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
 .speak-button svg{width:21px;height:21px;flex-shrink:0;}
 .speak-button.is-compact{width:44px;height:44px;padding:0;border-radius:50%;}
 .card-speaker{position:absolute;top:10px;right:10px;left:auto;z-index:2;}
-.editable-card:has(.delete-item) .card-speaker{right:50px;}
 .editable-card .task-card{padding-top:22px;}
 .editable-card .task-icon{max-width:calc(100% - 44px);}
-.editable-card:has(.delete-item) .task-card{padding-top:58px;}
 .hero .speak-button{background:#ffffff24;border-color:#ffffff48;color:#fff;}
 .hero .speak-button:hover{background:#ffffff40;}
 .hero .speak-button:focus-visible{outline-color:white;}
@@ -234,7 +231,7 @@ button:not(.pip-action-button){
  --pip-control-depth:color-mix(in srgb,var(--pip-control-color) 42%,#251832);
  transition:translate .25s ease,scale .2s ease,box-shadow .25s ease,filter .2s ease;
 }
-button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled){
+button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(.card-delete):not(:disabled){
  box-shadow:-2px 3px 0 color-mix(in srgb,var(--pip-control-depth) 32%,transparent),-4px 6px 5px color-mix(in srgb,var(--pip-control-depth) 17%,transparent),inset 0 1px 0 #ffffff5c;
  background-image:linear-gradient(180deg,#ffffff26,transparent 48%,#00000008);
 }
@@ -248,10 +245,10 @@ button.task-card:not(.pip-action-button):not(:disabled){
  background-image:linear-gradient(175deg,#ffffff32 0%,transparent 56%,#0000000c 100%);
 }
 button.approval-accept:not(.pip-action-button){--pip-control-color:#369453;}
-button.approval-reject:not(.pip-action-button),button.delete-item:not(.pip-action-button){--pip-control-color:#c44863;}
-button.speak-button:not(.pip-action-button),button.delete-item:not(.pip-action-button),button.close-modal:not(.pip-action-button){--pip-control-depth:color-mix(in srgb,var(--pip-control-color) 45%,#271d37);}
+button.approval-reject:not(.pip-action-button){--pip-control-color:#c44863;}
+button.speak-button:not(.pip-action-button),button.close-modal:not(.pip-action-button){--pip-control-depth:color-mix(in srgb,var(--pip-control-color) 45%,#271d37);}
 button.text-action:not(.pip-action-button),.section-heading button:not(.pip-action-button),.reward-preview button:not(.pip-action-button){border-radius:10px;padding:9px 12px;}
-button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled)::after{
+button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(.card-delete):not(:disabled)::after{
  content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;
  background:conic-gradient(from var(--pip-control-angle,0deg),transparent 0deg,transparent 100deg,#fff 150deg,transparent 205deg,transparent 360deg);
  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
@@ -261,18 +258,18 @@ button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):
 @property --pip-control-angle{syntax:"<angle>";inherits:false;initial-value:0deg;}
 @keyframes pip-control-ring{to{--pip-control-angle:360deg;}}
 @media(hover:hover) and (pointer:fine){
- button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled):hover{
+ button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(.card-delete):not(:disabled):hover{
   translate:2px -2px;
   box-shadow:-3px 4px 0 color-mix(in srgb,var(--pip-control-depth) 42%,transparent),-7px 9px 6px color-mix(in srgb,var(--pip-control-depth) 22%,transparent),inset 0 1px 2px #ffffff80;
  }
- button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled):hover::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
+ button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(.card-delete):not(:disabled):hover::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
 }
-button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled):active{
+button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(.card-delete):not(:disabled):active{
  translate:0 2px;scale:.97;
  box-shadow:0 1px 0 color-mix(in srgb,var(--pip-control-depth) 30%,transparent),inset 0 3px 7px #00000028;
 }
-button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled):active::after{opacity:0;}
-button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled):focus-visible::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
+button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(.card-delete):not(:disabled):active::after{opacity:0;}
+button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(.card-delete):not(:disabled):focus-visible::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
 button:not(.pip-action-button):disabled{translate:none;scale:none;}
 nav button:not(.pip-action-button){min-height:48px;}
 nav button:not(.pip-action-button)[aria-current]{box-shadow:-2px 3px 0 color-mix(in srgb,var(--pip-primary,#8250b8) 26%,transparent),inset 0 1px 0 #fff8;}
@@ -331,7 +328,7 @@ input:is([type=checkbox],[type=radio]):active{scale:.94;}
 .chore-flip-actions .pip-action-content{padding:7px 4px;gap:3px;}
 .chore-flip-actions .pip-action-arrow{display:none;}
 .chore-flip-actions .undo-chore{width:100%;min-height:36px;max-width:100%;font-size:12px;justify-content:center;padding:5px!important;margin:0!important;}
-.chore-flip-front .card-speaker,.chore-flip-front .delete-item{z-index:2;}
+.chore-flip-front .card-speaker{z-index:2;}
 @media(prefers-reduced-motion:reduce){.chore-flip-inner{transition:none;}}
 
 .family-balance-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin-top:18px;position:relative;z-index:1;}.family-balance-card{min-width:0;background:#ffffff29;border:1px solid #ffffff40;border-radius:18px;padding:12px;}.family-balance-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:800;}.family-balance-values{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0;}.family-balance-values>div{display:flex;flex-direction:column;min-width:0;gap:4px;}.family-balance-values small{color:#fff;font-size:12px;}.family-balance-values strong{font-size:clamp(16px,3vw,22px);line-height:1.15;overflow-wrap:anywhere;}.family-balance-card p{color:#fff;font-size:12px;}.child-chore-group{margin:14px 0 20px;}.child-chore-group h3{font-weight:800;margin-bottom:8px;}
@@ -541,3 +538,17 @@ button.pip-select-trigger:not(.pip-action-button)::after,
 .bulk-child-settings>p{font-size:14px;line-height:1.45;}
 .bulk-child-settings>label,.child-settings-card>label:not(.toggle-row){display:flex;flex-direction:column;gap:6px;font-weight:650;margin:14px 0;}
 @media(max-width:480px){.child-settings-card,.bulk-child-settings{padding:12px;}}
+
+/* Quiet destructive control: back face only, beneath completion/undo. */
+.chore-flip-actions>button.card-delete:not(.pip-action-button){
+ display:grid;place-items:center;align-self:center;flex:none;position:relative;
+ width:40px;height:36px;padding:0;margin:0;border:0;border-radius:9px;
+ color:#783b50;background:transparent;background-image:none;box-shadow:none;
+ translate:none;scale:none;transition:background-color .15s,color .15s;
+}
+.chore-flip-actions>button.card-delete:not(.pip-action-button)::after{display:none;}
+.chore-flip-actions>button.card-delete:not(.pip-action-button):not(:disabled):hover{background:#ffffff65;color:#8d2948;}
+.chore-flip-actions>button.card-delete:not(.pip-action-button):not(:disabled):active{background:#ffffff90;}
+.chore-flip-actions>button.card-delete:not(.pip-action-button):focus-visible{outline:2px solid currentColor;outline-offset:-2px;}
+.chore-flip-info progress{flex-shrink:0;}
+@media(max-width:350px){.reward-grid{grid-template-columns:1fr;}}

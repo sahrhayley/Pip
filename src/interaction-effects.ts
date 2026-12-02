@@ -70,7 +70,7 @@ export function installInteractionEffects(){
   const control=event.target.closest(selector);
   if(!control||control.closest(':disabled,[aria-disabled="true"],[inert]'))return;
   // Options disappear immediately after selection; do not leave a detached SVG behind.
-  if(control.closest('.pip-select-menu, [role="option"]'))return;
+  if(control.closest('.pip-select-menu, [role="option"], .card-delete'))return;
   launch(control,layer);
  },true);
 }
