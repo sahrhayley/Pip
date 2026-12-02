@@ -1,24 +1,15 @@
-import { useState, useEffect } from 'react';
+import {useEffect,useState,useRef,type CSSProperties,type FormEvent} from 'react';
 
-type Page = 'Home' | 'Chores' | 'Goals' | 'Games' | 'Profile';
-type Item = {
-  id: number;
-  icon: string;
-  name: string;
-  points: number;
-  color: string;
-};
-
-const tabs: [Page, string][] = [
-  ['Home', '🏠'],
-  ['Chores', '🧹'],
-  ['Goals', '🎁'],
-  ['Games', '🎮'],
-  ['Profile', '🌱']
-];
-
-const emojis = ['🌱','🐱','🦊','🐸','🦄','🐙','🐼','🦋','🌈','🐉','⭐','🍓','🐝'];
-
+type Page='Home'|'Chores'|'Goals'|'Games'|'Profile';
+type Profile={id:string;display_name:string;emoji:string;theme:string;avatar_media_id:string|null;role:'parent'|'child';family_id:string};
+type Child={id:string;display_name:string;emoji:string;theme:string;avatar_media_id:string|null;login?:string;currency_id:string;require_chore_approval:boolean;require_redemption_approval:boolean};
+type Item={id:string;name:string;icon:string|null;color:string;points:number;media_id:string|null;status?:string|null;recurrence?:string;starts_on?:string;ends_on?:string|null};
+type Currency={id:string;name:string;symbol:string;kind:string;minor_units:number};
+type Dashboard={user:Profile;family:{id:string;name:string;timezone:string};children:Child[];currencies:Currency[];currency?:Currency;child:Child|null;chores:Item[];goals:Item[];pending:{id:string;name:string;points:number;day:string}[];redemptions:{id:string;name:string;points:number;status:string}[];balance:number;today:number;lifetime:number};
+type ItemKind='chore'|'goal';
+const tabs:[Page,string][]=[['Home','🏠'],['Chores','🧹'],['Goals','🎁'],['Games','🎮'],['Profile','🌱']];
+const pictures=['🐱','🦊','🐸','🦄','🐙','🐼','🦋','🌈','🐉','⭐','🍓','🐝','🚀','🍉','🐢','🎈'];
+const emojis=['🌱',...pictures];
 const themes = {
   lavender: { name: 'Lavender', primary: '#6266f1', secondary: '#885df5', bg: '#f5f4fa' },
   bubblegum: { name: 'Bubblegum', primary: '#db2777', secondary: '#ec4899', bg: '#fff0f6' },
@@ -30,542 +21,163 @@ const themes = {
   rose: { name: 'Rose', primary: '#be123c', secondary: '#fb7185', bg: '#fff1f2' }
 };
 
-const initialChores: Item[] = [
-  {id:1,icon:'🛏️',name:'Make your bed',points:100,color:'#a9def5'},
-  {id:2,icon:'📚',name:'Read a book',points:100,color:'#ffdfb6'},
-  {id:3,icon:'🧺',name:'Tidy your room',points:300,color:'#b6ffcc'},
-  {id:4,icon:'🪥',name:'Brush your teeth',points:100,color:'#f5c8f9'}
-];
 
-const initialGoals: Item[] = [
-  {id:1,icon:'🎮',name:'Game time',points:600,color:'#b0e0ff'},
-  {id:2,icon:'🍦',name:'Ice cream',points:900,color:'#ffdfb6'},
-  {id:3,icon:'🧸',name:'Special toy',points:1400,color:'#f0b0ff'}
-];
 
-function useSavedState<T>(key: string, fallback: T) {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const saved = localStorage.getItem(key);
-      return saved === null ? fallback : JSON.parse(saved);
-    } catch {
-      return fallback;
-    }
-  });
-
-  useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value));
-  }, [key, value]);
-
-  return [value, setValue] as const;
+async function request<T=unknown>(path:string,body?:object,signal?:AbortSignal):Promise<T>{
+ const response=await fetch('/api'+path,{method:body===undefined?'GET':'POST',headers:body===undefined?undefined:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:body===undefined?undefined:JSON.stringify(body),signal});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok||!data)throw Object.assign(new Error(data?.error||'Cannot connect to Pip. Check the server.'),{status:response.status});
+ return data as T;
+}
+const msg=(e:unknown)=>e instanceof Error?e.message:'Something went wrong.';
+const format=(value:number,currency?:Currency)=>currency?.minor_units? (value/10**currency.minor_units).toFixed(currency.minor_units)+' '+currency.symbol:value.toLocaleString()+' '+(currency?.symbol||'pts');
+const toMinor=(value:string,currency?:Currency)=>Math.round(Number(value)*10**(currency?.minor_units||0));
+function requestKey(){
+ const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;
+ const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+ return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+async function readImage(file?:File|null):Promise<string|undefined>{
+ if(!file)return undefined;
+ if(file.size>2*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('Choose a PNG, JPG or WebP under 2 MB.');
+ return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('Could not read the image.'));reader.readAsDataURL(file);});
+}
+function Art({emoji,media,className=''}:{emoji:string;media?:string|null;className?:string}){
+ return media?<img className={'pip-art '+className} src={'/api/media/'+media} alt="" />:<span className={className}>{emoji}</span>;
+}
+function PicturePicker({value,onChange}:{value:string[];onChange:(v:string[])=>void}){
+ return <div><p>Choose six pictures in order. Remember your sequence!</p><div className="picture-slots" aria-label={value.length+' of 6 pictures selected'}>{Array.from({length:6},(_,i)=><span key={i}>{value[i]?'●':'○'}</span>)}</div><div className="emoji-grid">{pictures.map(p=><button type="button" key={p} aria-label={'Choose '+p} disabled={value.length>=6} onClick={()=>onChange([...value,p])}>{p}</button>)}</div><div className="form-actions"><button type="button" onClick={()=>onChange(value.slice(0,-1))}>Undo</button><button type="button" onClick={()=>onChange([])}>Clear</button></div></div>;
+}
+function Login({onLogin}:{onLogin:()=>Promise<void>}){
+ const [mode,setMode]=useState<'parent'|'child'|'register'>('parent');
+ const [login,setLogin]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[family,setFamily]=useState('');
+ const [sequence,setSequence]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ function changeMode(m:typeof mode){setMode(m);setPassword('');setSequence([]);setLogin('');setError('');}
+ async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{
+ if(mode==='register')await request('/register',{email:login,password,name,family});
+ else await request('/login',{role:mode,login,password,pictures:sequence});
+ setPassword('');setSequence([]);await onLogin();
+ }catch(e){setError(msg(e));setSequence([]);}finally{setBusy(false);}}
+ return <main className="pip-shell login-shell"><header className="pip-header"><h1>Pip<span>.</span></h1></header><section className="hero"><h2>Little steps. Big rewards.</h2><p>A place to grow, earn and play.</p></section><section className="panel">
+ <div className="mode-buttons"><button className={mode==='parent'?'chosen':''} onClick={()=>changeMode('parent')}>Parent</button><button className={mode==='child'?'chosen':''} onClick={()=>changeMode('child')}>Child</button></div>
+ <h2>{mode==='register'?'Create your family':mode==='child'?'Picture login':'Parent login'}</h2>
+ <form className="item-form" onSubmit={submit}>
+ {mode==='register'&&<><label>Your name<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label><label>Family name<input required maxLength={80} value={family} onChange={e=>setFamily(e.target.value)}/></label></>}
+ <label>{mode==='child'?'Your login code':'Email'}<input type={mode==='child'?'text':'email'} autoComplete="username" autoCapitalize="none" spellCheck={false} required value={login} onChange={e=>setLogin(e.target.value)} placeholder={mode==='child'?'Ask your parent for your code':'you@example.com'}/></label>
+ {mode==='child'?<PicturePicker value={sequence} onChange={setSequence}/>:<label>Password<input type="password" autoComplete={mode==='register'?'new-password':'current-password'} required minLength={mode==='register'?12:undefined} maxLength={256} value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'?'At least 12 characters':''}/></label>}
+ {error&&<p role="alert" className="pip-error">{error}</p>}
+ <button className="complete-btn" disabled={busy||(mode==='child'&&sequence.length!==6)}>{busy?'Please wait…':mode==='register'?'Create family':'Sign in'}</button>
+ </form>
+ {mode!=='child'&&<button className="text-action" onClick={()=>changeMode(mode==='register'?'parent':'register')}>{mode==='register'?'Already have an account? Sign in':'New to Pip? Create a family'}</button>}
+ </section></main>;
 }
 
-export default function App() {
-  const [page, setPage] = useState<Page>('Home');
-  const [emoji, setEmoji] = useSavedState('pip.emoji', '🌱');
-  const [childName, setChildName] = useSavedState(
-    'pip.childName',
-    localStorage.getItem('pip.preview.childName') || ''
-  );
+export default function App(){
+ const [user,setUser]=useState<Profile|null>(null),[checking,setChecking]=useState(true),[startupError,setStartupError]=useState('');
+ const [data,setData]=useState<Dashboard|null>(null),[page,setPage]=useState<Page>('Home'),[selectedChild,setSelectedChild]=useState('');
+ const [revision,setRevision]=useState(0),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
+ const [selected,setSelected]=useState<string|null>(null),[adding,setAdding]=useState<ItemKind|null>(null);
+ const [childMode,setChildMode]=useState<'create'|'reset'|null>(null),[profileName,setProfileName]=useState('');
+ const locked=useRef(false);
+ const isParent=user?.role==='parent';
+ const current=data?.user||user;
+ const theme=current?.theme||'lavender';
+ const colors=themes[theme as keyof typeof themes]||themes.lavender;
+ const child=data?.child;
+ const currency=data?.currency;
+ const chores=data?.chores||[],goals=data?.goals||[];
+ const task=chores.find(c=>c.id===selected);
+ const done=chores.filter(c=>c.status==='approved'||c.status==='pending');
+ const now=new Date();
+ const greeting=now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening';
+ const fmt=(v:number)=>format(v,currency);
 
-  const [theme, setTheme] = useSavedState<keyof typeof themes>('pip.dashboardTheme', 'lavender');
-  const [chores, setChores] = useSavedState('pip.chores.v2', initialChores);
-  const [goals, setGoals] = useSavedState('pip.goals.v2', initialGoals);
-  const [completed, setCompleted] = useSavedState<
-    {id: number; points: number; date: string}[]
-  >('pip.completed', []);
-
-  const [isParent, setIsParent] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [adding, setAdding] = useState<'chore' | 'goal' | null>(null);
-  const [newName, setNewName] = useState('');
-  const [newPoints, setNewPoints] = useState(100);
-  const [newEmoji, setNewEmoji] = useState('⭐');
-  const [newColor, setNewColor] = useState('#b6ffcc');
-
-  const colors = themes[theme] || themes.lavender;
-  const now = new Date();
-  const date = now.toDateString();
-  const done = completed.filter(c => c.date === date).map(c => c.id);
-  const today = completed.filter(c => c.date === date).reduce((sum,c) => sum+c.points,0);
-  const total = completed.reduce((sum,c) => sum+c.points,0);
-  const finishedCount = chores.filter(c => done.includes(c.id)).length;
-  const task = chores.find(c => c.id === selected);
-
-  const greeting = now.getHours() < 12
-    ? 'Good morning'
-    : now.getHours() < 18
-    ? 'Good afternoon'
-    : 'Good evening';
-
-  function openAdd(type: 'chore' | 'goal') {
-    if (!isParent) return;
-    setNewName('');
-    setNewPoints(type === 'chore' ? 100 : 500);
-    setNewEmoji(type === 'chore' ? '⭐' : '🎁');
-    setNewColor('#b6ffcc');
-    setAdding(type);
+ async function checkSession(){
+  try{setStartupError('');const s=await request<{user:Profile|null}>('/session');setUser(s.user);setData(null);setSelectedChild('');setPage('Home');}
+  catch(e){setStartupError(msg(e));throw e;}finally{setChecking(false);}
+ }
+ useEffect(()=>{void checkSession().catch(()=>{});},[]);
+ useEffect(()=>{
+  if(!user)return;
+  const controller=new AbortController();let running=false;
+  async function refresh(){
+   if(running||controller.signal.aborted||locked.current)return;
+   running=true;
+   try{const next=await request<Dashboard>('/dashboard'+(selectedChild?'?child='+encodeURIComponent(selectedChild):''),undefined,controller.signal);if(!controller.signal.aborted){setData(next);setError('');}}
+   catch(e){if(!controller.signal.aborted){if((e as {status?:number}).status===401){setUser(null);setData(null);}else setError(msg(e));}}
+   finally{running=false;}
   }
+  void refresh();const timer=window.setInterval(refresh,5000);
+  const focus=()=>{if(document.visibilityState==='visible')void refresh();};
+  window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);
+  return()=>{controller.abort();window.clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);};
+ },[user?.id,selectedChild,revision]);
+ useEffect(()=>{setProfileName(current?.display_name||'');},[current?.id,current?.display_name]);
+ async function mutate(path:string,body:object,success?:string):Promise<boolean>{
+  if(locked.current)return false;
+  locked.current=true;setBusy(true);setError('');setNotice('');
+  try{await request(path,body);if(success)setNotice(success);return true;}
+  catch(e){if((e as {status?:number}).status===401){setUser(null);setData(null);}setError(msg(e));return false;}
+  finally{locked.current=false;setBusy(false);setRevision(x=>x+1);}
+ }
+ async function logout(){if(await mutate('/logout',{})){setUser(null);setData(null);setPage('Home');setSelectedChild('');setSelected(null);setAdding(null);setChildMode(null);setNotice('');}}
+ function chooseChild(id:string){setSelectedChild(id);setData(null);setSelected(null);setAdding(null);setChildMode(null);setNotice('');setError('');}
+ async function archive(kind:ItemKind,id:string){if(!child||!confirm('Remove this '+kind+'? Earned points and history will be preserved.'))return;await mutate('/items/archive',{kind,id,childId:child.id},'Removed.');}
+ async function redeem(g:Item){if(!confirm('Request '+g.name+' for '+fmt(g.points)+'?'))return;await mutate('/redeem',{id:g.id,requestKey:requestKey()},'Reward requested!');}
+ async function changeImage(file?:File|null){try{const image=await readImage(file);if(image)await mutate('/profile',{image},'Profile picture saved.');}catch(e){setError(msg(e));}}
+ function taskGrid(){return <div className="task-grid">{chores.map(c=><div className="editable-card" key={c.id}><button className="task-card" style={{background:c.color}} onClick={()=>setSelected(c.id)}><Art className="task-icon" emoji={c.icon||'⭐'} media={c.media_id}/><strong>{c.name}</strong><span className="point-pill">{c.status==='approved'?'✓ Done':c.status==='pending'?'⏳ Waiting':c.status==='rejected'?'Try again':'+'+fmt(c.points)}</span>{isParent&&<small>{c.recurrence} · {c.starts_on}</small>}</button>{isParent&&<button className="delete-item" aria-label={'Remove '+c.name} disabled={busy} onClick={()=>void archive('chore',c.id)}>🗑️</button>}</div>)}</div>;}
+ function approvals(){return <section className="panel"><h2>Approvals</h2>{!data?.pending.length&&!data?.redemptions.some(r=>r.status==='pending'||r.status==='approved')&&<p>All caught up!</p>}{data?.pending.map(x=><div className="manage-row" key={x.id}><div><strong>{x.name}</strong><p>{x.day} · {fmt(x.points)}</p></div><div className="form-actions"><button disabled={busy} onClick={()=>void mutate('/review',{id:x.id,approve:true},'Approved.')}>✓</button><button disabled={busy} onClick={()=>void mutate('/review',{id:x.id,approve:false},'Rejected.')}>✕</button></div></div>)}{data?.redemptions.filter(x=>x.status==='pending'||x.status==='approved').map(x=><div className="manage-row" key={x.id}><div><strong>🎁 {x.name}</strong><p>{fmt(x.points)} · {x.status}</p></div><div className="form-actions">{x.status==='pending'?<><button disabled={busy} onClick={()=>void mutate('/redemptions/review',{id:x.id,action:'approve'},'Approved.')}>✓</button><button disabled={busy} onClick={()=>void mutate('/redemptions/review',{id:x.id,action:'reject'},'Refunded.')}>✕</button></>:<button disabled={busy} onClick={()=>void mutate('/redemptions/review',{id:x.id,action:'fulfill'},'Delivered.')}>Delivered</button>}</div></div>)}</section>;}
+ const vars={'--pip-primary':colors.primary,'--pip-secondary':colors.secondary,'--pip-bg':colors.bg} as CSSProperties;
+ if(checking||startupError)return <main className="pip-shell"><h1>Pip.</h1><section className="panel">{startupError?<><p role="alert">{startupError}</p><button className="add-item" onClick={()=>{setChecking(true);void checkSession().catch(()=>{});}}>Retry connection</button></>:<p>Connecting to Pip…</p>}</section></main>;
+ if(!user)return <Login onLogin={checkSession}/>;
+ return <main className="pip-shell themed-shell" style={vars}>
+ <header className="pip-header"><h1>Pip<span>.</span></h1><span className="parent-indicator">{isParent?'Parent':'My Pip'}</span></header>
+ {isParent&&<section className="panel child-selector"><label>Managing child <select value={selectedChild||child?.id||''} disabled={busy||!data} onChange={e=>chooseChild(e.target.value)}><option value="" disabled>Choose a child</option>{data?.children.map(c=><option value={c.id} key={c.id}>{c.emoji} {c.display_name}</option>)}</select></label><button className="add-item" disabled={busy} onClick={()=>setChildMode('create')}>＋ Add child</button></section>}
+ {error&&<div className="pip-error" role="alert">{error}</div>}
+ {notice&&<div className="pip-notice" role="status">{notice}<button aria-label="Dismiss" onClick={()=>setNotice('')}>×</button></div>}
+ {!data&&<section className="panel"><p>Loading your family…</p></section>}
+ {data&&page==='Home'&&<>
+ <section className="hero"><div className="greeting"><Art className="hero-avatar" emoji={current?.emoji||'🌱'} media={current?.avatar_media_id}/><div><small>{isParent?data.family.name:'My Pip'}</small><h2>{greeting}, {current?.display_name}!</h2><p>{now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',timeZone:data.family.timezone})}</p></div></div><div className="balance-grid"><div><span>✨</span><small>Today {isParent&&child?'· '+child.display_name:''}</small><strong>{fmt(data.today)}</strong></div><div><span>👛</span><small>Available balance</small><strong>{fmt(data.balance)}</strong></div></div><p className="lifetime">Lifetime earned: {fmt(data.lifetime)}</p></section>
+ {isParent&&!child?<section className="panel"><h2>Let's get started!</h2><p>Add a child to create their own chores, goals and picture login.</p><button className="add-item" onClick={()=>setChildMode('create')}>Add a child</button></section>:<>
+ {isParent?approvals():<section className="progress-card"><div><strong>Today's progress</strong><span>{done.length} of {chores.length} chores</span></div><progress max={Math.max(1,chores.length)} value={done.length}/></section>}
+ <section className="task-section"><div className="section-heading"><h2>{isParent?'Assigned chores':'Available tasks'}</h2><button onClick={()=>setPage('Chores')}>View all →</button></div>{chores.length?taskGrid():<p>No chores assigned yet.</p>}</section>
+ <section className="panel reward-preview"><span>🎁</span><div><h2>{isParent?'Rewards':'My rewards'}</h2><p>Save points for something special.</p></div><button onClick={()=>setPage('Goals')}>Explore →</button></section></>}
+ </>}
+ {data&&page==='Chores'&&<section className="task-section"><h2>{isParent?'Manage chores':'My chores'}</h2>{isParent&&<button className="add-item" disabled={!child||busy} onClick={()=>setAdding('chore')}>＋ Add chore</button>}{!chores.length&&<p>No chores yet!</p>}{taskGrid()}</section>}
+ {data&&page==='Goals'&&<section className="task-section"><h2>{isParent?'Manage goals':'My goals'}</h2><p className="goal-intro">Available: {fmt(data.balance)}</p>{isParent&&<button className="add-item" disabled={!child||busy} onClick={()=>setAdding('goal')}>＋ Add goal</button>}{!goals.length&&<p>No active goals yet.</p>}<div className="task-grid">{goals.map(g=><div className="editable-card" key={g.id}><article className="task-card" style={{background:g.color}}><Art className="task-icon" emoji={g.icon||'🎁'} media={g.media_id}/><strong>{g.name}</strong><span className="point-pill">{fmt(g.points)} · {data.balance>=g.points?'Ready':'🔒'}</span><progress max={g.points} value={Math.max(0,Math.min(data.balance,g.points))}/>{!isParent&&<button className="add-item" disabled={busy||data.balance<g.points} onClick={()=>void redeem(g)}>Request reward</button>}</article>{isParent&&<button className="delete-item" disabled={busy} aria-label={'Remove '+g.name} onClick={()=>void archive('goal',g.id)}>🗑️</button>}</div>)}</div>
+ {!!data.redemptions.length&&<section className="panel"><h2>Reward history</h2>{data.redemptions.map(r=><div className="manage-row" key={r.id}><span>{r.name} · {fmt(r.points)}</span><strong>{r.status}</strong></div>)}</section>}{isParent&&approvals()}</section>}
+ {page==='Games'&&<section className="panel"><h2>🎮 Games</h2><p>Coming later!</p></section>}
+ {data&&page==='Profile'&&<>
+ <section className="panel profile-section"><div className="greeting"><Art className="profile-art" emoji={current?.emoji||'🌱'} media={current?.avatar_media_id}/><h2>My profile</h2></div><form className="item-form" onSubmit={e=>{e.preventDefault();void mutate('/profile',{name:profileName},'Name saved.');}}><label>Display name<input required maxLength={80} value={profileName} onChange={e=>setProfileName(e.target.value)}/></label><button className="add-item" disabled={busy||!profileName.trim()}>Save name</button></form><h2>Choose an emoji</h2><div className="emoji-grid">{emojis.map(e=><button key={e} disabled={busy} aria-pressed={current?.emoji===e} onClick={()=>void mutate('/profile',{emoji:e,image:null},'Emoji saved.')}>{e}</button>)}</div><label className="upload-label">Upload a profile picture<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';void changeImage(file);}}/></label>{current?.avatar_media_id&&<button className="text-action" disabled={busy} onClick={()=>void mutate('/profile',{image:null},'Picture removed.')}>Remove profile picture</button>}
+ <h2>Dashboard theme</h2><div className="theme-grid">{(Object.keys(themes) as (keyof typeof themes)[]).map(key=><button key={key} disabled={busy} className={'theme-option '+(theme===key?'active':'')} style={{background:themes[key].bg}} onClick={()=>void mutate('/profile',{theme:key})}><span className="theme-swatch" style={{background:'linear-gradient(125deg,'+themes[key].primary+','+themes[key].secondary+')'}}/>{themes[key].name} {theme===key?'✓':''}</button>)}</div></section>
+ {isParent&&child&&<section className="panel profile-section"><h2>Manage {child.display_name}</h2><p>Child login code: <strong className="login-code">{child.login||'Unavailable'}</strong></p><button className="add-item" disabled={busy} onClick={()=>setChildMode('reset')}>Reset picture password</button><label className="toggle-row"><input type="checkbox" checked={child.require_chore_approval} disabled={busy} onChange={e=>void mutate('/settings',{childId:child.id,requireChoreApproval:e.target.checked})}/> Require chore approval</label><label className="toggle-row"><input type="checkbox" checked={child.require_redemption_approval} disabled={busy} onChange={e=>void mutate('/settings',{childId:child.id,requireRedemptionApproval:e.target.checked})}/> Require reward approval</label><label>Reward currency<select value={child.currency_id} disabled={busy} onChange={e=>void mutate('/settings',{childId:child.id,currencyId:e.target.value})}>{data.currencies.map(c=><option key={c.id} value={c.id}>{c.name} ({c.symbol})</option>)}</select></label><BalanceForm busy={busy} currency={currency} onSave={(amount,note,bonus)=>mutate('/balance',{childId:child.id,amount,note,bonus,requestKey:requestKey()},'Balance updated.')}/></section>}
+ {isParent&&<section className="panel"><h2>Reward currencies</h2><CurrencyForm busy={busy} onSave={(name,symbol,kind)=>mutate('/currencies',{name,symbol,kind},'Currency created.')}/></section>}
+ <section className="panel"><button className="add-item" disabled={busy} onClick={()=>void logout()}>Sign out / switch account</button><p>Profile, chores and rewards are synced to your Pip account.</p></section></>}
+ {task&&<div className="modal-shade" onClick={()=>setSelected(null)}><section className="task-modal" role="dialog" aria-modal="true" aria-label={task.name} onClick={e=>e.stopPropagation()}><button className="close-modal" aria-label="Close" onClick={()=>setSelected(null)}>×</button><div className="modal-icon" style={{background:task.color}}><Art emoji={task.icon||'⭐'} media={task.media_id}/></div><h2>{task.name}</h2><span className="point-pill">+{fmt(task.points)}</span><p>{task.status==='approved'?'You already finished this chore!':task.status==='pending'?'Waiting for parent approval.':task.status==='rejected'?'Try this chore again.':'Finish your chore to earn rewards.'}</p>{!isParent&&<button className="complete-btn" disabled={busy||task.status==='approved'||task.status==='pending'} onClick={async()=>{if(await mutate('/complete',{id:task.id},'Chore submitted!'))setSelected(null);}}>✓ Complete task</button>}</section></div>}
+ {adding&&isParent&&child&&<ItemForm key={adding+child.id} kind={adding} busy={busy} currency={currency} close={()=>setAdding(null)} onSave={async body=>{const ok=await mutate('/items',{...body,kind:adding,childId:child.id},'Saved!');if(ok)setAdding(null);return ok;}}/>}
+ {childMode&&isParent&&<ChildForm key={childMode} mode={childMode} busy={busy} close={()=>setChildMode(null)} onSave={async(name,emoji,pictures)=>{const ok=childMode==='create'?await mutate('/children',{name,emoji,pictures},'Child created. Find their login code in Profile.'):await mutate('/children/reset',{childId:child?.id,pictures},'Picture password reset. Previous child sessions signed out.');if(ok){setChildMode(null);setPage('Profile');}return ok;}}/>}
+ <nav aria-label="Main navigation">{tabs.map(([name,icon])=><button key={name} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setSelected(null);setAdding(null);setNotice('');}}>{name==='Profile'?<Art className="nav-art" emoji={current?.emoji||'🌱'} media={current?.avatar_media_id}/>:<span>{icon}</span>}{name}</button>)}</nav>
+ </main>;
+}
 
-  function saveItem() {
-    if (!isParent || !adding || !newName.trim() ||
-        !Number.isInteger(newPoints) || newPoints <= 0) return;
-
-    const item: Item = {
-      id: Date.now(),
-      name: newName.trim(),
-      points: newPoints,
-      icon: newEmoji || '⭐',
-      color: newColor
-    };
-
-    if (adding === 'chore') {
-      setChores(old => [...old, item]);
-    } else {
-      setGoals(old => [...old, item]);
-    }
-
-    setAdding(null);
-  }
-
-  function deleteItem(type: 'chore' | 'goal', id: number) {
-    if (!isParent || !confirm(`Delete this ${type}?`)) return;
-
-    if (type === 'chore') {
-      setChores(old => old.filter(c => c.id !== id));
-    } else {
-      setGoals(old => old.filter(g => g.id !== id));
-    }
-  }
-
-  function completeTask(item: Item) {
-    setCompleted(old => {
-      if (old.some(c => c.id === item.id && c.date === date)) return old;
-      return [...old, {id:item.id, points:item.points, date}];
-    });
-    setSelected(null);
-  }
-
-  function taskGrid() {
-    return (
-      <div className="task-grid">
-        {chores.map(c => (
-          <div className="editable-card" key={c.id}>
-            <button
-              className="task-card"
-              style={{background:c.color}}
-              onClick={() => setSelected(c.id)}
-            >
-              <span className="task-icon">{c.icon}</span>
-              <strong>{c.name}</strong>
-              <span className="point-pill">
-                {done.includes(c.id) ? '✓ Done' : '+'+c.points+' pts'}
-              </span>
-            </button>
-
-            {isParent && (
-              <button
-                className="delete-item"
-                aria-label={`Delete ${c.name}`}
-                onClick={() => deleteItem('chore', c.id)}
-              >🗑️</button>
-            )}
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <main className="pip-shell" style={{background:colors.bg}}>
-      <style>{`
-        .pip-shell {
-          min-height: 100vh;
-          padding-bottom: 110px;
-        }
-        body:has(.pip-shell) {
-          background: ${colors.bg};
-        }
-        .pip-shell .hero {
-          background: linear-gradient(125deg, ${colors.primary}, ${colors.secondary});
-        }
-        .pip-shell .pip-header h1,
-        .pip-shell nav button[aria-current="page"] {
-          color: ${colors.primary};
-        }
-        .pip-shell .pip-header h1 span {
-          color: ${colors.secondary};
-        }
-        .pip-shell nav button[aria-current="page"] {
-          background: ${colors.bg};
-        }
-        .pip-shell .complete-btn,
-        .pip-shell .add-item {
-          background: ${colors.primary};
-          color: white;
-        }
-        .pip-shell progress {
-          accent-color: ${colors.primary};
-        }
-        .pip-shell progress::-webkit-progress-value {
-          background: ${colors.primary};
-        }
-        .pip-shell progress::-moz-progress-bar {
-          background: ${colors.primary};
-        }
-        .theme-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 12px;
-          margin: 16px 0;
-        }
-        .theme-option {
-          border: 3px solid transparent;
-          border-radius: 16px;
-          padding: 14px;
-          cursor: pointer;
-          font-weight: 700;
-        }
-        .theme-option.active {
-          border-color: ${colors.primary};
-        }
-        .theme-swatch {
-          display: block;
-          height: 34px;
-          border-radius: 10px;
-          margin-bottom: 8px;
-        }
-        .editable-card {
-          position: relative;
-          min-width: 0;
-        }
-        .editable-card .task-card {
-          width: 100%;
-          height: 100%;
-          box-sizing: border-box;
-        }
-        .delete-item {
-          position: absolute;
-          top: 8px;
-          right: 8px;
-          border: none;
-          border-radius: 10px;
-          background: white;
-          padding: 7px;
-          cursor: pointer;
-          z-index: 1;
-        }
-        .add-item {
-          border: none;
-          border-radius: 12px;
-          padding: 12px 18px;
-          font-weight: 700;
-          cursor: pointer;
-          margin: 12px 0;
-        }
-        .item-form {
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          text-align: left;
-        }
-        .item-form label {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-        .item-form input {
-          width: 100%;
-          box-sizing: border-box;
-          padding: 12px;
-          border: 1px solid #d1d5db;
-          border-radius: 10px;
-        }
-        .parent-indicator {
-          background: ${colors.primary};
-          color: white;
-          border-radius: 20px;
-          padding: 6px 12px;
-          font-size: 12px;
-        }
-        .profile-section h2 {
-          margin-top: 20px;
-        }
-      `}</style>
-
-      <header className="pip-header">
-        <div><h1>Pip<span>.</span></h1></div>
-        {isParent && <span className="parent-indicator">Parent preview</span>}
-      </header>
-
-      {page === 'Home' && (
-        <>
-          <section className="hero">
-            <div className="greeting">
-              <span className="hero-avatar">{emoji}</span>
-              <div>
-                <small>My Pip</small>
-                <h2>{greeting}{childName ? `, ${childName}` : ''}!</h2>
-                <p>{now.toLocaleDateString(undefined,{
-                  weekday:'long',month:'long',day:'numeric'
-                })}</p>
-              </div>
-            </div>
-
-            <div className="balance-grid">
-              <div>
-                <span>✨</span>
-                <small>Today</small>
-                <strong>{today}</strong>
-              </div>
-              <div>
-                <span>👛</span>
-                <small>Total</small>
-                <strong>{total}</strong>
-              </div>
-            </div>
-          </section>
-
-          <section className="progress-card">
-            <div>
-              <strong>Today's progress</strong>
-              <span>{finishedCount} of {chores.length} chores</span>
-            </div>
-            <progress max={Math.max(1,chores.length)} value={finishedCount}/>
-          </section>
-
-          <section className="task-section">
-            <div className="section-heading">
-              <h2>Available tasks</h2>
-              <button onClick={() => setPage('Chores')}>View all →</button>
-            </div>
-            {taskGrid()}
-          </section>
-
-          <section className="panel reward-preview">
-            <span>🎁</span>
-            <div>
-              <h2>My rewards</h2>
-              <p>Save your points for something special.</p>
-            </div>
-            <button onClick={() => setPage('Goals')}>Explore →</button>
-          </section>
-        </>
-      )}
-
-      {page === 'Chores' && (
-        <section className="task-section">
-          <h2>My chores</h2>
-          {isParent && (
-            <button className="add-item" onClick={() => openAdd('chore')}>
-              ＋ Add chore
-            </button>
-          )}
-          {chores.length === 0 && <p>No chores yet!</p>}
-          {taskGrid()}
-        </section>
-      )}
-
-      {page === 'Goals' && (
-        <section className="task-section">
-          <h2>My goals</h2>
-          <p className="goal-intro">You have {total} points.</p>
-
-          {isParent && (
-            <button className="add-item" onClick={() => openAdd('goal')}>
-              ＋ Add goal
-            </button>
-          )}
-
-          {goals.length === 0 && <p>No goals yet!</p>}
-
-          <div className="task-grid">
-            {goals.map(g => (
-              <div className="editable-card" key={g.id}>
-                <article className="task-card" style={{background:g.color}}>
-                  <span className="task-icon">{g.icon}</span>
-                  <strong>{g.name}</strong>
-                  <span className="point-pill">
-                    {g.points} pts · {total >= g.points ? 'Ready' : '🔒'}
-                  </span>
-                  <progress max={g.points} value={Math.min(total,g.points)}/>
-                </article>
-
-                {isParent && (
-                  <button
-                    className="delete-item"
-                    aria-label={`Delete ${g.name}`}
-                    onClick={() => deleteItem('goal',g.id)}
-                  >🗑️</button>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {page === 'Games' && (
-        <section className="panel">
-          <h2>🎮 Games</h2>
-          <p>Coming later!</p>
-        </section>
-      )}
-
-      {page === 'Profile' && (
-        <section className="panel profile-section">
-          <h2>{emoji} My profile</h2>
-
-          <label>
-            Display name
-            <input
-              value={childName}
-              onChange={e => setChildName(e.target.value)}
-              placeholder="Enter name"
-            />
-          </label>
-
-          <h2>Choose an emoji</h2>
-          <div className="emoji-grid">
-            {emojis.map(e => (
-              <button
-                key={e}
-                aria-label={'Choose '+e}
-                aria-pressed={emoji === e}
-                onClick={() => setEmoji(e)}
-              >{e}</button>
-            ))}
-          </div>
-
-          <h2>Dashboard theme</h2>
-          <div className="theme-grid">
-            {(Object.keys(themes) as (keyof typeof themes)[]).map(key => (
-              <button
-                key={key}
-                className={`theme-option ${theme === key ? 'active' : ''}`}
-                style={{background:themes[key].bg}}
-                onClick={() => setTheme(key)}
-              >
-                <span
-                  className="theme-swatch"
-                  style={{
-                    background:`linear-gradient(125deg,${themes[key].primary},${themes[key].secondary})`
-                  }}
-                />
-                {themes[key].name} {theme === key ? '✓' : ''}
-              </button>
-            ))}
-          </div>
-
-          <h2>Account preview</h2>
-          <button
-            className="add-item"
-            onClick={() => setIsParent(!isParent)}
-          >
-            {isParent ? 'Switch to child preview' : 'Switch to parent preview'}
-          </button>
-        </section>
-      )}
-
-      {task && (
-        <div className="modal-shade" onClick={() => setSelected(null)}>
-          <section
-            className="task-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={task.name}
-            onClick={e => e.stopPropagation()}
-          >
-            <button className="close-modal" aria-label="Close"
-              onClick={() => setSelected(null)}>×</button>
-
-            <div className="modal-icon" style={{background:task.color}}>
-              {task.icon}
-            </div>
-            <h2>{task.name}</h2>
-            <span className="point-pill">+{task.points} pts</span>
-            <p>
-              {done.includes(task.id)
-                ? 'You already finished this chore!'
-                : 'Finish your chore to earn points.'}
-            </p>
-            <button
-              className="complete-btn"
-              disabled={done.includes(task.id)}
-              onClick={() => completeTask(task)}
-            >
-              {done.includes(task.id) ? '✓ Completed' : '✓ Complete task'}
-            </button>
-          </section>
-        </div>
-      )}
-
-      {adding && isParent && (
-        <div className="modal-shade" onClick={() => setAdding(null)}>
-          <section
-            className="task-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Add ${adding}`}
-            onClick={e => e.stopPropagation()}
-          >
-            <button className="close-modal" aria-label="Close"
-              onClick={() => setAdding(null)}>×</button>
-
-            <h2>Add {adding}</h2>
-
-            <form className="item-form" onSubmit={e => {
-              e.preventDefault();
-              saveItem();
-            }}>
-              <label>
-                Name
-                <input value={newName} required
-                  onChange={e => setNewName(e.target.value)}/>
-              </label>
-
-              <label>
-                Points
-                <input type="number" min="1" step="1" required
-                  value={newPoints}
-                  onChange={e => setNewPoints(Number(e.target.value))}/>
-              </label>
-
-              <label>
-                Emoji
-                <input value={newEmoji}
-                  onChange={e => setNewEmoji(e.target.value)}/>
-              </label>
-
-              <label>
-                Card color
-                <input type="color" value={newColor}
-                  onChange={e => setNewColor(e.target.value)}/>
-              </label>
-
-              <button className="complete-btn" type="submit">
-                Save {adding}
-              </button>
-            </form>
-          </section>
-        </div>
-      )}
-
-      <nav aria-label="Main navigation">
-        {tabs.map(([name,icon]) => (
-          <button
-            key={name}
-            aria-current={page === name ? 'page' : undefined}
-            onClick={() => {
-              setPage(name);
-              setSelected(null);
-              setAdding(null);
-            }}
-          >
-            <span>{name === 'Profile' ? emoji : icon}</span>
-            {name}
-          </button>
-        ))}
-      </nav>
-    </main>
-  );
+function ItemForm({kind,busy,currency,close,onSave}:{kind:ItemKind;busy:boolean;currency?:Currency;close:()=>void;onSave:(body:object)=>Promise<boolean>}){
+ const [name,setName]=useState(''),[points,setPoints]=useState(currency?.minor_units?'1.00':kind==='chore'?'100':'500'),[icon,setIcon]=useState(kind==='chore'?'⭐':'🎁'),[color,setColor]=useState(kind==='chore'?'#b6ffcc':'#ffdfb6'),[recurrence,setRecurrence]=useState('daily'),[startsOn,setStartsOn]=useState(''),[endsOn,setEndsOn]=useState(''),[days,setDays]=useState<number[]>([]),[image,setImage]=useState<string>(),[error,setError]=useState('');
+ return <div className="modal-shade" onClick={close}><section className="task-modal scroll-modal" role="dialog" aria-modal="true" aria-label={'Add '+kind} onClick={e=>e.stopPropagation()}><button className="close-modal" aria-label="Close" onClick={close}>×</button><h2>Add {kind}</h2><form className="item-form" onSubmit={async e=>{e.preventDefault();setError('');const value=toMinor(points,currency);if(!Number.isSafeInteger(value)||value<=0){setError('Enter a positive reward amount.');return;}if(!await onSave({name,points:value,icon,color,recurrence,startsOn,endsOn,days,image}))setError('Could not save. See the error on the dashboard.');}}>
+ <label>Name<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label><label>{kind==='chore'?'Reward':'Cost'} ({currency?.symbol||'pts'})<input type="number" min={currency?.minor_units?'0.01':'1'} step={currency?.minor_units?'0.01':'1'} required value={points} onChange={e=>setPoints(e.target.value)}/></label><label>Emoji<input maxLength={32} value={icon} onChange={e=>setIcon(e.target.value)}/></label><label>Card color<input type="color" value={color} onChange={e=>setColor(e.target.value)}/></label><label>Picture (optional)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{try{setImage(await readImage(e.target.files?.[0]));setError('');}catch(e){setError(msg(e));setImage(undefined);}}}/></label>{image&&<img src={image} className="upload-preview" alt="Selected picture"/>}
+ {kind==='chore'&&<><label>Repeats<select value={recurrence} onChange={e=>setRecurrence(e.target.value)}><option value="daily">Daily</option><option value="once">Once</option><option value="weekly">Weekly</option><option value="custom">Selected weekdays</option></select></label><label>Starts on (blank = today)<input type="date" value={startsOn} onChange={e=>setStartsOn(e.target.value)}/></label><label>Ends on (optional)<input type="date" value={endsOn} min={startsOn||undefined} onChange={e=>setEndsOn(e.target.value)}/></label>{recurrence==='custom'&&<div className="weekday-grid">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d,i)=><button type="button" aria-pressed={days.includes(i)} key={d} onClick={()=>setDays(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i])}>{d}</button>)}</div>}</>}
+ {error&&<p role="alert" className="pip-error">{error}</p>}<button className="complete-btn" disabled={busy||(kind==='chore'&&recurrence==='custom'&&!days.length)}>Save {kind}</button></form></section></div>;
+}
+function ChildForm({mode,busy,close,onSave}:{mode:'create'|'reset';busy:boolean;close:()=>void;onSave:(name:string,emoji:string,pictures:string[])=>Promise<boolean>}){
+ const [name,setName]=useState(''),[emoji,setEmoji]=useState('🌱'),[sequence,setSequence]=useState<string[]>([]),[confirmSequence,setConfirmSequence]=useState<string[]>([]),[error,setError]=useState('');
+ return <div className="modal-shade" onClick={close}><section className="task-modal scroll-modal" role="dialog" aria-modal="true" aria-label={mode==='create'?'Add child':'Reset picture password'} onClick={e=>e.stopPropagation()}><button className="close-modal" aria-label="Close" onClick={close}>×</button><h2>{mode==='create'?'Add child':'Reset picture password'}</h2><form className="item-form" onSubmit={async e=>{e.preventDefault();if(sequence.join('|')!==confirmSequence.join('|')){setError('The picture sequences do not match.');return;}if(!await onSave(name,emoji,sequence))setError('Unable to save. See the dashboard error.');}}>
+ {mode==='create'&&<><label>Child display name<input value={name} required maxLength={80} onChange={e=>setName(e.target.value)}/></label><label>Profile emoji<input value={emoji} maxLength={32} required onChange={e=>setEmoji(e.target.value)}/></label></>}
+ <strong>Picture password</strong><PicturePicker value={sequence} onChange={setSequence}/><strong>Confirm the same six pictures</strong><PicturePicker value={confirmSequence} onChange={setConfirmSequence}/>{error&&<p role="alert" className="pip-error">{error}</p>}<button className="complete-btn" disabled={busy||sequence.length!==6||confirmSequence.length!==6}>{mode==='create'?'Create child':'Save new password'}</button></form></section></div>;
+}
+function BalanceForm({busy,currency,onSave}:{busy:boolean;currency?:Currency;onSave:(amount:number,note:string,bonus:boolean)=>Promise<boolean>}){
+ const [amount,setAmount]=useState(''),[note,setNote]=useState(''),[bonus,setBonus]=useState(false);
+ return <form className="item-form" onSubmit={async e=>{e.preventDefault();if(await onSave(toMinor(amount,currency),note,bonus)){setAmount('');setNote('');}}}><h2>Adjust balance</h2><label>Amount (negative to subtract)<input required type="number" step={currency?.minor_units?'0.01':'1'} value={amount} onChange={e=>setAmount(e.target.value)}/></label><label>Reason<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label><label className="toggle-row"><input type="checkbox" checked={bonus} onChange={e=>setBonus(e.target.checked)}/> Count a positive adjustment as a bonus</label><button className="add-item" disabled={busy||!Number(amount)}>Save adjustment</button></form>;
+}
+function CurrencyForm({busy,onSave}:{busy:boolean;onSave:(name:string,symbol:string,kind:string)=>Promise<boolean>}){
+ const [name,setName]=useState(''),[symbol,setSymbol]=useState(''),[kind,setKind]=useState('token');
+ return <form className="item-form" onSubmit={async e=>{e.preventDefault();if(await onSave(name,symbol,kind)){setName('');setSymbol('');}}}><label>Name<input required value={name} maxLength={40} onChange={e=>setName(e.target.value)} placeholder="Stars"/></label><label>Symbol<input required value={symbol} maxLength={8} onChange={e=>setSymbol(e.target.value)} placeholder="⭐"/></label><label>Type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="token">Custom token</option><option value="money">Money</option></select></label><button className="add-item" disabled={busy}>Create currency</button></form>;
 }

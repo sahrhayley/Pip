@@ -1,19 +1,25 @@
 # Pip
 
-A family chore and reward app. React, Vite, TypeScript, Tailwind and Supabase. No Next.js.
+Family chore and reward app. React, Vite, TypeScript and a same-origin Express API using Neon PostgreSQL. Work on **dev only**.
 
-## Local preview
-Use Node.js 22.12+ (or a compatible newer LTS). Run `npm install` then `npm run dev`.
+## Start locally
+Node.js 22.12+ is required. Run `npm install` after pulling this update. Copy .env.example to .env.local and set DATABASE_URL to the connection string for the **pip** database on Neon's **dev** branch. Never use VITE_ variables for credentials, paste secrets into chat, or commit .env.local. The API requires a database role authorized for the Pip tables (RLS is enabled, so the owner role works for local development; use a dedicated tightly scoped server role for deployment).
 
-Copy .env.example to .env.local for Supabase configuration. Never commit service-role keys or family information.
+Run `npm run dev -- --host 0.0.0.0` for local/LAN development. Vite serves the UI and API together. Use HTTPS for real accounts and picture passwords; HTTP LAN preview is for testing with non-sensitive accounts. The UI will show a connection error if the database is not configured.
 
-## Status
-Initial UI scaffold only. Emoji selection and navigation are local preview interactions, not persisted accounts. Database, authorization, chore management, rewards and PWA installation are pending.
+For a production deployment, use a Node.js host, run `npm install`, `npm run build`, and `npm start` with DATABASE_URL, APP_ORIGIN set to the public HTTPS origin, and PORT if required. Do not deploy as static files only. Production uses Secure, HttpOnly, SameSite=Strict cookies. Place the server behind an HTTPS reverse proxy. Set the environment variables in the host's secret settings.
 
-## Product requirements
-- Parent-only settings and reward currencies (money or custom token), picture uploads, chore scheduling and assignment, approvals, balance adjustment and prize management.
-- Separate child profiles, picture-based login with server-side verification and rate limits, persistent sessions, customizable profile emoji.
-- Picture-first chores and goals, available and lifetime earnings, atomic reward transactions with duplicate prevention.
-- Future mini-games / optional Three.js.
-- Public source must not contain children's personal data or secrets.
-- Work on main; keep design flexible pending reference dashboards.
+## Database
+`database/001_initial_schema.sql` is the original relational schema. `database/002_auth_and_media.sql` adds credentials, sessions, login throttling and media/theme fields. Do not rerun 001 on an existing database. 002 is additive and has been applied to Pip dev.
+
+## Accounts
+Create a parent account and family. Add children from the parent dashboard and choose six pictures in order twice. Their generated login code is displayed in Profile when the child is selected. Children use that code and the picture sequence to sign in on another device. Parent can reset the sequence, which revokes the child's existing sessions. Sessions expire after 30 days. Sign out before changing roles on a shared device.
+
+## Implemented
+Separate authenticated parent/child dashboards, profile emoji/image/name, eight saved themes, chores with recurrence, parent archive controls, goal/prize requests, approvals and refunds, reward ledger, balance adjustments, custom currencies, family/child authorization, image uploads (PNG/JPEG/WebP up to 2 MB in Neon), and five-second dashboard polling plus refresh on focus. Local preview sample data is not imported automatically; there is no safe way to treat old client-local earned points as trusted server data.
+
+## Remaining
+Production hosting/HTTPS, live application integration tests, password recovery and email verification, additional parent invitations, games and squishy inventory UI, offline/PWA support. The existing games and inventory schema is preserved. Uploaded images are retained for history, not deleted automatically. No external storage account is required for this initial implementation; monitor Neon storage usage.
+
+## Checks
+`npm run check:server` checks Node syntax. `npm run build` checks TypeScript and bundles the UI. Verify parent/child logins, permissions, duplicate completion prevention, approvals, redemption/refund, media and cross-device synchronization against a test family before using real accounts.
