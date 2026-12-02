@@ -286,7 +286,7 @@ export default function App(){
    <div className="chore-flip-inner">
     <div className="chore-flip-front" inert={flipped} aria-hidden={flipped}>
      <button type="button" className="task-card chore-card-toggle" style={{backgroundColor:item.color}} aria-expanded={flipped} aria-controls={detailsId} onClick={ev=>turn(true,ev.currentTarget.closest<HTMLElement>('.chore-card-shell'))}>
-      {front}<svg className="chore-flip-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10a8 8 0 0 0-14-4L3 9m0-6v6h6m-5 5a8 8 0 0 0 14 4l3-3m0 6v-6h-6"/></svg>
+      {front}
      </button>
      <SpeakButton className="card-speaker" compact label={'Read '+item.name+' aloud'} text={speech}/>
     </div>
@@ -319,7 +319,7 @@ export default function App(){
       <Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong>{c.shared&&<small>🤝 Shared chore</small>}
       <span className="point-pill">{takenByOther(c)?'✓ Done by '+(c.completed_by_name||'another child'):c.status==='approved'?'✓ Done':c.status==='pending'?'⏳ Waiting':c.status==='rejected'?'Try again':c.scheduled_today===false?'Not due today':'+'+taskAmount(c.points)}</span>
       {isParent&&<small>{c.recurrence} · {c.starts_on}</small>}
-      <svg className="chore-flip-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10a8 8 0 0 0-14-4L3 9m0-6v6h6m-5 5a8 8 0 0 0 14 4l3-3m0 6v-6h-6"/></svg>
+      
      </button>
      <SpeakButton className="card-speaker" compact label={'Read '+c.name+' aloud'} text={choreSpeech(c,taskCurrency)}/>
     </div>
