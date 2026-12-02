@@ -234,7 +234,7 @@ button:not(.pip-action-button){
  --pip-control-depth:color-mix(in srgb,var(--pip-control-color) 42%,#251832);
  transition:translate .25s ease,scale .2s ease,box-shadow .25s ease,filter .2s ease;
 }
-button:not(.pip-action-button):not(:disabled){
+button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled){
  box-shadow:-2px 3px 0 color-mix(in srgb,var(--pip-control-depth) 32%,transparent),-4px 6px 5px color-mix(in srgb,var(--pip-control-depth) 17%,transparent),inset 0 1px 0 #ffffff5c;
  background-image:linear-gradient(180deg,#ffffff26,transparent 48%,#00000008);
 }
@@ -251,7 +251,7 @@ button.approval-accept:not(.pip-action-button){--pip-control-color:#369453;}
 button.approval-reject:not(.pip-action-button),button.delete-item:not(.pip-action-button){--pip-control-color:#c44863;}
 button.speak-button:not(.pip-action-button),button.delete-item:not(.pip-action-button),button.close-modal:not(.pip-action-button){--pip-control-depth:color-mix(in srgb,var(--pip-control-color) 45%,#271d37);}
 button.text-action:not(.pip-action-button),.section-heading button:not(.pip-action-button),.reward-preview button:not(.pip-action-button){border-radius:10px;padding:9px 12px;}
-button:not(.pip-action-button):not(:disabled)::after{
+button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled)::after{
  content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;
  background:conic-gradient(from var(--pip-control-angle,0deg),transparent 0deg,transparent 100deg,#fff 150deg,transparent 205deg,transparent 360deg);
  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
@@ -261,18 +261,18 @@ button:not(.pip-action-button):not(:disabled)::after{
 @property --pip-control-angle{syntax:"<angle>";inherits:false;initial-value:0deg;}
 @keyframes pip-control-ring{to{--pip-control-angle:360deg;}}
 @media(hover:hover) and (pointer:fine){
- button:not(.pip-action-button):not(:disabled):hover{
+ button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled):hover{
   translate:2px -2px;
   box-shadow:-3px 4px 0 color-mix(in srgb,var(--pip-control-depth) 42%,transparent),-7px 9px 6px color-mix(in srgb,var(--pip-control-depth) 22%,transparent),inset 0 1px 2px #ffffff80;
  }
- button:not(.pip-action-button):not(:disabled):hover::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
+ button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled):hover::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
 }
-button:not(.pip-action-button):not(:disabled):active{
+button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled):active{
  translate:0 2px;scale:.97;
  box-shadow:0 1px 0 color-mix(in srgb,var(--pip-control-depth) 30%,transparent),inset 0 3px 7px #00000028;
 }
-button:not(.pip-action-button):not(:disabled):active::after{opacity:0;}
-button:not(.pip-action-button):not(:disabled):focus-visible::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
+button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled):active::after{opacity:0;}
+button:not(.pip-action-button):not(.chore-card-toggle):not(.chore-flip-surface):not(:disabled):focus-visible::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
 button:not(.pip-action-button):disabled{translate:none;scale:none;}
 nav button:not(.pip-action-button){min-height:48px;}
 nav button:not(.pip-action-button)[aria-current]{box-shadow:-2px 3px 0 color-mix(in srgb,var(--pip-primary,#8250b8) 26%,transparent),inset 0 1px 0 #fff8;}
@@ -348,3 +348,51 @@ input:is([type=checkbox],[type=radio]):active{scale:.94;}
 .chore-flip-back>.chore-flip-surface:not(.pip-action-button):focus-visible{outline-offset:-4px;}
 .chore-flip-surface .chore-flip-info{width:100%;}
 .chore-flip-back>.chore-flip-actions{padding:0 8px 8px;}
+
+/* Treat a flipping chore as one solid object on both faces. The tap surfaces
+   are hit targets only; their individual hover/press styles must not lift
+   part of the card away from its action buttons. */
+.chore-card-shell{
+ --pip-chore-depth:color-mix(in srgb,var(--pip-control-color) 65%,#33243a);
+}
+.chore-card-shell>.chore-flip-inner{
+ transition:transform .6s cubic-bezier(.25,.46,.45,.94),translate .25s ease,scale .2s ease;
+}
+.chore-card-shell .chore-flip-front,
+.chore-card-shell .chore-flip-back{
+ box-shadow:-3px 4px 0 color-mix(in srgb,var(--pip-chore-depth) 36%,transparent),-6px 8px 6px color-mix(in srgb,var(--pip-chore-depth) 18%,transparent),inset 0 2px 3px #ffffff88;
+ transition:box-shadow .25s ease;
+}
+.chore-card-shell .chore-flip-front>.chore-card-toggle:not(.pip-action-button),
+.chore-card-shell .chore-flip-back>.chore-flip-surface:not(.pip-action-button){
+ transform:none;translate:none;scale:none;box-shadow:none;
+}
+.chore-card-shell .chore-flip-front>.chore-card-toggle:not(.pip-action-button)::after,
+.chore-card-shell .chore-flip-back>.chore-flip-surface:not(.pip-action-button)::after{display:none;}
+.chore-card-shell .chore-flip-front::after,
+.chore-card-shell .chore-flip-back::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;z-index:3;
+ background:conic-gradient(from var(--pip-control-angle,0deg),transparent 0deg,transparent 100deg,#fff 150deg,transparent 205deg,transparent 360deg);
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ -webkit-mask-composite:xor;mask-composite:exclude;
+ opacity:0;transition:opacity .25s;
+}
+@media(hover:hover) and (pointer:fine){
+ .chore-card-shell:hover>.chore-flip-inner{translate:2px -2px;}
+ .chore-card-shell:hover .chore-flip-front,.chore-card-shell:hover .chore-flip-back{
+  box-shadow:-4px 5px 0 color-mix(in srgb,var(--pip-chore-depth) 42%,transparent),-8px 10px 8px color-mix(in srgb,var(--pip-chore-depth) 22%,transparent),inset 0 1px 2px #ffffff80;
+ }
+ .chore-card-shell:hover .chore-flip-front::after,.chore-card-shell:hover .chore-flip-back::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
+}
+.chore-card-shell:has(.chore-card-toggle:active,.chore-flip-surface:active)>.chore-flip-inner{translate:0 2px;scale:.97;}
+.chore-card-shell:has(.chore-card-toggle:active,.chore-flip-surface:active) .chore-flip-front,
+.chore-card-shell:has(.chore-card-toggle:active,.chore-flip-surface:active) .chore-flip-back{box-shadow:0 1px 0 color-mix(in srgb,var(--pip-chore-depth) 30%,transparent),inset 0 3px 7px #00000028;}
+.chore-card-shell .chore-flip-front>.chore-card-toggle:focus-visible,
+.chore-card-shell .chore-flip-back>.chore-flip-surface:focus-visible{outline:none;}
+.chore-flip-front:has(>.chore-card-toggle:focus-visible),
+.chore-flip-back:has(>.chore-flip-surface:focus-visible){outline:3px solid var(--pip-primary,#8250b8);outline-offset:-3px;}
+@media(prefers-reduced-motion:reduce){
+ .chore-card-shell>.chore-flip-inner{transition:none;translate:none!important;scale:none!important;}
+ .chore-card-shell .chore-flip-front,.chore-card-shell .chore-flip-back{transition:none;}
+ .chore-card-shell .chore-flip-front::after,.chore-card-shell .chore-flip-back::after{animation:none!important;transition:none;}
+}
