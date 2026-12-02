@@ -47,8 +47,7 @@ const currencyLabel=(currency?:Currency)=>isStarCurrency(currency)?'stars':curre
 const currencyName=(currency:Currency)=>isStarCurrency(currency)?'Stars':currency.name;
 const format=(value:number,currency?:Currency)=>isStarCurrency(currency)?value.toLocaleString()+' '+(value===1?'star':'stars'):currency?.minor_units?(value/10**currency.minor_units).toFixed(currency.minor_units)+' '+currency.symbol:value.toLocaleString()+' '+currencyLabel(currency);
 const adjustmentAmount=(r:BalanceChange)=> (r.amount>0?'+':'−')+format(Math.abs(r.amount),{id:r.currency_id,name:r.currency_name,kind:r.currency_kind,symbol:r.symbol,minor_units:r.minor_units});
-const adjustmentTitle=(r:BalanceChange)=>r.kind==='bonus'?'Bonus!':r.amount>0?'Rewards added':'Rewards deducted';
-const adjustmentSpeech=(r:BalanceChange)=>adjustmentTitle(r)+'. '+format(Math.abs(r.amount),{id:r.currency_id,name:r.currency_name,kind:r.currency_kind,symbol:r.symbol,minor_units:r.minor_units})+(r.amount>0?' added. ':' deducted. ')+(r.note||'Parent adjustment')+'.';
+const adjustmentSpeech=(r:BalanceChange)=>(r.note||'Parent adjustment')+'. '+format(Math.abs(r.amount),{id:r.currency_id,name:r.currency_name,kind:r.currency_kind,symbol:r.symbol,minor_units:r.minor_units})+(r.amount>0?' added.':' deducted.');
 const toMinor=(value:string,currency?:Currency)=>Math.round(Number(value)*10**(currency?.minor_units||0));
 function requestKey(){
  const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;
@@ -588,8 +587,8 @@ function ChildForm({mode,targetName,busy,close,onSave}:{mode:'create'|'reset';ta
 function BalanceChangeRow({entry,timezone,parent=false}:{entry:BalanceChange;timezone:string;parent?:boolean}){
  const date=new Date(entry.created_at).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:timezone});
  return <div className={'balance-change-row '+(entry.amount>0?'is-positive':'is-negative')}>
-  <span className="balance-change-icon" aria-hidden="true">{entry.kind==='bonus'?'🌟':entry.amount>0?'➕':'➖'}</span>
-  <div className="balance-change-info"><strong>{parent?entry.child_emoji+' '+entry.child_name:adjustmentTitle(entry)}</strong>{parent&&<small>{adjustmentTitle(entry)}</small>}<p>{entry.note||'Parent adjustment'}</p><small>{date}</small></div>
+  <span className="balance-change-icon" aria-hidden="true">{entry.amount>0?'😊':'😢'}</span>
+  <div className="balance-change-info">{parent&&<small>{entry.child_emoji} {entry.child_name}</small>}<strong className="balance-change-reason">{entry.note||'Parent adjustment'}</strong><small>{date}</small></div>
   <div className="balance-change-right"><strong>{adjustmentAmount(entry)}</strong>{!parent&&<SpeakButton compact label="Read balance update" text={adjustmentSpeech(entry)}/>}</div>
  </div>;
 }
