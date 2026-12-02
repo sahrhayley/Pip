@@ -74,3 +74,5 @@ The Chores page defaults to All children, with assignments grouped by child and 
 
 ## Chore card flip
 Chore cards now use a horizontal 180-degree click-triggered 3D flip adapted from the uploaded AOS 2.3.2 flip-left CSS (see `licenses/aos.txt`). No AOS JavaScript or scroll observer is needed. The front determines the card size; its back is positioned within that exact rectangle. Compact completion/approval/undo controls, the return arrow, Escape, reduced motion, individual colors and existing celebration behavior are preserved. Only one card can be turned at a time. Back information can scroll internally on unusually small cards.
+
+Parent Home now defaults to All children, displays separate per-child balances, daily and lifetime earnings, and shows each child's assigned chores with inline flip controls. Home and Chores support independent child filters; account-specific settings still use the individual child selector. Family balance summaries are returned only for authenticated parents of that family. No database migration needed.

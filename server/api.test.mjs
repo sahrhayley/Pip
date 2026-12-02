@@ -55,7 +55,11 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   const firstAll=(await kid('/dashboard')).chores.find(x=>x.chore_id===allBefore.choreId);
   const secondAll=(await kid2('/dashboard')).chores.find(x=>x.chore_id===allBefore.choreId);
   assert.ok(firstAll&&secondAll);assert.notEqual(firstAll.id,secondAll.id);
-  const familyAssignments=(await parent('/dashboard?child='+ch.id)).familyAssignments;
+  const familyDashboard=await parent('/dashboard?child='+ch.id);
+  const familyAssignments=familyDashboard.familyAssignments;
+  assert.deepEqual(new Set(familyDashboard.familyBalances.map(x=>x.child_id)),new Set([ch.id,child2.id]));
+  assert.equal((await kid('/dashboard')).familyBalances,undefined);
+  assert.equal((await other('/dashboard')).familyBalances.length,0);
   assert.ok(familyAssignments.some(x=>x.id===firstAll.id&&x.child_id===ch.id));
   assert.ok(familyAssignments.some(x=>x.id===secondAll.id&&x.child_id===child2.id));
   assert.equal((await kid('/dashboard')).familyAssignments,undefined);
@@ -90,6 +94,8 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   await parent('/complete',{id:parentTask.id,childId:child2.id});
   await parent('/complete',{id:parentTask.id,childId:child2.id});
   assert.equal((await kid2('/dashboard')).balance,7);
+  const summary=(await parent('/dashboard?child='+ch.id)).familyBalances.find(x=>x.child_id===child2.id);
+  assert.equal(summary.balance,7);assert.equal(summary.today,7);assert.equal(summary.lifetime,7);
   assert.equal((await kid2('/dashboard')).chores.find(x=>x.id===parentTask.id).status,'approved');
   const pendingTask=await parent('/items',{kind:'chore',childId:child2.id,name:'Parent confirms pending chore',points:3},201);
   await kid2('/complete',{id:pendingTask.id});
