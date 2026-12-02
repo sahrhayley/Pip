@@ -685,3 +685,16 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .header-read-page>.speak-button{color:var(--pip-primary,#8250b8);}
 .hide-read-aloud .read-aloud-control{display:none!important;}
 .hide-read-aloud .read-page-bar{display:none!important;}
+
+/* Parent-only edit action on the back, opposite the archive icon. */
+.illustrated-chore-card .chore-flip-back>button.card-edit:not(.pip-action-button){
+ display:grid;place-items:center;position:absolute;top:5px;left:5px;z-index:2;width:36px;height:36px;
+ padding:0;margin:0;border:0;border-radius:9px;background:#ffffff40;background-image:none;
+ color:#272339;box-shadow:none;translate:none;scale:none;
+}
+.illustrated-chore-card .chore-flip-back>button.card-edit:hover{background:#ffffff75;}
+.illustrated-chore-card .chore-flip-back:has(>button.card-edit)>.chore-flip-surface:not(.pip-action-button){padding-top:42px;}
+.illustrated-chore-card .chore-flip-back:has(>button.card-edit) .chore-flip-top{padding-right:0;height:44px;}
+.daily-chore-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;}
+.daily-chore-controls>button{padding:8px 12px;border-radius:10px;font-size:13px;font-weight:750;}
+.daily-chore-controls>.daily-remove-all{margin-top:0;}

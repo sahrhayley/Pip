@@ -72,7 +72,7 @@ export function createApi(options={}) {
   for(const d of days)await db.query('INSERT INTO chore_schedule_days(family_id,assignment_id,weekday) VALUES($1,$2,$3)',[s.family_id,a.id,d]);
   return a;
  };
- const familyChores=async(s)=>s.parent_id?many(pool,"SELECT c.id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,c.currency_id,coalesce(r.recurrence,a.recurrence) recurrence,coalesce(r.starts_on,a.starts_on)::text starts_on,coalesce(r.ends_on,a.ends_on)::text ends_on,(r.chore_id IS NOT NULL AND NOT r.shared) all_children,coalesce(r.shared,false) shared,ARRAY(SELECT DISTINCT ch.display_name FROM chore_assignments ca JOIN children ch ON ch.id=ca.child_id WHERE ca.chore_id=c.id AND ca.active AND ch.active ORDER BY ch.display_name) assigned_names FROM chores c LEFT JOIN family_chore_rules r ON r.chore_id=c.id LEFT JOIN LATERAL (SELECT recurrence,starts_on,ends_on FROM chore_assignments WHERE chore_id=c.id AND active ORDER BY created_at LIMIT 1) a ON true WHERE c.family_id=$1 AND c.active AND (r.chore_id IS NOT NULL OR a.recurrence IS NOT NULL) ORDER BY c.created_at",[s.family_id]):[];
+ const familyChores=async(s)=>s.parent_id?many(pool,"SELECT c.id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,c.currency_id,coalesce(r.recurrence,a.recurrence) recurrence,coalesce(r.starts_on,a.starts_on)::text starts_on,coalesce(r.ends_on,a.ends_on)::text ends_on,CASE WHEN r.chore_id IS NOT NULL THEN ARRAY(SELECT weekday FROM family_chore_rule_days d WHERE d.chore_id=c.id AND d.family_id=c.family_id ORDER BY weekday) ELSE ARRAY(SELECT weekday FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.family_id=c.family_id ORDER BY weekday) END days,(r.chore_id IS NOT NULL AND NOT r.shared) all_children,coalesce(r.shared,false) shared,ARRAY(SELECT DISTINCT ch.display_name FROM chore_assignments ca JOIN children ch ON ch.id=ca.child_id WHERE ca.chore_id=c.id AND ca.active AND ch.active ORDER BY ch.display_name) assigned_names FROM chores c LEFT JOIN family_chore_rules r ON r.chore_id=c.id LEFT JOIN LATERAL (SELECT id,recurrence,starts_on,ends_on FROM chore_assignments WHERE chore_id=c.id AND family_id=c.family_id AND active ORDER BY created_at LIMIT 1) a ON true WHERE c.family_id=$1 AND c.active AND (r.chore_id IS NOT NULL OR a.recurrence IS NOT NULL) ORDER BY c.created_at",[s.family_id]):[];
  const audit=(db,s,action,type,id,childId=null)=>db.query('INSERT INTO audit_log(family_id,parent_id,child_id,action,entity_type,entity_id) VALUES($1,$2,$3,$4,$5,$6)',[s.family_id,s.parent_id,childId||s.child_id,action,type,id]);
  const rate=async(db,bucket,limit,minutes=15)=>{const r=await one(db,"INSERT INTO pip_login_attempts(bucket,attempts,reset_at) VALUES($1,1,now()+$2::int*interval '1 minute') ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN pip_login_attempts.reset_at<=now() THEN 1 ELSE pip_login_attempts.attempts+1 END,reset_at=CASE WHEN pip_login_attempts.reset_at<=now() THEN excluded.reset_at ELSE pip_login_attempts.reset_at END RETURNING attempts",[hash(bucket),minutes]);return r.attempts<=limit;};
  const actorInfo=async(s)=>{if(!s)return null;const profile=await one(pool,s.parent_id?'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume,show_speaker_buttons FROM parents WHERE id=$1 AND family_id=$2':'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume FROM children WHERE id=$1 AND family_id=$2',[s.parent_id||s.child_id,s.family_id]);return {...profile,role:s.parent_id?'parent':'child',family_id:s.family_id};};
@@ -373,6 +373,38 @@ export function createApi(options={}) {
    }
    return {id:goalIds[0],goalIds};
   });res.status(201).json(result);
+ }));
+ app.post('/chores/edit',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,b=req.body,id=uid(b.id);
+  const name=str(b.name,120),icon=str(b.icon||'⭐',32),points=amount(b.points);
+  if(typeof b.color!=='string'||!/^#[0-9a-f]{6}$/i.test(b.color))fail(400,'Invalid card color.');
+  const rec=b.recurrence;
+  if(!['daily','once','weekly','custom'].includes(rec))fail(400,'Invalid schedule.');
+  let days=[];
+  if(rec==='custom'){
+   if(!Array.isArray(b.days)||!b.days.length||b.days.some(d=>!Number.isInteger(d)||d<0||d>6))fail(400,'Choose schedule days.');
+   days=[...new Set(b.days)];
+  }
+  await tx(async db=>{
+   await familyLock(db,s);
+   const old=await one(db,'SELECT id,emoji FROM chores WHERE id=$1 AND family_id=$2 AND active FOR UPDATE',[id,s.family_id]);
+   if(!old)fail(404,'Chore not found.');
+   const day=await dateFor(db,s),starts=b.startsOn||day,ends=b.endsOn||null;
+   if(typeof starts!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(starts)||(ends&&(typeof ends!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(ends)||ends<starts)))fail(400,'Invalid schedule dates.');
+   // Update definitions in place, retaining assignment IDs and immutable completion/ledger records.
+   await db.query('UPDATE chores SET title=$1,emoji=$2,color=$3,reward_amount=$4,media_id=CASE WHEN emoji=$2 THEN media_id ELSE NULL END WHERE id=$5 AND family_id=$6',[name,icon,b.color,points,id,s.family_id]);
+   const rule=await one(db,'UPDATE family_chore_rules SET recurrence=$1,starts_on=$2,ends_on=$3 WHERE chore_id=$4 AND family_id=$5 RETURNING chore_id',[rec,starts,ends,id,s.family_id]);
+   if(rule){
+    await db.query('DELETE FROM family_chore_rule_days WHERE family_id=$1 AND chore_id=$2',[s.family_id,id]);
+    for(const d of days)await db.query('INSERT INTO family_chore_rule_days(family_id,chore_id,weekday) VALUES($1,$2,$3)',[s.family_id,id,d]);
+   }
+   const assignments=await many(db,'UPDATE chore_assignments SET recurrence=$1,starts_on=$2,ends_on=$3 WHERE family_id=$4 AND chore_id=$5 AND active RETURNING id',[rec,starts,ends,s.family_id,id]);
+   for(const assignment of assignments){
+    await db.query('DELETE FROM chore_schedule_days WHERE family_id=$1 AND assignment_id=$2',[s.family_id,assignment.id]);
+    for(const d of days)await db.query('INSERT INTO chore_schedule_days(family_id,assignment_id,weekday) VALUES($1,$2,$3)',[s.family_id,assignment.id,d]);
+   }
+   await audit(db,s,'edit','chore',id);
+  });res.json({ok:true});
  }));
  app.post('/chores/archive',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,id=uid(req.body.id);
