@@ -161,6 +161,16 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   d=await kid('/dashboard');assert.equal(d.balance,40);assert.equal(d.goals.length,0);assert.equal(d.lifetime,100);
   await kid('/profile',{theme:'ocean',emoji:'🐸',image},400);
   await kid('/profile',{theme:'ocean',emoji:'🐸'});
+  assert.equal((await kid('/session')).user.button_volume,50);
+  await parent('/button-volume',{childId:ch.id,volume:25});
+  assert.equal((await kid('/session')).user.button_volume,25);
+  await kid('/button-volume',{volume:0});
+  assert.equal((await kid('/dashboard')).user.button_volume,0);
+  await kid('/button-volume',{volume:101},400);
+  await other('/button-volume',{childId:ch.id,volume:50},404);
+  await kid('/button-volume',{childId:child2.id,volume:50},403);
+  await parent('/button-volume',{volume:75});
+  assert.equal((await parent('/session')).user.button_volume,75);
   await parent('/voice-settings',{childId:ch.id,voice:'Natural test voice',rate:0.95,pitch:1.1});
   await other('/voice-settings',{childId:ch.id,voice:'',rate:1,pitch:1},404);
   await kid('/voice-settings',{childId:child2.id,voice:'',rate:1,pitch:1},403);

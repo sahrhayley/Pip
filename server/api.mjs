@@ -61,7 +61,7 @@ export function createApi(options={}) {
  const familyChores=async(s)=>s.parent_id?many(pool,"SELECT c.id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,c.currency_id,coalesce(r.recurrence,a.recurrence) recurrence,coalesce(r.starts_on,a.starts_on)::text starts_on,coalesce(r.ends_on,a.ends_on)::text ends_on,(r.chore_id IS NOT NULL AND NOT r.shared) all_children,coalesce(r.shared,false) shared,ARRAY(SELECT DISTINCT ch.display_name FROM chore_assignments ca JOIN children ch ON ch.id=ca.child_id WHERE ca.chore_id=c.id AND ca.active AND ch.active ORDER BY ch.display_name) assigned_names FROM chores c LEFT JOIN family_chore_rules r ON r.chore_id=c.id LEFT JOIN LATERAL (SELECT recurrence,starts_on,ends_on FROM chore_assignments WHERE chore_id=c.id AND active ORDER BY created_at LIMIT 1) a ON true WHERE c.family_id=$1 AND c.active AND (r.chore_id IS NOT NULL OR a.recurrence IS NOT NULL) ORDER BY c.created_at",[s.family_id]):[];
  const audit=(db,s,action,type,id,childId=null)=>db.query('INSERT INTO audit_log(family_id,parent_id,child_id,action,entity_type,entity_id) VALUES($1,$2,$3,$4,$5,$6)',[s.family_id,s.parent_id,childId||s.child_id,action,type,id]);
  const rate=async(db,bucket,limit,minutes=15)=>{const r=await one(db,"INSERT INTO pip_login_attempts(bucket,attempts,reset_at) VALUES($1,1,now()+$2::int*interval '1 minute') ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN pip_login_attempts.reset_at<=now() THEN 1 ELSE pip_login_attempts.attempts+1 END,reset_at=CASE WHEN pip_login_attempts.reset_at<=now() THEN excluded.reset_at ELSE pip_login_attempts.reset_at END RETURNING attempts",[hash(bucket),minutes]);return r.attempts<=limit;};
- const actorInfo=async(s)=>{if(!s)return null;const profile=await one(pool,s.parent_id?'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch FROM parents WHERE id=$1 AND family_id=$2':'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch FROM children WHERE id=$1 AND family_id=$2',[s.parent_id||s.child_id,s.family_id]);return {...profile,role:s.parent_id?'parent':'child',family_id:s.family_id};};
+ const actorInfo=async(s)=>{if(!s)return null;const profile=await one(pool,s.parent_id?'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume FROM parents WHERE id=$1 AND family_id=$2':'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume FROM children WHERE id=$1 AND family_id=$2',[s.parent_id||s.child_id,s.family_id]);return {...profile,role:s.parent_id?'parent':'child',family_id:s.family_id};};
 
  app.use((req,res,next)=>{res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');if(!pool)return res.status(503).json({error:'DATABASE_URL is not configured on the server.'});if(!['GET','HEAD','OPTIONS'].includes(req.method)){const origin=req.get('origin');const host=req.get('host');const allowed=options.origin?[options.origin]:secure?['https://'+host]:['http://'+host,'https://'+host];if(!origin||!allowed.includes(origin)||!req.is('application/json'))return res.status(403).json({error:'Request origin or content type not allowed.'});}next();});
  app.use(express.json({limit:'64kb'}));
@@ -137,7 +137,7 @@ export function createApi(options={}) {
  app.get('/dashboard',auth,wrap(async(req,res)=>{
   const s=req.actor;
   const family=await one(pool,'SELECT id,name,timezone FROM families WHERE id=$1',[s.family_id]);
-  const children=s.parent_id?await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id,c.login,coalesce(c.child_setup_pending,false) AS setup_pending FROM children ch JOIN child_settings cs ON cs.child_id=ch.id LEFT JOIN pip_credentials c ON c.child_id=ch.id WHERE ch.family_id=$1 AND ch.active ORDER BY ch.created_at',[s.family_id]):await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',[s.family_id,s.child_id]);
+  const children=s.parent_id?await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id,c.login,coalesce(c.child_setup_pending,false) AS setup_pending FROM children ch JOIN child_settings cs ON cs.child_id=ch.id LEFT JOIN pip_credentials c ON c.child_id=ch.id WHERE ch.family_id=$1 AND ch.active ORDER BY ch.created_at',[s.family_id]):await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',[s.family_id,s.child_id]);
   const id=s.child_id||req.query.child||children[0]?.id;
   const user=await actorInfo(s);
   const currencies=s.parent_id?await many(pool,'SELECT id,name,symbol,kind,minor_units FROM currencies WHERE family_id=$1 ORDER BY created_at',[s.family_id]):[];
@@ -256,6 +256,17 @@ export function createApi(options={}) {
   });res.json({ok:true});
  }));
  app.post('/currencies',auth,wrap(async(req,res)=>{parent(req);const s=req.actor;const kind=req.body.kind;if(!['token','money'].includes(kind))fail(400,'Invalid currency type.');const minor=kind==='money'?2:0;const result=await one(pool,'INSERT INTO currencies(family_id,name,symbol,kind,minor_units) VALUES($1,$2,$3,$4,$5) RETURNING id',[s.family_id,str(req.body.name,40),str(req.body.symbol,8),kind,minor]);res.status(201).json(result);}));
+ app.post('/button-volume',auth,wrap(async(req,res)=>{
+  const s=req.actor,b=req.body,volume=b.volume;
+  if(!Number.isInteger(volume)||volume<0||volume>100)fail(400,'Volume must be between 0 and 100.');
+  await tx(async db=>{
+   await familyLock(db,s);
+   let table=s.parent_id?'parents':'children',id=s.parent_id||s.child_id;
+   if(b.childId!==undefined){parent(req);const ch=await child(db,req,b.childId);table='children';id=ch.id;}
+   const updated=await one(db,'UPDATE '+table+' SET button_volume=$1 WHERE family_id=$2 AND id=$3 RETURNING id',[volume,s.family_id,id]);
+   if(!updated)fail(404,'Profile not found.');
+  });res.json({ok:true});
+ }));
  app.post('/voice-settings',auth,wrap(async(req,res)=>{
   const s=req.actor,b=req.body;
   const voice=b.voice,rateValue=b.rate,pitch=b.pitch;
@@ -271,7 +282,7 @@ export function createApi(options={}) {
  }));
  app.post('/profile',auth,wrap(async(req,res)=>{
   const s=req.actor, b=req.body;
-  await tx(async db=>{await familyLock(db,s);const id=s.parent_id||s.child_id,table=s.parent_id?'parents':'children';const p=await one(db,'SELECT display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch FROM '+table+' WHERE family_id=$1 AND id=$2',[s.family_id,id]);const name=b.name===undefined?p.display_name:str(b.name,80),emoji=b.emoji===undefined?p.emoji:str(b.emoji,32),theme=b.theme??p.theme;if(!themes.includes(theme))fail(400,'Unknown theme.');
+  await tx(async db=>{await familyLock(db,s);const id=s.parent_id||s.child_id,table=s.parent_id?'parents':'children';const p=await one(db,'SELECT display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume FROM '+table+' WHERE family_id=$1 AND id=$2',[s.family_id,id]);const name=b.name===undefined?p.display_name:str(b.name,80),emoji=b.emoji===undefined?p.emoji:str(b.emoji,32),theme=b.theme??p.theme;if(!themes.includes(theme))fail(400,'Unknown theme.');
    if(b.image!==undefined&&b.image!==null)fail(400,'Picture uploads are disabled. Choose an emoji instead.');
    const media=b.emoji!==undefined||b.image===null?null:p.avatar_media_id;
    await db.query('UPDATE '+table+' SET display_name=$1,emoji=$2,theme=$3,avatar_media_id=$4 WHERE family_id=$5 AND id=$6',[name,emoji,theme,media,s.family_id,id]);

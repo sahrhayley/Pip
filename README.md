@@ -53,3 +53,6 @@ Successful chore submissions play Whimble's original synthesized Warm rise melod
 
 ## Button click sound
 Every enabled button, including navigation, emoji selectors, chore cards and modal actions, uses the supplied `506054__mellau__button-click-1.wav` by mellau. Checkboxes, radio buttons, dropdowns and links also play it on activation. The bundled MP3 is trimmed to the audible click plus a short tail (0.20 seconds) to keep playback lightweight. A small reusable audio pool supports quick successive taps. No database storage or external audio service is needed. Device audio permissions and volume still apply. Completion chimes remain separate.
+
+## Button sound volume
+Apply `database/009_button_volume.sql`. Each profile has a saved button volume (default 50%, 0% mute), editable in Profile or by a parent managing a child. The setting synchronizes across devices; Web Audio gain controls the bundled click after decoding. Browser audio permissions and system volume still apply. Completion and voice volumes are independent.
