@@ -306,23 +306,31 @@ input:is([type=checkbox],[type=radio]):active{scale:.94;}
  button:not(.pip-action-button)::after{animation:none!important;}
 }
 
-/* A chore expands inside its own colored card, never in a modal. */
-.chore-grid:has(>.chore-card-shell.is-expanded){align-items:start;}
-.chore-card-shell{--pip-control-depth:color-mix(in srgb,var(--pip-control-color) 65%,#33243a);border-radius:23px;min-width:0;}
-.chore-card-shell>.chore-card-toggle:not(.pip-action-button){--pip-control-color:inherit;position:relative;padding-bottom:31px;}
-.chore-expand-chevron{position:absolute;bottom:9px;right:12px;width:18px;height:18px;opacity:.75;transition:transform .24s ease;pointer-events:none;}
-.chore-card-shell.is-expanded{background:var(--pip-control-color);border:2px solid #ffffffa0;box-shadow:-3px 4px 0 color-mix(in srgb,var(--pip-control-depth) 36%,transparent),-6px 8px 6px color-mix(in srgb,var(--pip-control-depth) 18%,transparent),inset 0 2px 3px #ffffff88;}
-.chore-card-shell.is-expanded>.chore-card-toggle:not(.pip-action-button){height:auto;min-height:0;background-color:transparent!important;background-image:none;border:0;box-shadow:none;transform:none;translate:none;scale:none;border-radius:21px 21px 0 0;}
-.chore-card-shell.is-expanded .chore-expand-chevron{transform:rotate(180deg);}
-.chore-inline-details{display:flex;flex-direction:column;align-items:flex-start;gap:9px;position:relative;padding:12px 13px 16px;margin:0 8px 8px;border-top:1px solid #25233c20;background:linear-gradient(180deg,#ffffff25,transparent);border-radius:0 0 16px 16px;overflow-wrap:anywhere;animation:chore-inline-reveal .26s ease both;color:#272339;}
-.chore-inline-details p{font-size:13px;line-height:1.4;color:inherit;margin:0;}
-.chore-inline-details .chore-for-child{font-weight:750;}
-.chore-inline-details .pip-action-button.complete-btn{width:100%;margin:4px 0 7px;min-height:46px;font-size:13px;}
-.chore-inline-details .pip-action-content{padding:9px 6px;gap:4px;}
-.chore-inline-details .pip-action-arrow{flex-basis:12px;}
-.chore-inline-details .pip-action-arrow>span{width:12px;}
-.chore-inline-details .pip-action-arrow>span::before,.chore-inline-details .pip-action-arrow>span::after{width:6px;}
-.chore-inline-details .undo-chore{width:100%;max-width:100%;font-size:12px;justify-content:center;gap:5px;padding:7px 5px;}
-@keyframes chore-inline-reveal{from{opacity:0;transform:translateY(-5px);}to{opacity:1;transform:translateY(0);}}
-@media(max-width:480px){.chore-inline-details{padding:9px 6px 12px;margin:0 5px 5px;}.chore-inline-details .pip-action-arrow{display:none;}}
-@media(prefers-reduced-motion:reduce){.chore-expand-chevron{transition:none;}.chore-inline-details{animation:none;}}
+/* Horizontal 3D flip adapted from AOS 2.3.2 (Michał Sajnóg, MIT).
+   Only the front participates in grid sizing. The back occupies the same
+   rectangle, so flipping never changes the footprint or moves other cards. */
+.chore-card-shell{min-width:0;position:relative;perspective:2500px;border-radius:23px;}
+.chore-flip-inner{position:relative;display:grid;height:100%;min-width:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.25,.46,.45,.94);}
+.chore-card-shell.is-flipped .chore-flip-inner{transform:rotateY(-180deg);}
+.chore-flip-front,.chore-flip-back{border-radius:23px;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
+.chore-flip-front{position:relative;min-width:0;grid-area:1/1;transform:rotateY(0deg);display:grid;}
+.chore-flip-front>.chore-card-toggle:not(.pip-action-button){--pip-control-color:inherit;position:relative;padding-bottom:29px;min-width:0;height:100%;width:100%;}
+.chore-flip-indicator{position:absolute;bottom:8px;right:11px;width:18px;height:18px;opacity:.75;pointer-events:none;}
+.chore-card-shell.is-flipped .chore-flip-front{pointer-events:none;}
+.chore-flip-back{position:absolute;inset:0;transform:rotateY(180deg);background:var(--pip-control-color);border:2px solid #ffffffa0;box-shadow:-3px 4px 0 color-mix(in srgb,var(--pip-control-color) 50%,#33243a30),inset 0 2px 3px #ffffff88;display:flex;flex-direction:column;gap:4px;padding:8px;min-width:0;overflow:hidden;color:#272339;pointer-events:none;}
+.chore-card-shell.is-flipped .chore-flip-back{pointer-events:auto;}
+.chore-flip-top{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-shrink:0;min-width:0;}
+.chore-flip-top strong{font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.chore-flip-back-button{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:12px;background:#ffffffb5;color:#272339;}
+.chore-flip-back-button svg{width:18px;height:18px;}
+.chore-flip-info{display:flex;flex:1;min-height:0;flex-direction:column;gap:4px;align-items:flex-start;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:thin;padding:1px 2px;}
+.chore-flip-info p,.chore-flip-info small{margin:0;font-size:12px;line-height:1.25;color:inherit;}
+.chore-flip-info .point-pill{font-size:12px;padding:3px 7px;}
+.chore-flip-actions{display:flex;flex-direction:column;gap:5px;flex-shrink:0;min-width:0;}
+.chore-flip-actions:empty{display:none;}
+.chore-flip-actions .pip-action-button.complete-btn{width:100%;margin:2px 0 4px;min-height:40px;font-size:12px;}
+.chore-flip-actions .pip-action-content{padding:7px 4px;gap:3px;}
+.chore-flip-actions .pip-action-arrow{display:none;}
+.chore-flip-actions .undo-chore{width:100%;min-height:36px;max-width:100%;font-size:12px;justify-content:center;padding:5px!important;margin:0!important;}
+.chore-flip-front .card-speaker,.chore-flip-front .delete-item{z-index:2;}
+@media(prefers-reduced-motion:reduce){.chore-flip-inner{transition:none;}}

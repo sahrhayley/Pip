@@ -254,24 +254,39 @@ export default function App(){
  function taskGrid(items:Item[]=chores,target:Child|null|undefined=child){return <div className="task-grid chore-grid">{items.map(c=>{
   const taskChild=target,taskCurrency=isParent?data?.currencies.find(x=>x.id===c.currency_id)||currency:currency;
   const taskAmount=(v:number)=>format(v,taskCurrency);
-  const expanded=selected===c.id,detailsId='chore-details-'+c.id;
-  return <div className={'editable-card chore-card-shell'+(expanded?' is-expanded':'')} key={c.id} style={{'--pip-control-color':c.color} as CSSProperties} onKeyDown={e=>{if(e.key==='Escape'&&expanded){e.stopPropagation();setSelected(null);e.currentTarget.querySelector<HTMLButtonElement>('.chore-card-toggle')?.focus();}}}>
-   <button type="button" className="task-card chore-card-toggle" style={{backgroundColor:c.color}} aria-expanded={expanded} aria-controls={expanded?detailsId:undefined} onClick={()=>setSelected(old=>old===c.id?null:c.id)}>
-    <Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong>{c.shared&&<small>🤝 Shared chore</small>}
-    <span className="point-pill">{takenByOther(c)?'✓ Done by '+(c.completed_by_name||'another child'):c.status==='approved'?'✓ Done':c.status==='pending'?'⏳ Waiting':c.status==='rejected'?'Try again':c.scheduled_today===false?'Not due today':'+'+taskAmount(c.points)}</span>
-    {isParent&&<small>{c.recurrence} · {c.starts_on}</small>}
-    <svg className="chore-expand-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-   </button>
-   <SpeakButton className="card-speaker" compact label={'Read '+c.name+' aloud'} text={choreSpeech(c,taskCurrency)}/>
-   {isParent&&!c.shared&&<button className="delete-item" aria-label={'Remove '+c.name} disabled={busy} onClick={()=>void archive('chore',c.id,taskChild?.id)}>🗑️</button>}
-   {expanded&&<div className="chore-inline-details" id={detailsId} role="region" aria-label={c.name+' completion details'}>
-    {isParent&&taskChild&&<p className="chore-for-child">For {taskChild.display_name}</p>}
-    {c.shared&&<p>🤝 Shared chore · only one child earns the stars.</p>}
-    <span className="point-pill">+{taskAmount(c.points)}</span>
-    <p>{takenByOther(c)?'Already completed by '+(c.completed_by_name||'another child')+'.':c.status==='approved'?'This chore is already complete!':c.status==='pending'?'Waiting for parent approval.':c.scheduled_today===false?'This chore is not scheduled today.':c.status==='rejected'?'Try this chore again.':isParent?'Mark this chore complete and award '+taskAmount(c.points)+' to '+taskChild?.display_name+'.':'Finish your chore to earn rewards.'}</p>
-    {(!isParent||taskChild)&&<AnimatedButton type="button" className="complete-btn" disabled={busy||takenByOther(c)||c.status==='approved'||(!isParent&&c.status==='pending')||c.scheduled_today===false} onClick={async()=>{const audio=prepareCompletionAudio();if(await mutate('/complete',{id:c.id,...(isParent?{childId:taskChild?.id}:{})},isParent?'Chore completed for '+taskChild?.display_name+'!':'Chore submitted!')){setSelected(old=>old===c.id?null:old);celebrate();playPipCompletionSound(audio);}}}>{isParent?(c.status==='pending'?'✓ Approve for '+taskChild?.display_name:'✓ Complete for '+taskChild?.display_name):'✓ Complete task'}</AnimatedButton>}
-    {canUndo(c)&&<button type="button" className="speak-button undo-chore" disabled={busy} onClick={()=>void undoChore(c)}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-2"/></svg><span>Undo completion</span></button>}
-   </div>}
+  const flipped=selected===c.id,detailsId='chore-details-'+c.id;
+  const unavailable=takenByOther(c)||c.status==='approved'||(!isParent&&c.status==='pending')||c.scheduled_today===false;
+  const status=takenByOther(c)?'Done by '+(c.completed_by_name||'another child'):c.status==='approved'?'Already complete!':c.status==='pending'?'Waiting for approval':c.scheduled_today===false?'Not scheduled today':c.status==='rejected'?'Try again':isParent?'Complete for '+taskChild?.display_name:'Ready to complete';
+  function turn(next:boolean,root:HTMLElement|null){
+   setSelected(old=>next?c.id:old===c.id?null:old);
+   if(root)requestAnimationFrame(()=>root.querySelector<HTMLButtonElement>(next?'.chore-flip-back-button':'.chore-card-toggle')?.focus({preventScroll:true}));
+  }
+  return <div className={'editable-card chore-card-shell'+(flipped?' is-flipped':'')} key={c.id} style={{'--pip-control-color':c.color} as CSSProperties} onKeyDown={e=>{if(e.key==='Escape'&&flipped){e.stopPropagation();turn(false,e.currentTarget);}}}>
+   <div className="chore-flip-inner">
+    <div className="chore-flip-front" inert={flipped} aria-hidden={flipped}>
+     <button type="button" className="task-card chore-card-toggle" style={{backgroundColor:c.color}} aria-expanded={flipped} aria-controls={detailsId} onClick={e=>turn(true,e.currentTarget.closest<HTMLElement>('.chore-card-shell'))}>
+      <Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong>{c.shared&&<small>🤝 Shared chore</small>}
+      <span className="point-pill">{takenByOther(c)?'✓ Done by '+(c.completed_by_name||'another child'):c.status==='approved'?'✓ Done':c.status==='pending'?'⏳ Waiting':c.status==='rejected'?'Try again':c.scheduled_today===false?'Not due today':'+'+taskAmount(c.points)}</span>
+      {isParent&&<small>{c.recurrence} · {c.starts_on}</small>}
+      <svg className="chore-flip-indicator" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10a8 8 0 0 0-14-4L3 9m0-6v6h6m-5 5a8 8 0 0 0 14 4l3-3m0 6v-6h-6"/></svg>
+     </button>
+     <SpeakButton className="card-speaker" compact label={'Read '+c.name+' aloud'} text={choreSpeech(c,taskCurrency)}/>
+     {isParent&&!c.shared&&<button className="delete-item" aria-label={'Remove '+c.name} disabled={busy} onClick={()=>void archive('chore',c.id,taskChild?.id)}>🗑️</button>}
+    </div>
+    <div className="chore-flip-back" id={detailsId} role="region" aria-label={c.name+' completion details'} inert={!flipped} aria-hidden={!flipped}>
+     <div className="chore-flip-top"><strong>{c.name}</strong><button type="button" className="chore-flip-back-button" aria-label={'Flip '+c.name+' back'} onClick={e=>turn(false,e.currentTarget.closest<HTMLElement>('.chore-card-shell'))}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-2"/></svg></button></div>
+     <div className="chore-flip-info">
+      <span className="point-pill">+{taskAmount(c.points)}</span>
+      <p>{status}</p>
+      {isParent&&taskChild&&<small>{taskChild.display_name}</small>}
+      {c.shared&&<small>🤝 Shared · one reward</small>}
+     </div>
+     <div className="chore-flip-actions">
+      {(!isParent||taskChild)&&!unavailable&&<AnimatedButton type="button" className="complete-btn" disabled={busy} onClick={async()=>{const audio=prepareCompletionAudio();if(await mutate('/complete',{id:c.id,...(isParent?{childId:taskChild?.id}:{})},isParent?'Chore completed for '+taskChild?.display_name+'!':'Chore submitted!')){setSelected(old=>old===c.id?null:old);celebrate();playPipCompletionSound(audio);}}}>{isParent&&c.status==='pending'?'✓ Approve':'✓ Complete'}</AnimatedButton>}
+      {canUndo(c)&&<button type="button" className="speak-button undo-chore" disabled={busy} onClick={()=>void undoChore(c)}>Undo completion</button>}
+     </div>
+    </div>
+   </div>
   </div>;
  })}</div>;}
  function approvals(){

@@ -71,3 +71,6 @@ All native interactive controls share a raised/pressed response and the original
 Chore cards on Home and Chores expand in place to show the existing completion, approval, reward and undo controls. Tap the header again (or press Escape) to collapse; only one card is expanded at once. The child's task color, click effects, read-aloud control and completion celebration remain unchanged. Add/edit forms still use their existing dialogs.
 
 The Chores page defaults to All children, with assignments grouped by child and an independent filter. The family dashboard returns active assignments across the parent's family; child dashboards remain restricted to their own assignments. Completion, archive and currency formatting use the card's actual assigned child, not the globally selected child. No migration required.
+
+## Chore card flip
+Chore cards now use a horizontal 180-degree click-triggered 3D flip adapted from the uploaded AOS 2.3.2 flip-left CSS (see `licenses/aos.txt`). No AOS JavaScript or scroll observer is needed. The front determines the card size; its back is positioned within that exact rectangle. Compact completion/approval/undo controls, the return arrow, Escape, reduced motion, individual colors and existing celebration behavior are preserved. Only one card can be turned at a time. Back information can scroll internally on unusually small cards.
