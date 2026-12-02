@@ -1,5 +1,5 @@
 // Adapted from Uiverse.io by marcelodolza (user-provided SVG/CSS).
-// Shared click effects are bounded and cleared when a popup opens or closes.
+// Shared click effects are bounded; only the traveling outline is cleared on dialog changes.
 const splashPaths=[
  ['M54.1054 99.7837C54.1054 99.7837 40.0984 90.7874 26.6893 97.6362C13.2802 104.485 1.5 97.6362 1.5 97.6362',1],
  ['M285.273 99.7841C285.273 99.7841 299.28 90.7879 312.689 97.6367C326.098 104.486 340.105 95.4893 340.105 95.4893',1],
@@ -66,12 +66,12 @@ function launch(control:Element,layer:HTMLDivElement){
 export function installInteractionEffects(){
  if(installed)return;installed=true;
  const layer=document.createElement('div');layer.className='pip-interaction-layer';layer.setAttribute('aria-hidden','true');document.body.append(layer);
- // Clear any effects from the previous surface as soon as a dialog mounts,
- // closes, or is replaced, including dismissal by clicking the backdrop.
+ // Remove only the circling traces when a dialog mounts or closes.
+ // Outward splash lines remain until their original animation finishes.
  let dialog=document.querySelector('[role="dialog"][aria-modal="true"]');
  const observer=new MutationObserver(()=>{
   const next=document.querySelector('[role="dialog"][aria-modal="true"]');
-  if(next!==dialog){dialog=next;layer.replaceChildren();}
+  if(next!==dialog){dialog=next;layer.querySelectorAll('.pip-interaction-trace').forEach(trace=>trace.remove());}
  });
  observer.observe(document.body,{childList:true,subtree:true});
  document.addEventListener('click',event=>{
