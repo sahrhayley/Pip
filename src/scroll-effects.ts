@@ -1,7 +1,8 @@
 // Viewport entrances for Pip's boxes. Animate the outer shell, never the
 // rotating chore faces or button internals. No hidden-until-JS CSS or dependencies.
-const targets='.pip-shell :is(.hero,.panel,.progress-card,.child-chore-group,.shared-chore-section,.chore-card-shell,.family-balance-card,.balance-grid>div,.family-balance-values>div,.approval-group,.manage-row,.child-settings-card,.bulk-child-settings,.voice-settings,.theme-option,.emoji-chooser,.assignment-options,.profile-settings-tabs,.read-page-bar,.hero-avatar,.profile-art,.child-group-avatar,progress)';
-const quickPanels='.balance-adjustment-panel,.approval-panel';
+const targets='.pip-shell :is(.hero,.panel,.progress-card,.child-chore-group,.shared-chore-section,.chore-card-shell,.family-balance-card,.balance-grid>div,.family-balance-values>div,.approval-group,.manage-row,.balance-change-row,.child-settings-card,.bulk-child-settings,.voice-settings,.theme-option,.emoji-chooser,.assignment-options,.profile-settings-tabs,.read-page-bar,.hero-avatar,.profile-art,.child-group-avatar,progress)';
+const quickPanels='.balance-adjustment-panel,.approval-panel,.balance-update-panel';
+const quickAnchors='.pip-shell .pip-motion-anchor';
 const excluded='.modal-shade,.emoji-chooser-panel,.picture-picker,.pip-select-menu';
 type MotionState={armed:boolean;near:boolean;animation?:Animation};
 let installed=false;
@@ -11,10 +12,10 @@ function entrance(el:HTMLElement,direction:number,index:number):{frames:Keyframe
  const easeOut='cubic-bezier(.16,.76,.32,1)';
  const settle='cubic-bezier(.4,0,.25,1)';
  if(el.matches(quickPanels)){
-  return {duration:850,frames:[
-   {opacity:.18,transform:'translate3d(0,'+direction*44+'px,0) scale(.91)',offset:0,easing:easeOut},
-   {opacity:1,transform:'translate3d(0,'+direction*-7+'px,0) scale(1.025)',offset:.58,easing:settle},
-   {opacity:1,transform:'scale(.995)',offset:.81,easing:settle},
+  return {duration:1080,frames:[
+   {opacity:.10,transform:'translate3d('+side*24+'px,'+direction*74+'px,0) rotate('+side*3.5+'deg) scale(.79)',offset:0,easing:easeOut},
+   {opacity:1,transform:'translate3d('+side*-5+'px,'+direction*-12+'px,0) rotate('+side*-1.1+'deg) scale(1.055)',offset:.55,easing:settle},
+   {opacity:1,transform:'translate3d(0,'+direction*5+'px,0) rotate('+side*.35+'deg) scale(.985)',offset:.79,easing:settle},
    {opacity:1,transform:'none',offset:1}
   ]};
  }
@@ -34,7 +35,7 @@ function entrance(el:HTMLElement,direction:number,index:number):{frames:Keyframe
    {opacity:1,transform:'none',offset:1}
   ]};
  }
- if(el.matches('.manage-row,.approval-group')){
+ if(el.matches('.manage-row,.approval-group,.balance-change-row')){
   return {duration:660,frames:[
    {opacity:.18,transform:'translate3d('+side*24+'px,'+direction*20+'px,0)',offset:0,easing:easeOut},
    {opacity:1,transform:'translate3d('+side*-4+'px,0,0)',offset:.72,easing:settle},
@@ -60,6 +61,9 @@ export function installScrollEffects(){
  installed=true;
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const states=new Map<HTMLElement,MotionState>();
+ // Track the stationary wrappers of animated panels. Observing the panel itself
+ // lets its entrance transform change the intersection and cancel the animation.
+ const anchorPanels=new Map<HTMLElement,HTMLElement>();
  let direction=1,lastScroll=window.scrollY;
  window.addEventListener('scroll',()=>{const y=window.scrollY;if(y!==lastScroll)direction=y>lastScroll?1:-1;lastScroll=y;},{passive:true});
  function cancel(state:MotionState){state.animation?.cancel();state.animation=undefined;}
@@ -91,13 +95,38 @@ export function installScrollEffects(){
   let index=0;
   for(const entry of entering){
    const el=entry.target as HTMLElement,state=states.get(el);
-   if(!state||!state.armed||(el.matches(quickPanels)&&entry.intersectionRatio<.15))continue;
+   if(!state||!state.armed)continue;
    state.armed=false;
    play(el,state,index++);
   }
  },{threshold:[0,.15],rootMargin:'0px 0px -65px 0px'});
+ // Quick panels are observed through their untransformed wrapper, with
+ // a pixel-based entry/exit boundary rather than a percentage of panel height.
+ const quickOutside=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+   const panel=anchorPanels.get(entry.target as HTMLElement),state=panel&&states.get(panel);
+   if(state&&!entry.isIntersecting){state.armed=true;cancel(state);}
+  }
+ },{rootMargin:'0px 0px -72px 0px',threshold:0});
+ const quickVisible=new IntersectionObserver(entries=>{
+  const entering=entries.filter(x=>x.isIntersecting).sort((a,b)=>direction*(a.boundingClientRect.top-b.boundingClientRect.top));
+  let index=0;
+  for(const entry of entering){
+   const panel=anchorPanels.get(entry.target as HTMLElement),state=panel&&states.get(panel);
+   if(!panel||!state||!state.armed)continue;
+   state.armed=false;play(panel,state,index++);
+  }
+ },{rootMargin:'0px 0px -104px 0px',threshold:0});
  function register(el:Element){
-  if(!(el instanceof HTMLElement)||states.has(el)||el.closest(excluded)||!el.matches(targets))return;
+  if(!(el instanceof HTMLElement)||states.has(el)||!el.matches(targets))return;
+  // History rows can animate when revealed inside the scrolling dialog;
+  // other modal content retains its existing popup behavior.
+  if(el.closest(excluded)&&!el.matches('.balance-history-modal .balance-change-row'))return;
+  if(el.matches(quickPanels)&&el.parentElement?.matches(quickAnchors)){
+   const anchor=el.parentElement;
+   anchorPanels.set(anchor,el);states.set(el,{armed:true,near:false});
+   quickOutside.observe(anchor);quickVisible.observe(anchor);return;
+  }
   states.set(el,{armed:true,near:false});outside.observe(el);visible.observe(el);
  }
  function scan(node:Node){
@@ -106,6 +135,7 @@ export function installScrollEffects(){
  }
  function remove(el:HTMLElement,state:MotionState){
   cancel(state);visible.unobserve(el);outside.unobserve(el);states.delete(el);
+  for(const [anchor,panel] of anchorPanels)if(panel===el){quickVisible.unobserve(anchor);quickOutside.unobserve(anchor);anchorPanels.delete(anchor);}
  }
  const changes=new MutationObserver(records=>{
   let removed=false;

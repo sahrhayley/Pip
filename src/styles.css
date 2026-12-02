@@ -720,3 +720,24 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .balance-history-actions:empty{display:none;}
 .balance-history-list>.adjustment-history-button{margin-top:10px;}
 @media(max-width:480px){.balance-change-row{grid-template-columns:28px minmax(0,1fr) minmax(0,100px);gap:7px;}.balance-change-right>strong{font-size:15px;}.balance-change-info p{font-size:14px;}}
+
+/* Stable layout anchors let the entire panel bounce without interrupting its own
+   viewport observer. Keep the original panel spacing and page geometry. */
+.pip-motion-anchor{display:flow-root;min-width:0;margin:18px 0;}
+.pip-motion-anchor>.panel{margin:0;}
+@keyframes pip-new-dialog-enter{
+ 0%{opacity:0;transform:translateY(42px) scale(.84);}
+ 62%{opacity:1;transform:translateY(-5px) scale(1.025);}
+ 83%{transform:translateY(2px) scale(.992);}
+ 100%{opacity:1;transform:none;}
+}
+@keyframes pip-new-form-enter{
+ 0%{opacity:0;transform:translateY(16px) scale(.94);}
+ 65%{opacity:1;transform:translateY(-3px) scale(1.012);}
+ 100%{opacity:1;transform:none;}
+}
+@media(prefers-reduced-motion:no-preference){
+ .balance-history-modal{animation:pip-new-dialog-enter .65s cubic-bezier(.16,.76,.32,1);}
+ .balance-adjustment-form{animation:pip-new-form-enter .55s cubic-bezier(.16,.76,.32,1);}
+ .child-preview-bar{animation:pip-new-form-enter .48s cubic-bezier(.16,.76,.32,1);}
+}

@@ -479,7 +479,7 @@ export default function App(){
   const rewards=(all?.rewards||[]).filter(matches);
   const amount=(x:ApprovalEntry)=>format(x.points,data.currencies.find(c=>c.id===x.currency_id));
   const count=pending.length+rewards.length;
-  return <section className="panel approval-panel">
+  return <div className="pip-motion-anchor"><section className="panel approval-panel">
    <div className="approval-heading"><h2>Approvals</h2><span className="approval-count">{count} open</span></div>
    <label className="approval-filter">View requests from<ThemedSelect label="Filter approvals by child" value={filter} disabled={busy} onChange={setApprovalFilter} options={[{value:'all',label:'All children ('+((all?.chores.length||0)+(all?.rewards.length||0))+')'},...data.children.map(c=>({value:c.id,label:c.emoji+' '+c.display_name+' ('+((all?.chores.filter(x=>x.child_id===c.id).length||0)+(all?.rewards.filter(x=>x.child_id===c.id).length||0))+')'}))]}/></label>
    {!all?<p>Approvals are loading…</p>:!count?<p>All caught up!</p>:<>
@@ -488,7 +488,7 @@ export default function App(){
     {!!rewards.length&&<h3 className="approval-group">Reward requests</h3>}
     {rewards.map(x=><div className="manage-row approval-row" key={x.id}><div><small className="approval-child">{x.child_emoji} {x.child_name}</small><strong>🎁 {x.name}</strong><p>{amount(x)} · {x.status==='approved'?'Ready to deliver':'Awaiting approval'}</p></div><div className="form-actions">{x.status==='pending'?<><button className="approval-accept" aria-label={'Approve '+x.name+' for '+x.child_name} disabled={busy} onClick={()=>void mutate('/redemptions/review',{id:x.id,action:'approve'},'Approved for '+x.child_name+'.')}>✓</button><button className="approval-reject" aria-label={'Reject '+x.name+' for '+x.child_name} disabled={busy} onClick={()=>void mutate('/redemptions/review',{id:x.id,action:'reject'},'Refunded to '+x.child_name+'.')}>✕</button></>:<button className="approval-accept" aria-label={'Mark '+x.name+' delivered to '+x.child_name} disabled={busy} onClick={()=>void mutate('/redemptions/review',{id:x.id,action:'fulfill'},'Delivered to '+x.child_name+'.')}>Delivered</button>}</div></div>)}
    </>}
-  </section>;
+  </section></div>;
  }
  useEffect(()=>{const root=document.documentElement;root.style.setProperty('--pip-primary',colors.primary);root.style.setProperty('--pip-secondary',colors.secondary);root.style.setProperty('--pip-bg',colors.bg);return()=>{root.style.removeProperty('--pip-primary');root.style.removeProperty('--pip-secondary');root.style.removeProperty('--pip-bg');};},[colors.primary,colors.secondary,colors.bg]);
  const vars={'--pip-primary':colors.primary,'--pip-secondary':colors.secondary,'--pip-bg':colors.bg} as CSSProperties;
@@ -605,7 +605,7 @@ function ChildBalanceUpdates({initial,timezone,previewChildId}:{initial:BalanceH
    if(!ctrl.signal.aborted){setOlder(old=>[...old,...next.entries.filter(x=>!old.some(o=>o.id===x.id))]);setCursor(next.nextCursor);}
   }catch(err){if(!ctrl.signal.aborted)setError(msg(err));}finally{if(!ctrl.signal.aborted)setLoading(false);}
  }
- return <section className="panel balance-update-panel"><h2>Balance updates</h2><BalanceChangeRow entry={initial.entries[0]} timezone={timezone}/>
+ return <div className="pip-motion-anchor"><section className="panel balance-update-panel"><h2>Balance updates</h2><BalanceChangeRow entry={initial.entries[0]} timezone={timezone}/>
   {expanded&&older.map(entry=><BalanceChangeRow key={entry.id} entry={entry} timezone={timezone}/>)}
   {expanded&&error&&<p role="alert" className="pip-error">{error}</p>}
   <div className="balance-history-actions">
@@ -613,7 +613,7 @@ function ChildBalanceUpdates({initial,timezone,previewChildId}:{initial:BalanceH
    {expanded&&cursor&&<button type="button" className="adjustment-history-button" disabled={loading} onClick={()=>void loadMore()}>{loading?'Loading…':error?'Retry':'Load more'}</button>}
    {expanded&&<button type="button" className="adjustment-history-button" onClick={()=>setExpanded(false)}>Show less</button>}
   </div>
- </section>;
+ </section></div>;
 }
 function ParentBalanceHistory({children,timezone,close}:{children:Child[];timezone:string;close:()=>void}){
  const [filter,setFilter]=useState('all');
@@ -640,11 +640,11 @@ function BalanceHistoryList({filter,timezone}:{filter:string;timezone:string}){
 function BalanceAdjustment({children,currencies,busy,onSave,onHistory}:{onHistory?:()=>void;children:Child[];currencies:Currency[];busy:boolean;onSave:(kid:Child,amount:number,note:string,bonus:boolean)=>Promise<boolean>}){
  const [childId,setChildId]=useState('');
  const kid=children.find(c=>c.id===childId);
- return <section className="panel profile-section settings-section balance-adjustment-panel"><div className="adjustment-heading"><h2>Adjust balance</h2>{onHistory&&<button type="button" aria-haspopup="dialog" className="adjustment-history-button" onClick={onHistory}>History</button>}</div><label>Choose child<ThemedSelect label="Child to adjust balance for" value={kid?.id||''} disabled={busy||!children.length} onChange={setChildId} options={[{value:'',label:'Choose child'},...children.map(c=>({value:c.id,label:c.emoji+' '+c.display_name}))]}/></label>{kid&&<BalanceForm key={kid.id} busy={busy} currency={currencies.find(c=>c.id===kid.currency_id)} onSave={async(amount,note,bonus)=>{const ok=await onSave(kid,amount,note,bonus);if(ok)setChildId('');return ok;}}/>}</section>;
+ return <div className="pip-motion-anchor"><section className="panel profile-section settings-section balance-adjustment-panel"><div className="adjustment-heading"><h2>Adjust balance</h2>{onHistory&&<button type="button" aria-haspopup="dialog" className="adjustment-history-button" onClick={onHistory}>History</button>}</div><label>Choose child<ThemedSelect label="Child to adjust balance for" value={kid?.id||''} disabled={busy||!children.length} onChange={setChildId} options={[{value:'',label:'Choose child'},...children.map(c=>({value:c.id,label:c.emoji+' '+c.display_name}))]}/></label>{kid&&<BalanceForm key={kid.id} busy={busy} currency={currencies.find(c=>c.id===kid.currency_id)} onSave={async(amount,note,bonus)=>{const ok=await onSave(kid,amount,note,bonus);if(ok)setChildId('');return ok;}}/>}</section></div>;
 }
 function BalanceForm({busy,currency,onSave}:{busy:boolean;currency?:Currency;onSave:(amount:number,note:string,bonus:boolean)=>Promise<boolean>}){
  const [amount,setAmount]=useState(''),[note,setNote]=useState(''),[bonus,setBonus]=useState(false);
- return <form className="item-form" onSubmit={async e=>{e.preventDefault();if(await onSave(toMinor(amount,currency),note,bonus)){setAmount('');setNote('');}}}><label>Amount (negative to subtract)<input required type="number" step={currency?.minor_units?'0.01':'1'} value={amount} onChange={e=>setAmount(e.target.value)}/></label><label>Reason<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label><label className="toggle-row"><input type="checkbox" checked={bonus} onChange={e=>setBonus(e.target.checked)}/> Count a positive adjustment as a bonus</label><AnimatedButton className="add-item" disabled={busy||!Number(amount)}>Save adjustment</AnimatedButton></form>;
+ return <form className="item-form balance-adjustment-form" onSubmit={async e=>{e.preventDefault();if(await onSave(toMinor(amount,currency),note,bonus)){setAmount('');setNote('');}}}><label>Amount (negative to subtract)<input required type="number" step={currency?.minor_units?'0.01':'1'} value={amount} onChange={e=>setAmount(e.target.value)}/></label><label>Reason<input maxLength={200} value={note} onChange={e=>setNote(e.target.value)}/></label><label className="toggle-row"><input type="checkbox" checked={bonus} onChange={e=>setBonus(e.target.checked)}/> Count a positive adjustment as a bonus</label><AnimatedButton className="add-item" disabled={busy||!Number(amount)}>Save adjustment</AnimatedButton></form>;
 }
 function CurrencyForm({busy,onSave}:{busy:boolean;onSave:(name:string,symbol:string,kind:string)=>Promise<boolean>}){
  const [name,setName]=useState(''),[symbol,setSymbol]=useState(''),[kind,setKind]=useState('token');
