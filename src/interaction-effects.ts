@@ -1,5 +1,5 @@
 // Adapted from Uiverse.io by marcelodolza (user-provided SVG/CSS).
-// Shared trace and splash layer remains visible if the clicked control disappears.
+// Shared click effects are bounded and cleared when a popup opens or closes.
 const splashPaths=[
  ['M54.1054 99.7837C54.1054 99.7837 40.0984 90.7874 26.6893 97.6362C13.2802 104.485 1.5 97.6362 1.5 97.6362',1],
  ['M285.273 99.7841C285.273 99.7841 299.28 90.7879 312.689 97.6367C326.098 104.486 340.105 95.4893 340.105 95.4893',1],
@@ -17,6 +17,7 @@ const splashPaths=[
 
 const NS='http://www.w3.org/2000/svg';
 const selector='button, [role="button"], a[href], select, summary, input:not([type="hidden"]), textarea';
+const noTrace='[aria-haspopup="dialog"], [role="dialog"], .modal-shade, .close-modal, .pip-select-trigger, select, [role="combobox"]';
 let installed=false;
 function svg(width:number,height:number,left:number,top:number,viewBox:string,className:string){
  const el=document.createElementNS(NS,'svg');
@@ -56,8 +57,8 @@ function launch(control:Element,layer:HTMLDivElement){
  const sw=Math.max(48,rect.width*1.55),sh=Math.max(48,rect.height*2.15);
  const splash=svg(sw,sh,rect.left+(rect.width-sw)/2,rect.top+(rect.height-sh)/2,'0 0 342 208','pip-interaction-splash');
  for(const [d,opacity] of splashPaths)path(splash,d,opacity);
- // Dropdown triggers retain the short splash, but never draw a traveling outline.
- effect.append(splash);if(!control.matches('.pip-select-trigger, select, [role="combobox"]'))effect.append(outline);layer.append(effect);
+ // Popup and dropdown controls retain the short splash, never the traveling outline.
+ effect.append(splash);if(!control.closest(noTrace))effect.append(outline);layer.append(effect);
  // Bound the number of overlays during rapid taps; no interaction is delayed.
  while(layer.childElementCount>10)layer.firstElementChild?.remove();
  window.setTimeout(()=>effect.remove(),2000);
@@ -65,6 +66,14 @@ function launch(control:Element,layer:HTMLDivElement){
 export function installInteractionEffects(){
  if(installed)return;installed=true;
  const layer=document.createElement('div');layer.className='pip-interaction-layer';layer.setAttribute('aria-hidden','true');document.body.append(layer);
+ // Clear any effects from the previous surface as soon as a dialog mounts,
+ // closes, or is replaced, including dismissal by clicking the backdrop.
+ let dialog=document.querySelector('[role="dialog"][aria-modal="true"]');
+ const observer=new MutationObserver(()=>{
+  const next=document.querySelector('[role="dialog"][aria-modal="true"]');
+  if(next!==dialog){dialog=next;layer.replaceChildren();}
+ });
+ observer.observe(document.body,{childList:true,subtree:true});
  document.addEventListener('click',event=>{
   if(!event.isTrusted||!(event.target instanceof Element))return;
   const control=event.target.closest(selector);

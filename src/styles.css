@@ -590,3 +590,11 @@ button.pip-select-trigger:not(.pip-action-button)::after,
 .chore-flip-actions>button.remove-all-chore:not(.pip-action-button){background:transparent;box-shadow:none;font-size:11px;color:#783b50;padding:4px 2px;border-radius:6px;text-align:center;}
 .chore-flip-actions>button.remove-all-chore:not(.pip-action-button)::after{display:none;}
 @media(max-width:550px){.shared-chore-section{padding:12px;border-radius:20px;}}
+
+/* Popup controls keep their normal depth, press and text animations,
+   but never display a circulating light or detached traveling outline. */
+button[aria-haspopup="dialog"] .pip-action-outline,
+[role="dialog"] .pip-action-outline,
+button[aria-haspopup="dialog"]:not(.pip-action-button)::after,
+[role="dialog"] button:not(.pip-action-button)::after,
+button.close-modal:not(.pip-action-button)::after{display:none!important;animation:none!important;}
