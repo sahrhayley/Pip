@@ -677,3 +677,9 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .daily-assignment{padding:10px 0;}
 .daily-remove,.daily-remove-all{font-size:13px;font-weight:750;color:#84374e;padding:7px 10px;border-radius:9px;}
 .daily-remove-all{margin-top:10px;}
+
+/* The child's read-page controls replace the old My Pip header badge. */
+.header-read-page{display:flex;align-items:center;gap:8px;}
+.header-read-page>.speak-button{color:var(--pip-primary,#8250b8);}
+.hide-read-aloud .read-aloud-control{display:none!important;}
+.hide-read-aloud .read-page-bar{display:none!important;}

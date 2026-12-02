@@ -1,6 +1,7 @@
 // Viewport entrances for Pip's boxes. Animate the outer shell, never the
 // rotating chore faces or button internals. No hidden-until-JS CSS or dependencies.
 const targets='.pip-shell :is(.hero,.panel,.progress-card,.child-chore-group,.shared-chore-section,.chore-card-shell,.family-balance-card,.balance-grid>div,.family-balance-values>div,.approval-group,.manage-row,.child-settings-card,.bulk-child-settings,.voice-settings,.theme-option,.emoji-chooser,.assignment-options,.profile-settings-tabs,.read-page-bar,.hero-avatar,.profile-art,.child-group-avatar,progress)';
+const quickPanels='.balance-adjustment-panel,.approval-panel';
 const excluded='.modal-shade,.emoji-chooser-panel,.picture-picker,.pip-select-menu';
 type MotionState={armed:boolean;near:boolean;animation?:Animation};
 let installed=false;
@@ -9,6 +10,14 @@ function entrance(el:HTMLElement,direction:number,index:number):{frames:Keyframe
  const side=index%2===0?-1:1;
  const easeOut='cubic-bezier(.16,.76,.32,1)';
  const settle='cubic-bezier(.4,0,.25,1)';
+ if(el.matches(quickPanels)){
+  return {duration:850,frames:[
+   {opacity:.18,transform:'translate3d(0,'+direction*44+'px,0) scale(.91)',offset:0,easing:easeOut},
+   {opacity:1,transform:'translate3d(0,'+direction*-7+'px,0) scale(1.025)',offset:.58,easing:settle},
+   {opacity:1,transform:'scale(.995)',offset:.81,easing:settle},
+   {opacity:1,transform:'none',offset:1}
+  ]};
+ }
  if(el.matches('.chore-card-shell')){
   return {duration:840,frames:[
    {opacity:.16,transform:'translate3d('+side*12+'px,'+direction*49+'px,0) rotate('+side*5+'deg) scale(.85)',offset:0,easing:easeOut},
@@ -55,7 +64,8 @@ export function installScrollEffects(){
  window.addEventListener('scroll',()=>{const y=window.scrollY;if(y!==lastScroll)direction=y>lastScroll?1:-1;lastScroll=y;},{passive:true});
  function cancel(state:MotionState){state.animation?.cancel();state.animation=undefined;}
  function play(el:HTMLElement,state:MotionState,index:number){
-  if(reduced.matches||document.hidden||el.contains(document.activeElement))return;
+  const focused=document.activeElement;
+  if(reduced.matches||document.hidden||(focused&&el.contains(focused)&&focused.matches(':focus-visible,input,textarea,[contenteditable="true"]')))return;
   cancel(state);
   const {frames,duration}=entrance(el,direction,index);
   // Small, bounded delays so no matter how many cards enter they stay responsive.
@@ -72,7 +82,7 @@ export function installScrollEffects(){
    state.near=entry.isIntersecting;
    if(!state.near){cancel(state);state.armed=true;}
   }
- },{rootMargin:'96px 0px 96px 0px',threshold:0});
+ },{rootMargin:'24px 0px 24px 0px',threshold:0});
  const visible=new IntersectionObserver(entries=>{
   const entering=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>{
    const delta=direction*(a.boundingClientRect.top-b.boundingClientRect.top);
@@ -81,11 +91,11 @@ export function installScrollEffects(){
   let index=0;
   for(const entry of entering){
    const el=entry.target as HTMLElement,state=states.get(el);
-   if(!state||!state.armed)continue;
+   if(!state||!state.armed||(el.matches(quickPanels)&&entry.intersectionRatio<.15))continue;
    state.armed=false;
    play(el,state,index++);
   }
- },{threshold:0,rootMargin:'0px 0px -12px 0px'});
+ },{threshold:[0,.15],rootMargin:'0px 0px -65px 0px'});
  function register(el:Element){
   if(!(el instanceof HTMLElement)||states.has(el)||el.closest(excluded)||!el.matches(targets))return;
   states.set(el,{armed:true,near:false});outside.observe(el);visible.observe(el);
