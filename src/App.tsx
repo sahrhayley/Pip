@@ -132,14 +132,25 @@ function FittedChoreText({text,className,as='span',min=9}:{text:string;className
    const style=getComputedStyle(box),max=parseFloat(style.fontSize)||20;
    const availableWidth=width-parseFloat(style.paddingLeft||'0')-parseFloat(style.paddingRight||'0');
    const availableHeight=height-parseFloat(style.paddingTop||'0')-parseFloat(style.paddingBottom||'0');
-   let low=Math.min(min,max),high=max;
-   for(let i=0;i<8;i++){const size=(low+high)/2;content.style.fontSize=size+'px';if(content.scrollHeight<=availableHeight+.5&&content.scrollWidth<=availableWidth+.5)low=size;else high=size;}
+   // Start at the largest intended size for this particular field.
+   // Measure actual wrapped text, not character count or a shared font size.
+   const fits=(size:number)=>{
+    content.style.fontSize=size+'px';
+    return content.scrollHeight<=availableHeight+.5&&content.scrollWidth<=availableWidth+.5;
+   };
+   const ceiling=Math.floor(max);
+   if(fits(ceiling))return;
+   let low=Math.min(min,ceiling),high=ceiling;
+   // Search in whole pixels so short titles stay big while only longer ones shrink.
+   while(low<high){const size=Math.ceil((low+high)/2);if(fits(size))low=size;else high=size-1;}
    content.style.fontSize=low+'px';
   };
   fit();
   const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(fit):null;
   observer?.observe(box);window.addEventListener('resize',fit);
-  return()=>{observer?.disconnect();window.removeEventListener('resize',fit);};
+  let disposed=false;
+  document.fonts?.ready.then(()=>{if(!disposed)fit();});
+  return()=>{disposed=true;observer?.disconnect();window.removeEventListener('resize',fit);};
  },[text,min]);
  return <Tag ref={node=>{outer.current=node;}} className={className+' chore-fitted-text'} title={text}><span ref={inner}>{text}</span></Tag>;
 }

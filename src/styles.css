@@ -632,7 +632,7 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .chore-fitted-text>span{display:block;flex:none;width:100%;min-width:0;line-height:1.15;overflow-wrap:anywhere;white-space:normal;}
 .illustrated-chore-card .chore-flip-front .task-card strong.chore-front-title{
  width:100%;height:100%;font-family:ui-rounded,"Segoe UI Rounded","Arial Rounded MT Bold",system-ui,sans-serif;
- font-size:clamp(20px,3.7vw,29px);line-height:1.18;font-weight:700;
+ font-size:52px;line-height:1.12;font-weight:750;
 }
 .chore-reward-box{
  width:100%;min-width:0;height:100%;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;
@@ -641,7 +641,7 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 }
 .chore-reward-star{width:min(38%,58px);height:auto;flex-shrink:0;}
 .chore-reward-symbol{font-size:clamp(24px,4vw,40px);height:100%;flex:0 1 38%;}
-.chore-reward-amount{font-size:clamp(26px,4.4vw,40px);font-weight:750;height:100%;flex:1 1 0;}
+.chore-reward-amount{font-size:48px;font-weight:750;height:100%;flex:1 1 0;}
 .chore-reward-amount>span{white-space:nowrap;text-align:center;}
 .illustrated-chore-card .chore-flip-front .chore-front-status{
  position:absolute;bottom:9px;left:9px;height:44px;width:min(130px,calc(100% - 66px));
@@ -656,7 +656,7 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 /* The reverse face also fits within the reserved height; its controls stay usable. */
 .illustrated-chore-card .chore-flip-back>.chore-flip-surface:not(.pip-action-button){flex:1 1 0;min-height:0;padding:12px 9px 5px;gap:6px;}
 .illustrated-chore-card .chore-flip-top{height:54px;min-height:0;flex-shrink:0;}
-.illustrated-chore-card .chore-flip-top .chore-back-title{width:100%;height:100%;font-size:20px;line-height:1.2;}
+.illustrated-chore-card .chore-flip-top .chore-back-title{width:100%;height:100%;font-size:30px;line-height:1.2;}
 .illustrated-chore-card .chore-flip-back .chore-flip-info{flex:1 1 0;min-height:0;gap:5px;overflow:hidden;}
 .illustrated-chore-card .chore-flip-info .chore-back-amount{height:32px;max-width:100%;flex:0 0 32px;width:100%;text-align:center;}
 .illustrated-chore-card .chore-flip-info .chore-flip-status{width:100%;flex:1 1 0;max-height:54px;font-size:16px;justify-content:flex-start;}
@@ -665,6 +665,8 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .illustrated-chore-card .chore-flip-back>.chore-flip-actions{padding:0 7px 9px;gap:4px;}
 @media(max-width:480px){
  .illustrated-chore-card{--chore-height:324px;}
+ .illustrated-chore-card .chore-flip-front .task-card strong.chore-front-title{font-size:46px;}
+ .chore-reward-amount{font-size:42px;}
  .illustrated-chore-card .chore-flip-front>.chore-card-toggle:not(.pip-action-button){grid-template-rows:72px minmax(0,1fr) 68px;padding:12px 8px 57px;gap:7px;}
  .chore-reward-box{gap:5px;padding:7px 5px;border-radius:13px;}
 }
