@@ -581,3 +581,12 @@ button.pip-select-trigger:not(.pip-action-button)::after,
 .chore-page-heading>h2{min-width:0;margin:0;overflow-wrap:anywhere;}
 .chore-page-heading>.pip-action-button.add-item{flex-shrink:0;margin:0;}
 @media(max-width:480px){.chore-page-heading{gap:8px;}.chore-page-heading>h2{font-size:20px;}.chore-page-heading>.pip-action-button.add-item{font-size:13px;}.chore-page-heading .pip-action-content{padding:9px 8px;gap:5px;}}
+
+/* Shared chores are a separate section, not duplicated in individual panels. */
+.shared-chore-section{min-width:0;margin-top:30px;padding:18px;border-radius:24px;border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 30%,var(--pip-bg,#faf3ff));background:linear-gradient(145deg,color-mix(in srgb,var(--pip-bg,#faf3ff) 87%,white),color-mix(in srgb,var(--pip-primary,#8250b8) 13%,var(--pip-bg,#faf3ff)));box-shadow:0 4px 0 color-mix(in srgb,var(--pip-primary,#8250b8) 14%,transparent),0 8px 18px #30255b12;}
+.shared-chore-section>h2{margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 22%,transparent);}
+.chore-empty{margin:8px 0;color:#625e74;font-size:15px;}
+.chore-flip-actions .pip-select-trigger{font-size:14px;min-height:40px;}
+.chore-flip-actions>button.remove-all-chore:not(.pip-action-button){background:transparent;box-shadow:none;font-size:11px;color:#783b50;padding:4px 2px;border-radius:6px;text-align:center;}
+.chore-flip-actions>button.remove-all-chore:not(.pip-action-button)::after{display:none;}
+@media(max-width:550px){.shared-chore-section{padding:12px;border-radius:20px;}}
