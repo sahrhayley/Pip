@@ -81,3 +81,5 @@ Tap a chore card a second time to flip it forward; the dedicated return button i
 
 ## Profile settings tabs
 Profile has Display (name, emoji, theme), Sound (click volume and voice), Children (child profiles and login/password setup), Rewards (approval rules, currency and balance adjustments), and Account (security and sign out). Children and Rewards administration are parent-only. Parent child selection appears inside the relevant settings section instead of above the entire profile. The child-specific sound settings remain under Sound. Existing APIs and saved preferences are unchanged.
+
+All seven dropdowns use the reusable ThemedSelect button/listbox, with theme-colored selected options, hover states, touch targets, keyboard navigation and type-ahead. A fixed portal avoids clipping inside scrollable modals. Existing controlled values and API callbacks remain unchanged.

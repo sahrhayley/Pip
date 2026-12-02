@@ -414,3 +414,40 @@ input:is([type=checkbox],[type=radio]):active{scale:.94;}
 .settings-child-heading .add-item{margin:0 3px 7px;}
 .settings-section>label:not(.toggle-row){margin-bottom:14px;}
 @media(max-width:480px){.settings-header{padding:14px 10px;}.profile-settings-tabs{gap:5px;}.profile-settings-tabs>button{font-size:11px;min-height:58px;padding:8px 2px;}.profile-settings-tabs>button>span:first-child{font-size:19px;}}
+
+/* Pip dropdowns are native-button-driven listboxes, not OS-drawn selects.
+   The portal inherits the exact active theme through copied custom properties. */
+button.pip-select-trigger:not(.pip-action-button){
+ display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;min-height:46px;
+ padding:10px 13px;border:1.5px solid color-mix(in srgb,var(--pip-primary,#8250b8) 42%,var(--pip-bg,#faf3ff));
+ border-radius:13px;background:linear-gradient(155deg,color-mix(in srgb,var(--pip-bg,#faf3ff) 87%,white),color-mix(in srgb,var(--pip-primary,#8250b8) 14%,var(--pip-bg,#faf3ff)));
+ color:color-mix(in srgb,var(--pip-primary,#8250b8) 75%,#20172e);text-align:left;font-size:16px;font-weight:700;
+}
+.pip-select-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pip-select-chevron{flex-shrink:0;width:18px;height:18px;transition:transform .2s ease;}
+.pip-select-trigger[aria-expanded=true] .pip-select-chevron{transform:rotate(180deg);}
+button.pip-select-trigger[aria-expanded=true]{border-color:var(--pip-primary,#8250b8);}
+.pip-select-menu{
+ z-index:3000;display:flex;flex-direction:column;gap:4px;padding:6px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--pip-primary) var(--pip-bg);
+ background:color-mix(in srgb,var(--pip-primary) 9%,var(--pip-bg));border:1.5px solid color-mix(in srgb,var(--pip-primary) 45%,var(--pip-bg));border-radius:15px;
+ box-shadow:0 14px 30px color-mix(in srgb,var(--pip-primary) 25%,transparent),0 3px 7px #20172e16;
+ animation:pip-select-reveal .16s ease-out both;
+}
+.pip-select-menu button.pip-select-option:not(.pip-action-button){
+ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;min-height:42px;width:100%;padding:9px 11px;
+ border-radius:10px;border:1px solid transparent;background:transparent;background-image:none;color:color-mix(in srgb,var(--pip-primary) 70%,#20172e);
+ text-align:left;font-size:14px;font-weight:650;line-height:1.35;overflow-wrap:anywhere;
+ box-shadow:none;translate:none;scale:none;
+}
+.pip-select-option>span:first-child{min-width:0;}
+.pip-select-menu button.pip-select-option:not(.pip-action-button)::after{display:none;}
+.pip-select-menu button.pip-select-option.is-active:not(.pip-action-button),.pip-select-menu button.pip-select-option:not(.pip-action-button):not(:disabled):hover{
+ background:color-mix(in srgb,var(--pip-primary) 18%,var(--pip-bg));border-color:color-mix(in srgb,var(--pip-primary) 32%,var(--pip-bg));
+}
+.pip-select-menu button.pip-select-option[aria-selected=true]:not(.pip-action-button){
+ background:linear-gradient(135deg,color-mix(in srgb,var(--pip-primary) 90%,#20172e),color-mix(in srgb,var(--pip-secondary) 86%,#20172e));color:#fff;
+}
+.pip-select-menu button.pip-select-option[aria-selected=true].is-active:not(.pip-action-button){box-shadow:inset 0 0 0 2px #ffffff9c;}
+.pip-select-check{font-weight:900;flex-shrink:0;}
+@keyframes pip-select-reveal{from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:translateY(0);}}
+@media(prefers-reduced-motion:reduce){.pip-select-menu{animation:none;}.pip-select-chevron{transition:none;}}
