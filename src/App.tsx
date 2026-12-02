@@ -1,4 +1,5 @@
 import {useEffect,useState,useRef,type CSSProperties,type FormEvent} from 'react';
+import TaskConfetti,{type ConfettiBurst} from './TaskConfetti';
 
 type Page='Home'|'Chores'|'Goals'|'Games'|'Profile';
 type VoicePreferences={speech_voice?:string;speech_rate?:number;speech_pitch?:number};
@@ -167,6 +168,18 @@ export default function App(){
  const [selected,setSelected]=useState<string|null>(null),[adding,setAdding]=useState<ItemKind|null>(null);
  const [childMode,setChildMode]=useState<'create'|'reset'|null>(null),[profileName,setProfileName]=useState('');
  const locked=useRef(false);
+ const [bursts,setBursts]=useState<ConfettiBurst[]>([]);
+ const confettiTimers=useRef<number[]>([]);
+ function finishBurst(id:string){setBursts(old=>old.filter(b=>b.id!==id));}
+ function celebrate(x:number,y:number){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const id=requestKey();
+  setBursts(old=>[...old,{id,x,y}]);
+  const timer=window.setTimeout(()=>{finishBurst(id);confettiTimers.current=confettiTimers.current.filter(t=>t!==timer);},1500);
+  confettiTimers.current.push(timer);
+ }
+ useEffect(()=>()=>{confettiTimers.current.forEach(t=>window.clearTimeout(t));},[]);
+ useEffect(()=>{setBursts([]);},[user?.id]);
  const isParent=user?.role==='parent';
  const current=data?.user||user;
  useEffect(()=>{activeVoice=voiceChoice(current);return()=>{activeVoice=defaults;};},[current?.id,current?.speech_voice,current?.speech_rate,current?.speech_pitch]);
@@ -233,6 +246,7 @@ export default function App(){
  if(resetToken||forgot)return <Recovery resetToken={resetToken} onClose={()=>{setResetToken(null);setForgot(false);setUser(null);setData(null);void checkSession().catch(()=>{});}}/>;
  if(!user)return <Login onLogin={checkSession} onForgot={()=>setForgot(true)}/>;
  return <main className="pip-shell themed-shell" style={vars}>
+ <TaskConfetti bursts={bursts} onFinished={finishBurst}/>
  <header className="pip-header"><h1>Pip<span>.</span></h1><span className="parent-indicator">{isParent?'Parent':'My Pip'}</span></header>
  {isParent&&<section className="panel child-selector"><label>Managing child <select value={selectedChild||child?.id||''} disabled={busy||!data} onChange={e=>chooseChild(e.target.value)}><option value="" disabled>Choose a child</option>{data?.children.map(c=><option value={c.id} key={c.id}>{c.emoji} {c.display_name}</option>)}</select></label><button className="add-item" disabled={busy} onClick={()=>setChildMode('create')}>＋ Add child</button></section>}
  {error&&<div className="pip-error" role="alert">{error} <button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>}
@@ -256,7 +270,7 @@ export default function App(){
  {isParent&&<section className="panel"><h2>Account security</h2><PasswordForm busy={busy} onSave={(currentPassword,newPassword)=>mutate('/password',{currentPassword,newPassword},'Password changed. Other sessions signed out.')}/></section>}
  {isParent&&<section className="panel"><h2>Reward currencies</h2><CurrencyForm busy={busy} onSave={(name,symbol,kind)=>mutate('/currencies',{name,symbol,kind},'Currency created.')}/></section>}
  <section className="panel"><button className="add-item" disabled={busy} onClick={()=>void logout()}>Sign out / switch account</button><p>Profile, chores and rewards are synced to your Pip account.</p></section></>}
- {task&&<div className="modal-shade" onClick={()=>setSelected(null)}><section className="task-modal" role="dialog" aria-modal="true" aria-label={task.name} onClick={e=>e.stopPropagation()}><button className="close-modal" aria-label="Close" onClick={()=>setSelected(null)}>×</button><div className="modal-icon" style={{background:task.color}}><Art emoji={task.icon||'⭐'}/></div><h2>{task.name}</h2><SpeakButton text={choreSpeech(task)}/><span className="point-pill">+{fmt(task.points)}</span><p>{task.status==='approved'?'You already finished this chore!':task.status==='pending'?'Waiting for parent approval.':task.status==='rejected'?'Try this chore again.':'Finish your chore to earn rewards.'}</p>{!isParent&&<button className="complete-btn" disabled={busy||task.status==='approved'||task.status==='pending'} onClick={async()=>{if(await mutate('/complete',{id:task.id},'Chore submitted!'))setSelected(null);}}>✓ Complete task</button>}</section></div>}
+ {task&&<div className="modal-shade" onClick={()=>setSelected(null)}><section className="task-modal" role="dialog" aria-modal="true" aria-label={task.name} onClick={e=>e.stopPropagation()}><button className="close-modal" aria-label="Close" onClick={()=>setSelected(null)}>×</button><div className="modal-icon" style={{background:task.color}}><Art emoji={task.icon||'⭐'}/></div><h2>{task.name}</h2><SpeakButton text={choreSpeech(task)}/><span className="point-pill">+{fmt(task.points)}</span><p>{task.status==='approved'?'You already finished this chore!':task.status==='pending'?'Waiting for parent approval.':task.status==='rejected'?'Try this chore again.':'Finish your chore to earn rewards.'}</p>{!isParent&&<button className="complete-btn" disabled={busy||task.status==='approved'||task.status==='pending'} onClick={async e=>{const rect=e.currentTarget.getBoundingClientRect();if(await mutate('/complete',{id:task.id},'Chore submitted!')){setSelected(null);celebrate(rect.left+rect.width/2,rect.top+rect.height/2);}}}>✓ Complete task</button>}</section></div>}
  {adding&&isParent&&data&&(adding==='chore'||child)&&<ItemForm key={adding+(child?.id||'family')} kind={adding} busy={busy} currency={currency} children={data.children} currencies={data.currencies} close={()=>setAdding(null)} onSave={async body=>{const ok=await mutate('/items',{...body,kind:adding,...(adding==='goal'?{childId:child?.id}:{})},'Saved!');if(ok)setAdding(null);return ok;}}/>}
  {childMode&&isParent&&<ChildForm key={childMode} mode={childMode} busy={busy} close={()=>setChildMode(null)} onSave={async(name,emoji,pictures)=>{const ok=childMode==='create'?await mutate('/children',{name,emoji},'Child created. Generate their setup code in Profile.'):await mutate('/children/reset',{childId:child?.id,pictures},'Picture password reset. Previous child sessions signed out.');if(ok){setChildMode(null);setPage('Profile');}return ok;}}/>}
  <div className="read-page-bar"><SpeakButton text={pageSpeech()} label={'Read '+page+' aloud'}/><button type="button" className="speak-button" onClick={stopSpeaking} aria-label="Stop reading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Stop</span></button></div>

@@ -119,3 +119,20 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
 @media(prefers-reduced-motion:reduce){.speak-button{transition:none;}}
 
 .voice-settings{margin:18px 0;padding:14px;border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 24%,transparent);border-radius:16px;}.voice-settings>p{font-size:14px;margin-bottom:12px;}.voice-settings .item-form input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--pip-primary,#8250b8);}.voice-settings .form-actions{align-items:center;}
+
+/* Original Whimble task-completion confetti. */
+.task-confetti-layer{position:fixed;inset:0;z-index:1100;pointer-events:none;overflow:hidden}
+.task-confetti-burst{position:fixed;width:0;height:0;pointer-events:none}
+.task-confetti-piece{position:absolute;left:0;top:0;opacity:0;
+  animation:whimble-gentle-confetti 1050ms cubic-bezier(.18,.65,.3,1) both;
+  animation-delay:var(--confetti-delay)}
+@keyframes whimble-gentle-confetti{
+  0%{opacity:0;transform:translate(0,0) scale(.6) rotate(0deg)}
+  12%{opacity:.98}
+  60%{opacity:.94}
+  100%{opacity:0;transform:translate(var(--confetti-x),var(--confetti-y)) scale(.95) rotate(var(--confetti-rotate))}
+}
+@media(prefers-reduced-motion:reduce){
+  .task-confetti-layer{display:none}
+  .task-confetti-piece{animation:none}
+}
