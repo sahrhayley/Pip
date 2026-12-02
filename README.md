@@ -41,3 +41,6 @@ Apply `database/006_voice_settings.sql`. Profile voice preferences store only a 
 
 ## Unassigned shared chores
 Apply `database/007_shared_chores.sql`. Add Chore supports individual assignments to all or selected children and an Unassigned option. Unassigned chores are visible to all eligible children, but one pending or approved completion blocks other children for that occurrence. Only the child who completes it earns the reward. Rejection reopens the chore. A database trigger and partial unique index enforce one active completion even across concurrent requests. Existing chores remain individual. Shared schedules follow family timezone and recur normally; mixed-currency groups must use separate chores. Archive shared chores from the family library.
+
+## Undo chore completion
+Apply `database/008_chore_undo.sql`. Parents can undo any completion in their family for the current scheduled day; children can undo only their own. Pending submissions reopen without a reward adjustment. Approved completions are reversed with a linked ledger adjustment, preserving original transactions and audit history. Re-completion earns the reward once again; balance, lifetime and today's earnings include reversals and recredits. Undo cannot make the child's balance negative. Shared chores reopen for all eligible children.

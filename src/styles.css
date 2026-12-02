@@ -136,3 +136,5 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
   .task-confetti-layer{display:none}
   .task-confetti-piece{animation:none}
 }
+
+.undo-chore{display:flex;margin:10px auto 0!important;}
