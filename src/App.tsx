@@ -74,7 +74,7 @@ function speak(text:string,settings:VoiceChoice=activeVoice){
  window.speechSynthesis.speak(speech);
 }
 function SpeakButton({text,label='Read aloud',compact=false,className=''}:{text:string;label?:string;compact?:boolean;className?:string}){
- return <button type="button" className={'speak-button '+className} title={label} aria-label={label} onClick={e=>{e.stopPropagation();speak(text);}}><span aria-hidden="true">🔊</span>{!compact&&<span>{label}</span>}</button>;
+ return <button type="button" className={'speak-button '+(compact?'is-compact ':'')+className} title={label} aria-label={label} onClick={e=>{e.stopPropagation();speak(text);}}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>{!compact&&<span>{label}</span>}</button>;
 }
 function VoiceSettings({profile,busy,onSave}:{profile:VoicePreferences;busy:boolean;onSave:(choice:VoiceChoice)=>Promise<boolean>}){
  const [choice,setChoice]=useState(()=>voiceChoice(profile)),[voices,setVoices]=useState<SpeechSynthesisVoice[]>(()=>sortedVoices(availableVoices()));
