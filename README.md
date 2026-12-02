@@ -50,3 +50,6 @@ The Rewards screen replaces the former Goals label. Parents can choose one or se
 
 ## Chore completion sound
 Successful chore submissions play Whimble's original synthesized Warm rise melody at 100% volume (Whimble's default is 60%). The Web Audio context is prepared on the button press, and playback happens only after server success. No audio files or database storage are required. Device volume, silent mode and browser audio permissions may affect playback.
+
+## Button click sound
+Every enabled button, including navigation, emoji selectors, chore cards and modal actions, uses the supplied `506054__mellau__button-click-1.wav` by mellau. Checkboxes, radio buttons, dropdowns and links also play it on activation. The bundled MP3 is trimmed to the audible click plus a short tail (0.20 seconds) to keep playback lightweight. A small reusable audio pool supports quick successive taps. No database storage or external audio service is needed. Device audio permissions and volume still apply. Completion chimes remain separate.
