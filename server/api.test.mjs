@@ -307,6 +307,43 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   assert.equal(preview.adjustmentHistory.entries[0].id,updates.entries[0].id);
   assert.equal((await secondParent('/balance/history?previewChild='+ch.id)).entries.length,2);
 
+  // Deleting an account is parent-only, family-scoped, and preserves financial history.
+  await kid('/children/delete',{childId:child2.id},403);
+  await other('/children/delete',{childId:child2.id},404);
+  await secondParent('/settings',{childId:child2.id,requireChoreApproval:true,requireRedemptionApproval:true});
+  const removableShared=await secondParent('/items',{kind:'chore',scope:'shared',name:'Pending shared claim before deletion',points:1},201);
+  const child2Shared=(await kid2('/dashboard')).chores.find(x=>x.chore_id===removableShared.choreId);
+  await kid2('/complete',{id:child2Shared.id});
+  const removableReward=await secondParent('/items',{kind:'goal',childId:child2.id,name:'Pending reward before deletion',points:1},201);
+  await kid2('/redeem',{id:removableReward.id,requestKey:randomUUID()});
+  const beforeDelete=await secondParent('/dashboard');
+  assert.ok(beforeDelete.familyApprovals.chores.some(x=>x.child_id===child2.id));
+  assert.ok(beforeDelete.familyApprovals.rewards.some(x=>x.child_id===child2.id));
+  const survivingBalance=(await kid('/dashboard')).balance;
+  await secondParent('/children/delete',{childId:child2.id});
+  await secondParent('/children/delete',{childId:child2.id},404);
+  await kid2('/dashboard',undefined,401);
+  assert.equal((await kid2('/session')).user,null);
+  await kid2('/login',{role:'child',login:child2.login,pictures:replacement},401);
+  await secondParent('/dashboard?child='+child2.id,undefined,404);
+  const afterDelete=await secondParent('/dashboard');
+  assert.deepEqual(afterDelete.children.map(c=>c.id),[ch.id]);
+  assert.ok(!afterDelete.familyAssignments.some(x=>x.child_id===child2.id));
+  assert.ok(!afterDelete.familyGoals.some(x=>x.child_id===child2.id));
+  assert.ok(!afterDelete.familyApprovals.chores.some(x=>x.child_id===child2.id));
+  assert.ok(!afterDelete.familyApprovals.rewards.some(x=>x.child_id===child2.id));
+  assert.equal((await secondParent('/balance/history?child='+child2.id)).entries[0].note,'Other child bonus');
+  const surviving=await kid('/dashboard');
+  assert.equal(surviving.balance,survivingBalance);
+  const reopened=surviving.chores.find(x=>x.chore_id===removableShared.choreId);
+  assert.ok(!['pending','approved'].includes(reopened.status));
+  await kid('/complete',{id:reopened.id});
+  await secondParent('/children/delete',{childId:ch.id});
+  const empty=await secondParent('/dashboard');
+  assert.equal(empty.child,null);assert.deepEqual(empty.children,[]);
+  assert.equal((await kid('/session')).user,null);
+
+
 
  }finally{await new Promise(resolve=>server.close(resolve));await api.locals.close();}
 });
