@@ -78,3 +78,6 @@ Chore cards now use a horizontal 180-degree click-triggered 3D flip adapted from
 Parent Home now defaults to All children, displays separate per-child balances, daily and lifetime earnings, and shows each child's assigned chores with inline flip controls. Home and Chores support independent child filters; account-specific settings still use the individual child selector. Family balance summaries are returned only for authenticated parents of that family. No database migration needed.
 
 Tap a chore card a second time to flip it forward; the dedicated return button is removed. Completion and undo buttons retain their independent actions and accessibility. The back face itself is a keyboard-operable native button, with the existing click sound and trace effect.
+
+## Profile settings tabs
+Profile has Display (name, emoji, theme), Sound (click volume and voice), Children (child profiles and login/password setup), Rewards (approval rules, currency and balance adjustments), and Account (security and sign out). Children and Rewards administration are parent-only. Parent child selection appears inside the relevant settings section instead of above the entire profile. The child-specific sound settings remain under Sound. Existing APIs and saved preferences are unchanged.

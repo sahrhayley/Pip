@@ -396,3 +396,21 @@ input:is([type=checkbox],[type=radio]):active{scale:.94;}
  .chore-card-shell .chore-flip-front,.chore-card-shell .chore-flip-back{transition:none;}
  .chore-card-shell .chore-flip-front::after,.chore-card-shell .chore-flip-back::after{animation:none!important;transition:none;}
 }
+
+/* Profile settings categories: compact, responsive, keyboard-operable tabs. */
+.settings-header .greeting{margin-bottom:16px;}
+.settings-header .greeting h2{margin:0 0 4px;}
+.settings-header .greeting>div{flex:1;min-width:0;}
+.settings-header .greeting p{color:#625e74;}
+.profile-settings-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;}
+.profile-settings-tabs:has(>button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr));}
+.profile-settings-tabs>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:64px;padding:9px 3px;border-radius:14px;border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 15%,white);background:color-mix(in srgb,var(--pip-bg,#faf3ff) 65%,white);color:#383249;font-size:13px;font-weight:750;}
+.profile-settings-tabs>button>span:first-child{font-size:22px;line-height:1.2;}
+.profile-settings-tabs>button[aria-selected=true]{background:linear-gradient(145deg,var(--pip-primary,#8250b8),var(--pip-secondary,#9857b9));color:white;border-color:var(--pip-primary,#8250b8);}
+.settings-section>h2:first-child,.settings-child-heading h2{margin:0 0 8px;}
+.settings-section>p{margin-bottom:12px;}
+.settings-section .voice-settings h2{margin-top:0;}
+.settings-child-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.settings-child-heading .add-item{margin:0 3px 7px;}
+.settings-section>label:not(.toggle-row){margin-bottom:14px;}
+@media(max-width:480px){.settings-header{padding:14px 10px;}.profile-settings-tabs{gap:5px;}.profile-settings-tabs>button{font-size:11px;min-height:58px;padding:8px 2px;}.profile-settings-tabs>button>span:first-child{font-size:19px;}}
