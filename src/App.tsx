@@ -16,7 +16,9 @@ type ApprovalEntry={id:string;name:string;points:number;child_id:string;child_na
 type FamilyApprovals={chores:(ApprovalEntry&{day:string})[];rewards:(ApprovalEntry&{status:'pending'|'approved'})[]};
 type FamilyBalance={child_id:string;currency_id:string;balance:number;today:number;lifetime:number};
 type RewardHistory={id:string;child_id?:string;name:string;points:number;status:string;symbol:string;minor_units:number};
-type Dashboard={previewCanWrite?:boolean;familyGoals?:Item[];familyRedemptions?:RewardHistory[];familyBalances?:FamilyBalance[];familyApprovals?:FamilyApprovals;familyAssignments?:Item[];user:Profile;family:{id:string;name:string;timezone:string};children:Child[];currencies:Currency[];currency?:Currency;child:Child|null;chores:Item[];choreLibrary?:Item[];goals:Item[];pending:{id:string;name:string;points:number;day:string}[];redemptions:RewardHistory[];balance:number;today:number;lifetime:number};
+type BalanceChange={id:string;child_id:string;child_name:string;child_emoji:string;amount:number;kind:'adjustment'|'bonus';note:string|null;created_at:string;currency_id:string;currency_name:string;currency_kind:string;symbol:string;minor_units:number};
+type BalanceHistoryPage={entries:BalanceChange[];nextCursor:string|null};
+type Dashboard={adjustmentHistory?:BalanceHistoryPage;previewCanWrite?:boolean;familyGoals?:Item[];familyRedemptions?:RewardHistory[];familyBalances?:FamilyBalance[];familyApprovals?:FamilyApprovals;familyAssignments?:Item[];user:Profile;family:{id:string;name:string;timezone:string};children:Child[];currencies:Currency[];currency?:Currency;child:Child|null;chores:Item[];choreLibrary?:Item[];goals:Item[];pending:{id:string;name:string;points:number;day:string}[];redemptions:RewardHistory[];balance:number;today:number;lifetime:number};
 type ItemKind='chore'|'goal';
 const tabs:[Page,string][]=[['Home','🏠'],['Chores','🧹'],['Rewards','🎁'],['Games','🎮'],['Profile','🌱']];
 const pictures=['🐱','🦊','🐸','🦄','🐙','🐼','🦋','🌈','🐉','⭐','🍓','🐝','🚀','🍉','🐢','🎈'];
@@ -44,6 +46,9 @@ const isStarCurrency=(currency?:Currency)=>!currency||(currency.minor_units===0&
 const currencyLabel=(currency?:Currency)=>isStarCurrency(currency)?'stars':currency!.symbol;
 const currencyName=(currency:Currency)=>isStarCurrency(currency)?'Stars':currency.name;
 const format=(value:number,currency?:Currency)=>isStarCurrency(currency)?value.toLocaleString()+' '+(value===1?'star':'stars'):currency?.minor_units?(value/10**currency.minor_units).toFixed(currency.minor_units)+' '+currency.symbol:value.toLocaleString()+' '+currencyLabel(currency);
+const adjustmentAmount=(r:BalanceChange)=> (r.amount>0?'+':'−')+format(Math.abs(r.amount),{id:r.currency_id,name:r.currency_name,kind:r.currency_kind,symbol:r.symbol,minor_units:r.minor_units});
+const adjustmentTitle=(r:BalanceChange)=>r.kind==='bonus'?'Bonus!':r.amount>0?'Rewards added':'Rewards deducted';
+const adjustmentSpeech=(r:BalanceChange)=>adjustmentTitle(r)+'. '+format(Math.abs(r.amount),{id:r.currency_id,name:r.currency_name,kind:r.currency_kind,symbol:r.symbol,minor_units:r.minor_units})+(r.amount>0?' added. ':' deducted. ')+(r.note||'Parent adjustment')+'.';
 const toMinor=(value:string,currency?:Currency)=>Math.round(Number(value)*10**(currency?.minor_units||0));
 function requestKey(){
  const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;
@@ -251,6 +256,7 @@ export default function App(){
  const [revision,setRevision]=useState(0),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const [flippedCards,setFlippedCards]=useState<Set<string>>(()=>new Set()),[adding,setAdding]=useState<ItemKind|null>(null);
  const [editingChore,setEditingChore]=useState<Item|null>(null);
+ const [balanceHistoryOpen,setBalanceHistoryOpen]=useState(false);
  function setCardFlipped(key:string,flipped:boolean){setFlippedCards(old=>{if(old.has(key)===flipped)return old;const next=new Set(old);if(flipped)next.add(key);else next.delete(key);return next;});}
  const [childMode,setChildMode]=useState<'create'|'reset'|null>(null),[profileName,setProfileName]=useState('');
  const locked=useRef(false);
@@ -291,7 +297,7 @@ export default function App(){
   const sayChores=(items:Item[])=>items.length?items.map(c=>choreSpeech(c,data.currencies.find(x=>x.id===c.currency_id)||currency)).join(' '):'No chores yet.';
   if(page==='Chores'&&isParent&&choreView==='daily')return 'Manage daily chores. '+sayChores(choreLibrary.filter(c=>c.recurrence==='daily'&&(c.shared||choreFilter==='all'||personalAssignments.some(x=>x.chore_id===c.id&&x.child_id===choreFilter))));
   if((page==='Home'||page==='Chores')&&isParent){const visible=page==='Home'?homeChildren:data.children.filter(c=>choreFilter==='all'||c.id===choreFilter);return (page==='Home'?greeting+', '+(current?.display_name||'')+'. ':'Chores. ')+visible.map(c=>{const b=homeBalances.find(x=>x.child_id===c.id),cur=data.currencies.find(x=>x.id===c.currency_id);return c.display_name+'. '+(page==='Home'?'Today earned '+format(b?.today||0,cur)+'. Balance '+format(b?.balance||0,cur)+'. Lifetime earned '+format(b?.lifetime||0,cur)+'. ':'')+'Individual chores. '+sayChores(personalAssignments.filter(x=>x.child_id===c.id));}).join(' ')+' Family chores. '+sayChores(familyRules.map(rule=>familyAssignments.find(x=>x.chore_id===rule.id&&x.child_id===x.completed_by_child_id)||familyAssignments.find(x=>x.chore_id===rule.id)||rule));}
-  if(page==='Home'||page==='Chores')return (page==='Home'?greeting+', '+(current?.display_name||'')+'. Today you earned '+fmt(data.today)+'. Your balance is '+fmt(data.balance)+'. Lifetime earned '+fmt(data.lifetime)+'. ':'')+'Your chores. '+sayChores(personalChores)+' Family chores. '+sayChores(sharedChores);
+  if(page==='Home'||page==='Chores')return (page==='Home'?greeting+', '+(current?.display_name||'')+'. Today you earned '+fmt(data.today)+'. Your balance is '+fmt(data.balance)+'. Lifetime earned '+fmt(data.lifetime)+'. '+(data.adjustmentHistory?.entries[0]?adjustmentSpeech(data.adjustmentHistory.entries[0])+' ':''):'')+'Your chores. '+sayChores(personalChores)+' Family chores. '+sayChores(sharedChores);
   if(page==='Rewards'&&isParent)return 'Rewards. '+rewardChildren.map(c=>{const cur=data.currencies.find(x=>x.id===c.currency_id),balance=homeBalances.find(x=>x.child_id===c.id)?.balance||0,list=(data.familyGoals||[]).filter(g=>g.child_id===c.id);return c.display_name+'. Available balance '+format(balance,cur)+'. '+(list.length?list.map(g=>goalSpeech(g,cur,balance)).join(' '):'No rewards yet.');}).join(' ');
   if(page==='Rewards')return 'Rewards. Available balance '+fmt(data.balance)+'. '+(goals.length?goals.map(g=>goalSpeech(g)).join(' '):'No rewards yet.');
   if(page==='Games')return 'Games. Coming later!';
@@ -325,7 +331,7 @@ export default function App(){
  useEffect(()=>{setProfileName(current?.display_name||'');},[current?.id,current?.display_name]);
  function switchPreview(id:string){
   if(user?.role!=='parent'||locked.current)return;
-  stopSpeaking();setPreviewChildId(id);setData(null);setPage('Home');setChoreView('cards');setSettingsTab('display');setFlippedCards(new Set());setAdding(null);setEditingChore(null);setChildMode(null);setResetChildId(null);setCelebration(null);setNotice('');setError('');window.scrollTo(0,0);
+  stopSpeaking();setPreviewChildId(id);setData(null);setPage('Home');setChoreView('cards');setSettingsTab('display');setFlippedCards(new Set());setAdding(null);setEditingChore(null);setBalanceHistoryOpen(false);setChildMode(null);setResetChildId(null);setCelebration(null);setNotice('');setError('');window.scrollTo(0,0);
  }
  async function mutate(path:string,body:object,success?:string):Promise<boolean>{
   if(previewing&&!interactivePreview){setNotice('Child preview only. No changes were saved.');return false;}
@@ -335,7 +341,7 @@ export default function App(){
   catch(e){if((e as {status?:number}).status===401){setUser(null);setPreviewChildId('');setData(null);}setError(msg(e));return false;}
   finally{locked.current=false;setBusy(false);setRevision(x=>x+1);}
  }
- async function logout(){if(await mutate('/logout',{})){setUser(null);setPreviewChildId('');setData(null);setPage('Home');setSelectedChild('');setFlippedCards(new Set());setAdding(null);setEditingChore(null);setChildMode(null);setNotice('');}}
+ async function logout(){if(await mutate('/logout',{})){setUser(null);setPreviewChildId('');setData(null);setPage('Home');setSelectedChild('');setFlippedCards(new Set());setAdding(null);setEditingChore(null);setBalanceHistoryOpen(false);setChildMode(null);setNotice('');}}
  async function applyAllChildren(path:string,body:object,description:string){if(!data?.children.length||!confirm(description+' for all '+data.children.length+' children?'))return false;return mutate(path,{...body,allChildren:true},'Updated all children.');}
  async function archive(kind:ItemKind,id:string,targetId=child?.id){if(!targetId||!confirm('Remove this '+(kind==='goal'?'reward':kind)+'? Earned rewards and history will be preserved.'))return;await mutate('/items/archive',{kind,id,childId:targetId},'Removed.');}
  async function undoChore(c:Item,cardKey:string){if(!canUndo(c))return;if(!confirm(c.status==='approved'?'Undo this chore and remove its earned rewards?':'Undo this chore submission?'))return;if(await mutate('/complete/undo',{completionId:c.completion_id},'Chore reopened.'))setCardFlipped(cardKey,false);}
@@ -501,7 +507,8 @@ export default function App(){
  {data&&page==='Home'&&<>
  <section className="hero"><div className="greeting"><Art className="hero-avatar" emoji={current?.emoji||'🌱'}/><div><small>{isParent?data.family.name:'My Pip'}</small><h2>{greeting}, {current?.display_name}!</h2><p>{now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',timeZone:data.family.timezone})}</p></div></div>{isParent?<div className="family-balance-list">{homeChildren.map(c=>{const b=homeBalances.find(x=>x.child_id===c.id),cur=data.currencies.find(x=>x.id===c.currency_id);const today=format(b?.today||0,cur),balance=format(b?.balance||0,cur),lifetime=format(b?.lifetime||0,cur);return <section className={'family-balance-card'+(hoveredBalance===c.id?' is-hovered':'')} key={c.id} onPointerEnter={e=>{if(e.pointerType==='mouse')setHoveredBalance(c.id);}} onPointerLeave={()=>setHoveredBalance(old=>old===c.id?null:old)} onPointerCancel={()=>setHoveredBalance(old=>old===c.id?null:old)}><div className="family-balance-heading"><div className="family-balance-identity"><span className="family-balance-avatar" aria-hidden="true">{c.emoji||'🌱'}</span><strong>{c.display_name}</strong></div><SpeakButton compact label={'Read balances for '+c.display_name} text={c.display_name+'. Today earned '+today+'. Balance '+balance+'. Lifetime earned '+lifetime}/></div><div className="family-balance-values"><div><small>⭐ Today</small><strong>{today}</strong></div><div><small className="balance-label"><PiggyBank/> Balance</small><strong>{balance}</strong></div></div><p>Lifetime earned: {lifetime}</p></section>;})}</div>:<><div className="balance-grid"><div><span>⭐</span><small>Today {isParent&&child?'· '+child.display_name:''}</small><strong>{fmt(data.today)}</strong><SpeakButton compact label="Read today's earnings" text={'Today you earned '+fmt(data.today)}/></div><div><span aria-hidden="true"><PiggyBank/></span><small>Balance</small><strong>{fmt(data.balance)}</strong><SpeakButton compact label="Read balance" text={'Your balance is '+fmt(data.balance)}/></div></div><p className="lifetime">Lifetime earned: {fmt(data.lifetime)} <SpeakButton compact label="Read lifetime earnings" text={'Lifetime earned '+fmt(data.lifetime)}/></p></>}</section>
  {isParent&&!data.children.length?<section className="panel"><h2>Let's get started!</h2><p>Add a child to create their own chores, rewards and picture login.</p><AnimatedButton aria-haspopup="dialog" className="add-item" onClick={()=>setChildMode('create')}>Add a child</AnimatedButton></section>:<>
- {isParent&&<BalanceAdjustment key={'home-balance-'+user?.id} children={data.children} currencies={data.currencies} busy={busy} onSave={(kid,amount,note,bonus)=>mutate('/balance',{childId:kid.id,amount,note,bonus,requestKey:requestKey()},'Balance updated for '+kid.display_name+'.')}/>}
+ {isParent&&<BalanceAdjustment key={'home-balance-'+user?.id} onHistory={()=>setBalanceHistoryOpen(true)} children={data.children} currencies={data.currencies} busy={busy} onSave={(kid,amount,note,bonus)=>mutate('/balance',{childId:kid.id,amount,note,bonus,requestKey:requestKey()},'Balance updated for '+kid.display_name+'.')}/>}
+ {!isParent&&data.adjustmentHistory&&data.adjustmentHistory.entries.length>0&&<ChildBalanceUpdates key={data.adjustmentHistory.entries[0].id} initial={data.adjustmentHistory} timezone={data.family.timezone} previewChildId={previewing?previewChildId:undefined}/>}
  {isParent?approvals():<section className="progress-card"><div><strong>Today's progress</strong><span>{done.length} of {chores.length} chores</span></div><progress max={Math.max(1,chores.length)} value={done.length}/><SpeakButton compact label="Read today's progress" text={done.length+' of '+chores.length+' chores completed or waiting for approval.'}/></section>}
  {choreSections(homeChildren)}
 </>}
@@ -544,11 +551,12 @@ export default function App(){
  {activeSettings==='account'&&<>{isParent&&<section className="panel settings-section"><h2>Account security</h2><PasswordForm busy={busy} onSave={(currentPassword,newPassword)=>mutate('/password',{currentPassword,newPassword},'Password changed. Other sessions signed out.')}/></section>}<section className="panel settings-section"><h2>Account</h2><p>Profile, chores and rewards are synced to your Pip account.</p><AnimatedButton className="add-item" disabled={busy} onClick={()=>previewing?switchPreview(''):void logout()}>{previewing?'Back to parent':'Sign out / switch account'}</AnimatedButton></section></>}
  </div>
  </>}
+ {balanceHistoryOpen&&isParent&&data&&<ParentBalanceHistory children={data.children} timezone={data.family.timezone} close={()=>setBalanceHistoryOpen(false)}/>}
  {editingChore&&isParent&&data&&<ItemForm key={'edit-'+editingChore.id} kind="chore" initialItem={editingChore} busy={busy} currency={data.currencies.find(c=>c.id===editingChore.currency_id)} children={data.children} currencies={data.currencies} close={()=>setEditingChore(null)} onSave={async body=>{const ok=await mutate('/chores/edit',{...body,id:editingChore.id},'Chore updated.');if(ok)setEditingChore(null);return ok;}}/>}
  {adding&&isParent&&data&&(adding==='chore'||data.children.length>0)&&<ItemForm key={adding+(adding==='goal'?rewardFilter:'family')} kind={adding} busy={busy} currency={adding==='goal'?data.currencies.find(c=>c.id===rewardChildren[0]?.currency_id)||currency:currency} selectedChildId={adding==='goal'?(rewardFilter==='all'?undefined:rewardFilter):(choreFilter==='all'?undefined:choreFilter)} children={data.children} currencies={data.currencies} close={()=>setAdding(null)} onSave={async body=>{const ok=await mutate('/items',{...body,kind:adding},'Saved!');if(ok)setAdding(null);return ok;}}/>}
  {childMode&&isParent&&(childMode==='create'||resetChild)&&<ChildForm key={childMode+(resetChildId||'')} mode={childMode} targetName={resetChild?.display_name} busy={busy} close={()=>{setChildMode(null);setResetChildId(null);}} onSave={async(name,emoji,pictures)=>{const ok=childMode==='create'?await mutate('/children',{name,emoji},'Child created. Generate their setup code in Profile.'):await mutate('/children/reset',{childId:resetChild?.id,pictures},'Picture password reset for '+resetChild?.display_name+'. Previous child sessions signed out.');if(ok){setChildMode(null);setResetChildId(null);setSettingsTab('children');setProfileChildFilter('all');setPage('Profile');}return ok;}}/>}
  {isParent&&showSpeakers&&<div className="read-page-bar"><SpeakButton text={pageSpeech()} label={'Read '+page+' aloud'}/><button type="button" className="speak-button read-aloud-control" onClick={stopSpeaking} aria-label="Stop reading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Stop</span></button></div>}
- <nav aria-label="Main navigation">{tabs.map(([name,icon])=><button key={name} aria-current={page===name?'page':undefined} onClick={()=>{if(page===name){window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;}setPage(name);setFlippedCards(new Set());setAdding(null);setEditingChore(null);setNotice('');}}>{name==='Profile'?<Art className="nav-art" emoji={current?.emoji||'🌱'}/>:<span>{icon}</span>}{name}</button>)}</nav>
+ <nav aria-label="Main navigation">{tabs.map(([name,icon])=><button key={name} aria-current={page===name?'page':undefined} onClick={()=>{if(page===name){window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;}setPage(name);setFlippedCards(new Set());setAdding(null);setEditingChore(null);setBalanceHistoryOpen(false);setNotice('');}}>{name==='Profile'?<Art className="nav-art" emoji={current?.emoji||'🌱'}/>:<span>{icon}</span>}{name}</button>)}</nav>
  </main>;
 }
 
@@ -577,10 +585,62 @@ function ChildForm({mode,targetName,busy,close,onSave}:{mode:'create'|'reset';ta
  {mode==='create'&&<><label>Child display name<input value={name} required maxLength={80} onChange={e=>setName(e.target.value)}/></label><EmojiChooser label="Profile emoji" value={emoji} onChange={setEmoji} required disabled={busy}/></>}
  {mode==='create'?<p>Your child will choose their own pictures on their device.</p>:<><strong>Picture password</strong><PicturePicker value={sequence} onChange={setSequence} showPictures/><strong>Confirm the same three pictures</strong><PicturePicker value={confirmSequence} onChange={setConfirmSequence} showPictures/></>}{error&&<p role="alert" className="pip-error">{error}</p>}<AnimatedButton className="complete-btn" disabled={busy||(mode==='reset'&&(sequence.length!==3||confirmSequence.length!==3))}>{mode==='create'?'Create child':'Save new password'}</AnimatedButton></form></section></div>;
 }
-function BalanceAdjustment({children,currencies,busy,onSave}:{children:Child[];currencies:Currency[];busy:boolean;onSave:(kid:Child,amount:number,note:string,bonus:boolean)=>Promise<boolean>}){
+function BalanceChangeRow({entry,timezone,parent=false}:{entry:BalanceChange;timezone:string;parent?:boolean}){
+ const date=new Date(entry.created_at).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:timezone});
+ return <div className={'balance-change-row '+(entry.amount>0?'is-positive':'is-negative')}>
+  <span className="balance-change-icon" aria-hidden="true">{entry.kind==='bonus'?'🌟':entry.amount>0?'➕':'➖'}</span>
+  <div className="balance-change-info"><strong>{parent?entry.child_emoji+' '+entry.child_name:adjustmentTitle(entry)}</strong>{parent&&<small>{adjustmentTitle(entry)}</small>}<p>{entry.note||'Parent adjustment'}</p><small>{date}</small></div>
+  <div className="balance-change-right"><strong>{adjustmentAmount(entry)}</strong>{!parent&&<SpeakButton compact label="Read balance update" text={adjustmentSpeech(entry)}/>}</div>
+ </div>;
+}
+function ChildBalanceUpdates({initial,timezone,previewChildId}:{initial:BalanceHistoryPage;timezone:string;previewChildId?:string}){
+ const [expanded,setExpanded]=useState(false),[older,setOlder]=useState<BalanceChange[]>([]),[cursor,setCursor]=useState(initial.nextCursor),[loading,setLoading]=useState(false),[error,setError]=useState('');
+ const controller=useRef<AbortController|null>(null);
+ useEffect(()=>()=>controller.current?.abort(),[]);
+ async function loadMore(){
+  if(loading||!cursor)return;
+  const ctrl=new AbortController();controller.current=ctrl;setLoading(true);setError('');
+  try{const params=new URLSearchParams({before:cursor});if(previewChildId)params.set('previewChild',previewChildId);
+   const next=await request<BalanceHistoryPage>('/balance/history?'+params.toString(),undefined,ctrl.signal);
+   if(!ctrl.signal.aborted){setOlder(old=>[...old,...next.entries.filter(x=>!old.some(o=>o.id===x.id))]);setCursor(next.nextCursor);}
+  }catch(err){if(!ctrl.signal.aborted)setError(msg(err));}finally{if(!ctrl.signal.aborted)setLoading(false);}
+ }
+ return <section className="panel balance-update-panel"><h2>Balance updates</h2><BalanceChangeRow entry={initial.entries[0]} timezone={timezone}/>
+  {expanded&&older.map(entry=><BalanceChangeRow key={entry.id} entry={entry} timezone={timezone}/>)}
+  {expanded&&error&&<p role="alert" className="pip-error">{error}</p>}
+  <div className="balance-history-actions">
+   {!expanded&&(initial.nextCursor||older.length>0)&&<button type="button" className="adjustment-history-button" onClick={()=>{setExpanded(true);if(!older.length)void loadMore();}}>Show more</button>}
+   {expanded&&cursor&&<button type="button" className="adjustment-history-button" disabled={loading} onClick={()=>void loadMore()}>{loading?'Loading…':error?'Retry':'Load more'}</button>}
+   {expanded&&<button type="button" className="adjustment-history-button" onClick={()=>setExpanded(false)}>Show less</button>}
+  </div>
+ </section>;
+}
+function ParentBalanceHistory({children,timezone,close}:{children:Child[];timezone:string;close:()=>void}){
+ const [filter,setFilter]=useState('all');
+ useEffect(()=>{const key=(ev:KeyboardEvent)=>{if(ev.key==='Escape')close();};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[close]);
+ return <div className="modal-shade" onClick={close}><section className="task-modal scroll-modal balance-history-modal" role="dialog" aria-modal="true" aria-label="Balance adjustment history" onClick={ev=>ev.stopPropagation()}>
+  <button type="button" className="close-modal" aria-label="Close history" onClick={close}>×</button><h2>Balance history</h2>
+  <label>View adjustments for<ThemedSelect label="Filter balance history by child" value={filter} onChange={setFilter} options={[{value:'all',label:'All children'},...children.map(c=>({value:c.id,label:c.emoji+' '+c.display_name}))]}/></label>
+  <BalanceHistoryList key={filter} filter={filter} timezone={timezone}/>
+ </section></div>;
+}
+function BalanceHistoryList({filter,timezone}:{filter:string;timezone:string}){
+ const [entries,setEntries]=useState<BalanceChange[]>([]),[cursor,setCursor]=useState<string|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
+ const controller=useRef<AbortController|null>(null);
+ async function load(before?:string){
+  controller.current?.abort();const ctrl=new AbortController();controller.current=ctrl;setLoading(true);setError('');
+  try{const params=new URLSearchParams({child:filter});if(before)params.set('before',before);
+   const next=await request<BalanceHistoryPage>('/balance/history?'+params.toString(),undefined,ctrl.signal);
+   if(!ctrl.signal.aborted){setEntries(old=>before?[...old,...next.entries.filter(x=>!old.some(o=>o.id===x.id))]:next.entries);setCursor(next.nextCursor);}
+  }catch(err){if(!ctrl.signal.aborted)setError(msg(err));}finally{if(!ctrl.signal.aborted)setLoading(false);}
+ }
+ useEffect(()=>{void load();return()=>controller.current?.abort();},[filter]);
+ return <div className="balance-history-list">{entries.map(entry=><BalanceChangeRow key={entry.id} entry={entry} timezone={timezone} parent/>)}{loading&&<p>Loading history…</p>}{!loading&&!error&&!entries.length&&<p>No balance adjustments yet.</p>}{error&&<p role="alert" className="pip-error">{error}</p>}{(cursor||error)&&<button type="button" className="adjustment-history-button" disabled={loading} onClick={()=>void load(cursor||undefined)}>{error?'Retry':'Load more'}</button>}</div>;
+}
+function BalanceAdjustment({children,currencies,busy,onSave,onHistory}:{onHistory?:()=>void;children:Child[];currencies:Currency[];busy:boolean;onSave:(kid:Child,amount:number,note:string,bonus:boolean)=>Promise<boolean>}){
  const [childId,setChildId]=useState('');
  const kid=children.find(c=>c.id===childId);
- return <section className="panel profile-section settings-section balance-adjustment-panel"><h2>Adjust balance</h2><label>Choose child<ThemedSelect label="Child to adjust balance for" value={kid?.id||''} disabled={busy||!children.length} onChange={setChildId} options={[{value:'',label:'Choose child'},...children.map(c=>({value:c.id,label:c.emoji+' '+c.display_name}))]}/></label>{kid&&<BalanceForm key={kid.id} busy={busy} currency={currencies.find(c=>c.id===kid.currency_id)} onSave={async(amount,note,bonus)=>{const ok=await onSave(kid,amount,note,bonus);if(ok)setChildId('');return ok;}}/>}</section>;
+ return <section className="panel profile-section settings-section balance-adjustment-panel"><div className="adjustment-heading"><h2>Adjust balance</h2>{onHistory&&<button type="button" aria-haspopup="dialog" className="adjustment-history-button" onClick={onHistory}>History</button>}</div><label>Choose child<ThemedSelect label="Child to adjust balance for" value={kid?.id||''} disabled={busy||!children.length} onChange={setChildId} options={[{value:'',label:'Choose child'},...children.map(c=>({value:c.id,label:c.emoji+' '+c.display_name}))]}/></label>{kid&&<BalanceForm key={kid.id} busy={busy} currency={currencies.find(c=>c.id===kid.currency_id)} onSave={async(amount,note,bonus)=>{const ok=await onSave(kid,amount,note,bonus);if(ok)setChildId('');return ok;}}/>}</section>;
 }
 function BalanceForm({busy,currency,onSave}:{busy:boolean;currency?:Currency;onSave:(amount:number,note:string,bonus:boolean)=>Promise<boolean>}){
  const [amount,setAmount]=useState(''),[note,setNote]=useState(''),[bonus,setBonus]=useState(false);

@@ -285,6 +285,28 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   const thirdToken=new URLSearchParams(new URL(delivered[2].link).hash.slice(1)).get('reset');
   await secondParent('/password',{currentPassword:password+'-reset',newPassword:password+'-final'});
   await recovery('/reset-password',{token:thirdToken,password:password+'-again'},400);
+  const adjustKey=randomUUID();
+  await secondParent('/balance',{childId:ch.id,amount:20,note:'Extra help',bonus:true,requestKey:adjustKey});
+  await secondParent('/balance',{childId:ch.id,amount:20,note:'Extra help',bonus:true,requestKey:adjustKey});
+  await secondParent('/balance',{childId:child2.id,amount:5,note:'Other child bonus',requestKey:randomUUID()});
+  await secondParent('/balance',{childId:ch.id,amount:-3,note:'Manual deduction',requestKey:randomUUID()});
+  await kid('/login',{role:'child',login:ch.login,pictures:replacement});
+  const updates=(await kid('/dashboard')).adjustmentHistory;
+  assert.equal(updates.entries.length,1);assert.equal(updates.entries[0].note,'Manual deduction');assert.ok(updates.nextCursor);
+  const previous=await kid('/balance/history?before='+updates.nextCursor);
+  assert.equal(previous.entries.length,1);assert.equal(previous.entries[0].kind,'bonus');assert.equal(previous.entries[0].amount,20);
+  const allChanges=await secondParent('/balance/history');
+  assert.equal(allChanges.entries.length,3);
+  const filtered=await secondParent('/balance/history?child='+child2.id);
+  assert.equal(filtered.entries.length,1);assert.equal(filtered.entries[0].note,'Other child bonus');
+  assert.equal((await kid('/balance/history')).entries.length,2);
+  await kid('/balance/history?child='+child2.id,undefined,403);
+  await other('/balance/history?child='+ch.id,undefined,404);
+  assert.equal((await other('/balance/history')).entries.length,0);
+  const preview=await secondParent('/dashboard?previewChild='+ch.id);
+  assert.equal(preview.adjustmentHistory.entries[0].id,updates.entries[0].id);
+  assert.equal((await secondParent('/balance/history?previewChild='+ch.id)).entries.length,2);
+
 
  }finally{await new Promise(resolve=>server.close(resolve));await api.locals.close();}
 });
