@@ -73,3 +73,18 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
 .picture-picker .picture-slots span.filled {border-style:solid;border-color:#8250b8;background:#efddf8;}
 
 .assignment-options{border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 25%,transparent);border-radius:14px;padding:12px;min-width:0;}.assignment-options legend{font-weight:800;padding:0 6px;}.assignment-options p{font-size:13px;margin:4px 0 10px;}.assignment-options .toggle-row{margin:8px 0;}.assignment-options input[type=radio]{width:auto;min-width:auto;padding:0;accent-color:var(--pip-primary,#8250b8);}
+
+/* Reusable emoji selection for profiles, chores, goals and reward currencies. */
+.emoji-chooser{border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 25%,transparent);border-radius:14px;padding:10px 12px;min-width:0;}
+.emoji-chooser legend{font-weight:750;padding:0 6px;}
+.emoji-chooser-summary{display:flex;align-items:center;gap:12px;}
+.emoji-chooser-current{display:grid;place-items:center;min-width:48px;min-height:48px;padding:4px;background:var(--pip-bg,#faf3ff);border-radius:12px;font-size:30px;overflow-wrap:anywhere;}
+.emoji-chooser-trigger{padding:10px 12px;border-radius:10px;background:var(--pip-primary,#8250b8);color:white;font-weight:750;}
+.emoji-chooser-panel{padding:12px 0;}
+.emoji-chooser-tabs{display:flex;flex-wrap:wrap;gap:5px;}
+.emoji-chooser-tabs button{font-size:12px;font-weight:700;padding:6px 8px;border-radius:9px;background:var(--pip-bg,#faf3ff);}
+.emoji-chooser-tabs button[aria-pressed=true]{background:var(--pip-primary,#8250b8);color:white;}
+.emoji-chooser .emoji-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.emoji-chooser .emoji-grid button{min-width:0;min-height:48px;padding:5px 0;font-size:28px;background:var(--pip-bg,#faf3ff);}
+.emoji-chooser-custom{font-size:12px;margin-top:12px;}
+.emoji-chooser-custom input{font-size:16px;}
