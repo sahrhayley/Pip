@@ -575,3 +575,9 @@ button.pip-select-trigger:not(.pip-action-button)::after,
 .chore-flip-back>.chore-flip-actions{margin-top:auto;}
 .chore-flip-back .chore-flip-info{overflow:visible;flex:1 0 auto;}
 .chore-flip-back>.chore-flip-actions .pip-action-button.complete-btn{margin-bottom:4px;}
+
+/* Keep the chore creation action alongside the filtered page title. */
+.chore-page-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;}
+.chore-page-heading>h2{min-width:0;margin:0;overflow-wrap:anywhere;}
+.chore-page-heading>.pip-action-button.add-item{flex-shrink:0;margin:0;}
+@media(max-width:480px){.chore-page-heading{gap:8px;}.chore-page-heading>h2{font-size:20px;}.chore-page-heading>.pip-action-button.add-item{font-size:13px;}.chore-page-heading .pip-action-content{padding:9px 8px;gap:5px;}}
