@@ -646,7 +646,7 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .illustrated-chore-card .chore-flip-front .chore-front-status{
  position:absolute;bottom:9px;left:9px;height:44px;width:min(130px,calc(100% - 66px));
  font-weight:800;padding:5px 8px;border-radius:12px;
- background:#ffffffc9;color:#272339;font-size:15px;line-height:1.2;text-align:center;
+ background:var(--pip-primary,#8250b8);color:#fff;font-size:15px;line-height:1.2;text-align:center;
 }
 .illustrated-chore-card .chore-flip-front>.card-speaker{
  top:auto;bottom:9px;right:9px;
