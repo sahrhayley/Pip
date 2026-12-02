@@ -6,7 +6,7 @@ import {randomUUID} from 'node:crypto';
 
 test('parent and child accounts, isolation, rewards, images and sessions', {skip:!process.env.PIP_TEST_DATABASE_URL,timeout:120000}, async()=>{
  const delivered=[];
- const api=createApi({databaseUrl:process.env.PIP_TEST_DATABASE_URL,secure:false,resetOrigin:'https://pip.example.test',sendResetEmail:async(to,link)=>{delivered.push({to,link});}});
+ const api=createApi({databaseUrl:process.env.PIP_TEST_DATABASE_URL,secure:false,childPictureKey:'a'.repeat(64),resetOrigin:'https://pip.example.test',sendResetEmail:async(to,link)=>{delivered.push({to,link});}});
  const root=express();root.use('/api',api);
  const server=await new Promise(resolve=>{const s=root.listen(0,'127.0.0.1',()=>resolve(s));});
  const origin='http://127.0.0.1:'+server.address().port;
@@ -32,11 +32,19 @@ test('parent and child accounts, isolation, rewards, images and sessions', {skip
   assert.equal((await parent('/session')).user.role,'parent');
   await other('/register',{email:randomUUID()+'@example.test',password,name:'Other parent',family:'Other family'},201);
   const ch=await parent('/children',{name:'Test child',pictures:seq,emoji:'🐱'},201);
-  const child2=await parent('/children',{name:'Other child',pictures:seq,emoji:'🐢'},201);
+  const child2=await parent('/children',{name:'Other child',emoji:'🐢'},201);
+  const setup=await parent('/children/setup-code',{childId:child2.id});
+  await other('/children/setup-code',{childId:child2.id},404);
+  await kid2('/child-setup',{code:setup.code,pictures:replacement});
+  await kid2('/child-setup',{code:setup.code,pictures:replacement},400);
+  assert.deepEqual((await parent('/children/reveal-picture',{childId:child2.id,parentPassword:password})).pictures,replacement);
+  await other('/children/reveal-picture',{childId:child2.id,parentPassword:password},404);
+  await parent('/children/reveal-picture',{childId:child2.id,parentPassword:'incorrect'},400);
+  await kid2('/children/reveal-picture',{childId:child2.id,parentPassword:password},403);
   await other('/dashboard?child='+ch.id,undefined,404);
   await other('/items',{kind:'chore',childId:ch.id,name:'Not allowed',points:100},404);
   await kid('/login',{role:'child',login:ch.login,pictures:seq});
-  await kid2('/login',{role:'child',login:child2.login,pictures:seq});
+  await kid2('/login',{role:'child',login:child2.login,pictures:replacement});
   assert.equal((await kid('/session')).user.id,ch.id);
   assert.equal((await kid('/dashboard?child='+child2.id)).child.id,ch.id);
   await kid('/items',{kind:'chore',childId:ch.id,name:'Not allowed',points:100},403);
@@ -73,6 +81,7 @@ test('parent and child accounts, isolation, rewards, images and sessions', {skip
   await kid('/dashboard',undefined,401);
   await kid('/login',{role:'child',login:ch.login,pictures:seq},401);
   await kid('/login',{role:'child',login:ch.login,pictures:replacement});
+  assert.deepEqual((await parent('/children/reveal-picture',{childId:ch.id,parentPassword:password})).pictures,replacement);
   assert.equal((await kid('/dashboard')).user.theme,'ocean');
   await secondParent('/login',{role:'parent',login:parentEmail,password});
   await parent('/password',{currentPassword:password,newPassword:password+'-new'});

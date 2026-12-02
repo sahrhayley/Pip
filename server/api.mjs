@@ -2,6 +2,7 @@ import express from 'express';
 import pg from 'pg';
 import { randomBytes, randomUUID, createHash, scrypt as derive, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import {childPictureVault} from './child-pictures.mjs';
 
 const scrypt = promisify(derive);
 const pictures = ['🐱','🦊','🐸','🦄','🐙','🐼','🦋','🌈','🐉','⭐','🍓','🐝','🚀','🍉','🐢','🎈'];
@@ -34,6 +35,8 @@ export function createApi(options={}) {
  const pool=options.databaseUrl ? new pg.Pool({connectionString:options.databaseUrl,max:8,connectionTimeoutMillis:10000,idleTimeoutMillis:30000}) : null;
  app.locals.close=()=>pool?.end();
  const secure=options.secure===true;
+ const vault=childPictureVault(options.childPictureKey);
+ const needVault=()=>{if(!vault)fail(503,'Picture password storage is not configured. Ask your parent to configure Pip.');};
  const cookieOptions={httpOnly:true,secure,sameSite:'strict',path:'/',maxAge:30*24*60*60*1000};
  const one=async(db,sql,args=[]) => (await db.query(sql,args)).rows[0];
  const many=async(db,sql,args=[]) => (await db.query(sql,args)).rows;
@@ -79,8 +82,8 @@ export function createApi(options={}) {
   if(isChild&&!await rate(pool,'child-daily:'+login,20,1440))fail(429,'Too many attempts today. Ask your parent for help.');
   const c=await one(pool,'SELECT c.*,ch.active FROM pip_credentials c LEFT JOIN children ch ON ch.id=c.child_id WHERE c.login=$1',[login]);
   const ok=await verify(secret,c?.password_hash||dummy);
-  if(!ok||!c||(isChild?!c.child_id||!c.active:!c.parent_id))fail(401,'Login details do not match.');
-  const t=await tx(async db=>{await db.query('SELECT id FROM families WHERE id=$1 FOR UPDATE',[c.family_id]);const fresh=await one(db,'SELECT c.password_hash,ch.active FROM pip_credentials c LEFT JOIN children ch ON ch.id=c.child_id WHERE c.id=$1',[c.id]);if(!fresh||fresh.password_hash!==c.password_hash||(isChild&&!fresh.active))fail(401,'Login details changed. Try signing in again.');return loginSession(db,res,c.id,token(req));});
+  if(!ok||!c||(isChild?!c.child_id||!c.active||c.child_setup_pending:!c.parent_id))fail(401,'Login details do not match.');
+  const t=await tx(async db=>{await db.query('SELECT id FROM families WHERE id=$1 FOR UPDATE',[c.family_id]);const fresh=await one(db,'SELECT c.password_hash,c.child_setup_pending,ch.active FROM pip_credentials c LEFT JOIN children ch ON ch.id=c.child_id WHERE c.id=$1',[c.id]);if(!fresh||fresh.password_hash!==c.password_hash||(isChild&&(!fresh.active||fresh.child_setup_pending)))fail(401,'Login details changed. Try signing in again.');return loginSession(db,res,c.id,token(req));});
   await pool.query('DELETE FROM pip_login_attempts WHERE bucket IN ($1,$2)',[hash('login:'+login),hash('child-daily:'+login)]);
   res.cookie(cookieName,t,cookieOptions).json({ok:true});
  }));
@@ -128,7 +131,7 @@ export function createApi(options={}) {
  app.get('/dashboard',auth,wrap(async(req,res)=>{
   const s=req.actor;
   const family=await one(pool,'SELECT id,name,timezone FROM families WHERE id=$1',[s.family_id]);
-  const children=s.parent_id?await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id,c.login FROM children ch JOIN child_settings cs ON cs.child_id=ch.id LEFT JOIN pip_credentials c ON c.child_id=ch.id WHERE ch.family_id=$1 AND ch.active ORDER BY ch.created_at',[s.family_id]):await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',[s.family_id,s.child_id]);
+  const children=s.parent_id?await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id,c.login,coalesce(c.child_setup_pending,false) AS setup_pending FROM children ch JOIN child_settings cs ON cs.child_id=ch.id LEFT JOIN pip_credentials c ON c.child_id=ch.id WHERE ch.family_id=$1 AND ch.active ORDER BY ch.created_at',[s.family_id]):await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',[s.family_id,s.child_id]);
   const id=s.child_id||req.query.child||children[0]?.id;
   const user=await actorInfo(s);
   const currencies=s.parent_id?await many(pool,'SELECT id,name,symbol,kind,minor_units FROM currencies WHERE family_id=$1 ORDER BY created_at',[s.family_id]):[];
@@ -146,7 +149,8 @@ export function createApi(options={}) {
   res.json({user,family,children,currencies,currency,child:children.find(x=>x.id===ch.id),chores,goals,pending,redemptions,balance:Number(balances?.balance||0),today:Number(today.total),lifetime:Number(balances?.lifetime_earned||0)});
  }));
  app.post('/children',auth,wrap(async(req,res)=>{
-  parent(req);const s=req.actor,name=str(req.body.name,80),secret=picturePassword(req.body.pictures),encoded=await encode(secret);
+  parent(req);const s=req.actor,name=str(req.body.name,80),pending=req.body.pictures===undefined;
+  const secret=pending?randomBytes(32).toString('hex'):picturePassword(req.body.pictures),encoded=await encode(secret);
   const result=await tx(async db=>{
    await familyLock(db,s);
    const c=await one(db,'INSERT INTO children(family_id,display_name,auth_subject,emoji) VALUES($1,$2,$3,$4) RETURNING id',[s.family_id,name,'pip:'+randomUUID(),str(req.body.emoji||'🌱',32)]);
@@ -154,14 +158,71 @@ export function createApi(options={}) {
    if(!cur)fail(409,'Create a currency first.');
    await db.query('INSERT INTO child_settings(family_id,child_id,currency_id) VALUES($1,$2,$3)',[s.family_id,c.id,cur.id]);
    const login=randomBytes(6).toString('hex');
-   await db.query('INSERT INTO pip_credentials(family_id,child_id,login,password_hash) VALUES($1,$2,$3,$4)',[s.family_id,c.id,login,encoded]);
+   await db.query('INSERT INTO pip_credentials(family_id,child_id,login,password_hash,child_setup_pending,child_picture_ciphertext) VALUES($1,$2,$3,$4,$5,$6)',[s.family_id,c.id,login,encoded,pending,!pending&&vault?vault.seal(secret,c.id):null]);
    await audit(db,s,'create','child',c.id,c.id);
    return {id:c.id,login};
   });res.status(201).json(result);
  }));
+ app.post('/children/setup-code',auth,wrap(async(req,res)=>{
+  parent(req);needVault();const s=req.actor;
+  if(!await rate(pool,'child-setup-parent:'+s.credential_id,20))fail(429,'Too many setup requests. Try again later.');
+  const code=randomBytes(8).toString('hex');
+  const placeholder=await encode(randomBytes(32).toString('hex'));
+  await tx(async db=>{
+   await familyLock(db,s);const ch=await child(db,req,req.body.childId);
+   const c=await one(db,"UPDATE pip_credentials SET password_hash=$1,child_setup_pending=true,child_setup_hash=$2,child_setup_expires_at=now()+interval '24 hours',child_picture_ciphertext=NULL WHERE family_id=$3 AND child_id=$4 RETURNING id,login",[placeholder,hash(code),s.family_id,ch.id]);
+   if(!c)fail(404,'Child login not found.');
+   await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[c.id]);
+   await audit(db,s,'issue_child_setup','child',ch.id,ch.id);
+  });
+  res.json({code});
+ }));
+ app.post('/child-setup',wrap(async(req,res)=>{
+  needVault();
+  if(!await rate(pool,'child-setup-ip:'+req.ip,20))fail(429,'Too many setup attempts. Try again later.');
+  const code=typeof req.body.code==='string'?req.body.code.trim().toLowerCase():'';
+  if(!/^[a-f0-9]{16}$/.test(code))fail(400,'Enter the setup code from your parent.');
+  if(!Array.isArray(req.body.pictures)||req.body.pictures.length!==3)fail(400,'Choose three pictures.');
+  const secret=picturePassword(req.body.pictures),key=hash(code);
+  const found=await one(pool,"SELECT c.id,c.family_id,c.child_id,c.login FROM pip_credentials c JOIN children ch ON ch.id=c.child_id WHERE c.child_setup_hash=$1 AND c.child_setup_pending AND c.child_setup_expires_at>now() AND ch.active",[key]);
+  if(!found)fail(400,'This setup code is invalid or expired. Ask your parent for a new one.');
+  const encoded=await encode(secret);
+  const result=await tx(async db=>{
+   await familyLock(db,found);
+   const c=await one(db,"UPDATE pip_credentials SET password_hash=$1,child_setup_pending=false,child_setup_hash=NULL,child_setup_expires_at=NULL,child_picture_ciphertext=$2 WHERE id=$3 AND child_setup_pending AND child_setup_hash=$4 AND child_setup_expires_at>now() AND EXISTS(SELECT 1 FROM children ch WHERE ch.id=pip_credentials.child_id AND ch.active) RETURNING id,login",[encoded,vault.seal(secret,found.child_id),found.id,key]);
+   if(!c)fail(400,'This setup code is invalid or expired.');
+   await db.query('DELETE FROM pip_login_attempts WHERE bucket IN ($1,$2)',[hash('login:'+c.login),hash('child-daily:'+c.login)]);
+   await audit(db,{family_id:found.family_id,parent_id:null,child_id:found.child_id},'finish_child_setup','child',found.child_id);
+   return {token:await loginSession(db,res,c.id,token(req)),login:c.login};
+  });
+  res.cookie(cookieName,result.token,cookieOptions).json({login:result.login});
+ }));
+ app.post('/children/reveal-picture',auth,wrap(async(req,res)=>{
+  parent(req);needVault();const s=req.actor;
+  if(!await rate(pool,'picture-reveal:'+s.credential_id,8))fail(429,'Too many attempts. Try again later.');
+  const supplied=str(req.body.parentPassword,256);
+  const record=await one(pool,'SELECT password_hash FROM pip_credentials WHERE id=$1 AND parent_id=$2',[s.credential_id,s.parent_id]);
+  if(!record||!await verify(supplied,record.password_hash))fail(400,'Parent password does not match.');
+  const result=await tx(async db=>{
+   await familyLock(db,s);
+   const fresh=await one(db,'SELECT password_hash FROM pip_credentials WHERE id=$1 AND parent_id=$2',[s.credential_id,s.parent_id]);
+   if(!fresh||fresh.password_hash!==record.password_hash)fail(400,'Parent password changed. Try again.');
+   const active=await one(db,'SELECT token_hash FROM pip_sessions WHERE token_hash=$1 AND credential_id=$2 AND expires_at>now()',[hash(token(req)),s.credential_id]);
+   if(!active)fail(401,'Please sign in again.');
+   const ch=await child(db,req,req.body.childId);
+   const c=await one(db,'SELECT password_hash,child_picture_ciphertext,child_setup_pending FROM pip_credentials WHERE family_id=$1 AND child_id=$2',[s.family_id,ch.id]);
+   if(!c||c.child_setup_pending||!c.child_picture_ciphertext)fail(409,'No saved picture password is available. Let your child choose a new one.');
+   let secret;
+   try{secret=vault.open(c.child_picture_ciphertext,ch.id);}catch{fail(409,'This password cannot be revealed. Let your child choose a new one.');}
+   if(!await verify(secret,c.password_hash))fail(409,'This password was changed elsewhere. Let your child choose a new one.');
+   await audit(db,s,'reveal_picture_password','child',ch.id,ch.id);
+   return JSON.parse(secret);
+  });
+  res.json({pictures:result});
+ }));
  app.post('/children/reset',auth,wrap(async(req,res)=>{
-  parent(req);const encoded=await encode(picturePassword(req.body.pictures)),s=req.actor;
-  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,req.body.childId);const c=await one(db,'UPDATE pip_credentials SET password_hash=$1 WHERE family_id=$2 AND child_id=$3 RETURNING id',[encoded,s.family_id,ch.id]);if(!c)fail(404,'Child login not found.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[c.id]);const login=(await one(db,'SELECT login FROM pip_credentials WHERE id=$1',[c.id])).login;await db.query('DELETE FROM pip_login_attempts WHERE bucket IN ($1,$2)',[hash('login:'+login),hash('child-daily:'+login)]);await audit(db,s,'reset_picture_password','child',ch.id,ch.id);});res.json({ok:true});
+  parent(req);needVault();const secret=picturePassword(req.body.pictures),encoded=await encode(secret),s=req.actor;
+  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,req.body.childId);const c=await one(db,'UPDATE pip_credentials SET password_hash=$1,child_setup_pending=false,child_setup_hash=NULL,child_setup_expires_at=NULL,child_picture_ciphertext=$4 WHERE family_id=$2 AND child_id=$3 RETURNING id',[encoded,s.family_id,ch.id,vault.seal(secret,ch.id)]);if(!c)fail(404,'Child login not found.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[c.id]);const login=(await one(db,'SELECT login FROM pip_credentials WHERE id=$1',[c.id])).login;await db.query('DELETE FROM pip_login_attempts WHERE bucket IN ($1,$2)',[hash('login:'+login),hash('child-daily:'+login)]);await audit(db,s,'reset_picture_password','child',ch.id,ch.id);});res.json({ok:true});
  }));
  app.post('/password',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,old=str(req.body.currentPassword,256),next=password(req.body.newPassword);
