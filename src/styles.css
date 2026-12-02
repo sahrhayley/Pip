@@ -191,10 +191,6 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
 .pip-action-arrow>span::before,.pip-action-arrow>span::after{content:"";position:absolute;right:0;width:10px;transform-origin:center right;animation-play-state:paused;}
 .pip-action-arrow>span::before{top:.6px;transform:rotate(44deg);}
 .pip-action-arrow>span::after{bottom:.6px;transform:rotate(-44deg);}
-.pip-action-path{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;stroke-dasharray:150 480;stroke-dashoffset:150;stroke:transparent;}
-.pip-action-splash{position:absolute;left:50%;top:50%;width:148%;height:210%;transform:translate(-50%,-50%);pointer-events:none;stroke:var(--action-light);stroke-dasharray:60 60;stroke-dashoffset:60;opacity:0;z-index:5;}
-.pip-action-splash.pip-action-fired{animation:pip-action-splash .8s cubic-bezier(.3,0,0,1) forwards;}
-.pip-action-path.pip-action-fired{animation:pip-action-path 1.6s ease forwards .08s;}
 .pip-action-label.pip-action-fired .pip-action-char{animation:pip-action-char-appear .65s ease backwards calc(var(--i)*.02s);}
 .pip-action-button:not(:disabled):active .pip-action-wrap{transform:translate(0,0);}
 .pip-action-button:not(:disabled):active .pip-action-content{box-shadow:inset -1px 10px 8px -5px #0006,inset 0 -3px 8px var(--action-light);}
@@ -223,12 +219,89 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
 @keyframes pip-action-spin{to{transform:rotate(360deg)}}
 @keyframes pip-action-char-appear{0%{transform:translateY(50%);opacity:.15;filter:blur(6px)}20%{transform:translateY(45%);opacity:1}50%{transform:translateY(-15%);filter:blur(0)}100%{transform:translateY(0);opacity:1}}
 @keyframes pip-action-swing{50%{transform:translateX(3px) scale(.94)}}
-@keyframes pip-action-path{from{stroke:#fff;stroke-dashoffset:150}to{stroke:transparent;stroke-dashoffset:-480}}
-@keyframes pip-action-splash{0%{opacity:1;stroke-dashoffset:60}65%{opacity:1}100%{opacity:0;stroke-dasharray:2 60;stroke-dashoffset:-60}}
 @media(prefers-reduced-motion:reduce){
  .pip-action-button *,.pip-action-button *::before,.pip-action-button *::after{animation:none!important;transition:none!important;}
  .pip-action-button .pip-action-wrap{transform:none!important;}
- .pip-action-button .pip-action-splash,.pip-action-button .pip-action-path{display:none;}
 }
 
 .approval-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;}.approval-heading h2{margin:0;}.approval-count{border-radius:999px;padding:5px 10px;background:var(--pip-bg,#faf3ff);color:var(--pip-primary,#8250b8);font-size:12px;font-weight:800;}.approval-filter{display:flex;flex-direction:column;gap:6px;margin:12px 0 16px;font-weight:750;font-size:14px;}.approval-filter select{width:100%;border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 28%,white);border-radius:12px;padding:10px 12px;background:white;color:#25233c;font-size:16px;}.approval-group{font-size:14px;font-weight:800;color:var(--pip-primary,#8250b8);margin:16px 0 4px;}.approval-row>div:first-child{min-width:0;overflow-wrap:anywhere;}.approval-child{display:block;font-weight:750;color:var(--pip-primary,#8250b8);margin-bottom:4px;}.approval-row .form-actions{flex-shrink:0;justify-content:flex-end;margin:0;}.approval-row .form-actions button{min-width:44px;min-height:44px;border-radius:14px;}.approval-row .form-actions .approval-accept{background:#e1f4e5;color:#216737;}.approval-row .form-actions .approval-reject{background:#fbe5e7;color:#a82b43;}
+
+/* All interactive controls share the original raised, pressed and glowing response.
+   Keep their own colors, layout, labels, touch target size and native semantics. */
+:where(button:not(.pip-action-button),a[href],summary){position:relative;isolation:isolate;}
+button:not(.pip-action-button){
+ --pip-control-color:var(--pip-primary,#8250b8);
+ --pip-control-depth:color-mix(in srgb,var(--pip-control-color) 42%,#251832);
+ transition:translate .25s ease,scale .2s ease,box-shadow .25s ease,filter .2s ease;
+}
+button:not(.pip-action-button):not(:disabled){
+ box-shadow:-2px 3px 0 color-mix(in srgb,var(--pip-control-depth) 32%,transparent),-4px 6px 5px color-mix(in srgb,var(--pip-control-depth) 17%,transparent),inset 0 1px 0 #ffffff5c;
+ background-image:linear-gradient(180deg,#ffffff26,transparent 48%,#00000008);
+}
+button.task-card:not(.pip-action-button){
+ --pip-control-depth:color-mix(in srgb,var(--pip-control-color) 65%,#33243a);
+ width:100%;
+ border-radius:23px;
+}
+button.task-card:not(.pip-action-button):not(:disabled){
+ box-shadow:-3px 4px 0 color-mix(in srgb,var(--pip-control-depth) 36%,transparent),-6px 8px 6px color-mix(in srgb,var(--pip-control-depth) 18%,transparent),inset 0 2px 3px #ffffff88;
+ background-image:linear-gradient(175deg,#ffffff32 0%,transparent 56%,#0000000c 100%);
+}
+button.approval-accept:not(.pip-action-button){--pip-control-color:#369453;}
+button.approval-reject:not(.pip-action-button),button.delete-item:not(.pip-action-button){--pip-control-color:#c44863;}
+button.speak-button:not(.pip-action-button),button.delete-item:not(.pip-action-button),button.close-modal:not(.pip-action-button){--pip-control-depth:color-mix(in srgb,var(--pip-control-color) 45%,#271d37);}
+button.text-action:not(.pip-action-button),.section-heading button:not(.pip-action-button),.reward-preview button:not(.pip-action-button){border-radius:10px;padding:9px 12px;}
+button:not(.pip-action-button):not(:disabled)::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;
+ background:conic-gradient(from var(--pip-control-angle,0deg),transparent 0deg,transparent 100deg,#fff 150deg,transparent 205deg,transparent 360deg);
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ -webkit-mask-composite:xor;mask-composite:exclude;
+ opacity:0;transition:opacity .25s;z-index:2;
+}
+@property --pip-control-angle{syntax:"<angle>";inherits:false;initial-value:0deg;}
+@keyframes pip-control-ring{to{--pip-control-angle:360deg;}}
+@media(hover:hover) and (pointer:fine){
+ button:not(.pip-action-button):not(:disabled):hover{
+  translate:2px -2px;
+  box-shadow:-3px 4px 0 color-mix(in srgb,var(--pip-control-depth) 42%,transparent),-7px 9px 6px color-mix(in srgb,var(--pip-control-depth) 22%,transparent),inset 0 1px 2px #ffffff80;
+ }
+ button:not(.pip-action-button):not(:disabled):hover::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
+}
+button:not(.pip-action-button):not(:disabled):active{
+ translate:0 2px;scale:.97;
+ box-shadow:0 1px 0 color-mix(in srgb,var(--pip-control-depth) 30%,transparent),inset 0 3px 7px #00000028;
+}
+button:not(.pip-action-button):not(:disabled):active::after{opacity:0;}
+button:not(.pip-action-button):not(:disabled):focus-visible::after{opacity:1;animation:pip-control-ring 3s linear infinite;}
+button:not(.pip-action-button):disabled{translate:none;scale:none;}
+nav button:not(.pip-action-button){min-height:48px;}
+nav button:not(.pip-action-button)[aria-current]{box-shadow:-2px 3px 0 color-mix(in srgb,var(--pip-primary,#8250b8) 26%,transparent),inset 0 1px 0 #fff8;}
+input:not([type=hidden]),textarea,select{transition:box-shadow .2s ease,filter .2s ease;}
+input:not([type=hidden]):focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--pip-primary,#8250b8);outline-offset:2px;}
+input:is([type=checkbox],[type=radio]):active{scale:.94;}
+/* Original line and splash are drawn above the interface, independent of DOM
+   removal or loading/disabled state. The full line stays visibly lit while it travels. */
+.pip-interaction-layer,.pip-interaction-burst{position:fixed;inset:0;pointer-events:none;overflow:visible;}
+.pip-interaction-layer{z-index:2000;overflow:hidden;}
+.pip-interaction-burst>svg{position:absolute;pointer-events:none;overflow:visible;}
+.pip-interaction-trace{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--pip-effect-color) 70%,#32183d));}
+.pip-interaction-trace path{
+ stroke:#fff;stroke-width:2.5;stroke-dasharray:150 480;stroke-dashoffset:150;
+ animation:pip-interaction-path 1.6s ease forwards .08s;opacity:0;
+}
+@keyframes pip-interaction-path{
+ 0%{stroke:#fff;stroke-dashoffset:150;opacity:1;}
+ 78%{opacity:1;}
+ 100%{stroke:color-mix(in srgb,var(--pip-effect-color) 22%,#fff);stroke-dashoffset:-480;opacity:0;}
+}
+.pip-interaction-splash{filter:drop-shadow(0 0 1px color-mix(in srgb,var(--pip-effect-color) 55%,#31213d));}
+.pip-interaction-splash path{
+ stroke:color-mix(in srgb,var(--pip-effect-color) 55%,white);stroke-width:2.5;stroke-dasharray:60 60;stroke-dashoffset:60;
+ animation:pip-interaction-splash .8s cubic-bezier(.3,0,0,1) forwards;
+}
+@keyframes pip-interaction-splash{0%{opacity:1;stroke-dashoffset:60;}80%{opacity:1;}100%{opacity:0;stroke-dasharray:2 60;stroke-dashoffset:-60;}}
+@media(prefers-reduced-motion:reduce){
+ .pip-interaction-layer{display:none;}
+ button:not(.pip-action-button),input,select,textarea{transition:none!important;translate:none!important;scale:none!important;}
+ button:not(.pip-action-button)::after{animation:none!important;}
+}

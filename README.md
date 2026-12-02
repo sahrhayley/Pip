@@ -64,3 +64,6 @@ The primary submit, add, save, request and completion actions use a native React
 
 ## Family approvals
 Parent dashboards include family-scoped pending chore completions and pending/approved reward requests, independent of the currently managed child. The Approvals panel defaults to All children and has a separate child filter, counts, child labels, and correct per-request currency. Requests awaiting delivery remain visible; the family queue is not limited by the selected child's 50-entry reward history. Existing parent-only review permissions are unchanged. No database migration is required.
+
+## Unified clickable-control animation
+All native interactive controls share a raised/pressed response and the original Uiverse outline trace and splash on activation. A fixed, pointer-transparent overlay survives navigation, modals and disabled states; the original rounded path is sized to the actual control. Primary actions retain their animated lettering, arrow and gradient, while compact controls preserve their shape and labels. Chore colors remain individual; approval colors remain green/red. Reduced-motion preferences disable animation. No database changes are needed.
