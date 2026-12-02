@@ -54,7 +54,7 @@ export default function ThemedSelect({label,value,options,onChange,disabled=fals
    const upward=below<180&&above>below;
    const height=Math.max(60,Math.min(320,upward?above:below));
    const width=Math.max(0,Math.min(Math.max(rect.width,170),viewWidth-16));
-   setPosition({position:'fixed',left:Math.max(8,Math.min(rect.left,viewWidth-width-8)),width,maxHeight:height,...(upward?{bottom:viewHeight-rect.top+6}:{top:rect.bottom+6}),'--pip-primary':style.getPropertyValue('--pip-primary').trim()||'#8250b8','--pip-secondary':style.getPropertyValue('--pip-secondary').trim()||'#9857b9','--pip-bg':style.getPropertyValue('--pip-bg').trim()||'#faf3ff'} as CSSProperties);
+   setPosition({position:'fixed',left:Math.max(8,Math.min(rect.left,viewWidth-width-8)),width,maxHeight:height,...(upward?{bottom:viewHeight-rect.top+6}:{top:rect.bottom+6}),'--pip-primary':style.getPropertyValue('--pip-primary').trim()||'#8250b8','--pip-secondary':style.getPropertyValue('--pip-secondary').trim()||'#9857b9','--pip-bg':style.getPropertyValue('--pip-bg').trim()||'#faf3ff'} as CSSProperties & Record<'--pip-primary'|'--pip-secondary'|'--pip-bg',string>);
   }
   place();
   function outside(e:PointerEvent){if(e.target instanceof Node&&!trigger.current?.contains(e.target)&&!menu.current?.contains(e.target))setOpen(false);}
