@@ -71,3 +71,5 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
 .picture-picker .picture-slots {flex-wrap:wrap;margin:12px 0;}
 .picture-picker .picture-slots span {display:grid;place-items:center;width:44px;height:44px;border:2px dashed #c9a7df;border-radius:13px;background:#faf3ff;font-size:22px;font-weight:800;}
 .picture-picker .picture-slots span.filled {border-style:solid;border-color:#8250b8;background:#efddf8;}
+
+.assignment-options{border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 25%,transparent);border-radius:14px;padding:12px;min-width:0;}.assignment-options legend{font-weight:800;padding:0 6px;}.assignment-options p{font-size:13px;margin:4px 0 10px;}.assignment-options .toggle-row{margin:8px 0;}.assignment-options input[type=radio]{width:auto;min-width:auto;padding:0;accent-color:var(--pip-primary,#8250b8);}

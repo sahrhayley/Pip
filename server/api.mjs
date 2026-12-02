@@ -53,6 +53,12 @@ export function createApi(options={}) {
  const familyLock=async(db,s)=>{await db.query('SELECT id FROM families WHERE id=$1 FOR UPDATE',[s.family_id]);};
  const settings=async(db,s,id)=>{const r=await one(db,'SELECT * FROM child_settings WHERE family_id=$1 AND child_id=$2',[s.family_id,id]);if(!r)fail(409,'Child settings are missing.');return r;};
  const dateFor=async(db,s)=> (await one(db,"SELECT (now() AT TIME ZONE timezone)::date::text AS day FROM families WHERE id=$1",[s.family_id])).day;
+ const assignChore=async(db,s,choreId,childId,rec,starts,ends,days)=>{
+  const a=await one(db,'INSERT INTO chore_assignments(family_id,chore_id,child_id,recurrence,starts_on,ends_on) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',[s.family_id,choreId,childId,rec,starts,ends]);
+  for(const d of days)await db.query('INSERT INTO chore_schedule_days(family_id,assignment_id,weekday) VALUES($1,$2,$3)',[s.family_id,a.id,d]);
+  return a;
+ };
+ const familyChores=async(s)=>s.parent_id?many(pool,"SELECT c.id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,c.currency_id,coalesce(r.recurrence,a.recurrence) recurrence,coalesce(r.starts_on,a.starts_on)::text starts_on,coalesce(r.ends_on,a.ends_on)::text ends_on,(r.chore_id IS NOT NULL) all_children,ARRAY(SELECT DISTINCT ch.display_name FROM chore_assignments ca JOIN children ch ON ch.id=ca.child_id WHERE ca.chore_id=c.id AND ca.active AND ch.active ORDER BY ch.display_name) assigned_names FROM chores c LEFT JOIN family_chore_rules r ON r.chore_id=c.id LEFT JOIN LATERAL (SELECT recurrence,starts_on,ends_on FROM chore_assignments WHERE chore_id=c.id AND active ORDER BY created_at LIMIT 1) a ON true WHERE c.family_id=$1 AND c.active AND (r.chore_id IS NOT NULL OR a.recurrence IS NOT NULL) ORDER BY c.created_at",[s.family_id]):[];
  const audit=(db,s,action,type,id,childId=null)=>db.query('INSERT INTO audit_log(family_id,parent_id,child_id,action,entity_type,entity_id) VALUES($1,$2,$3,$4,$5,$6)',[s.family_id,s.parent_id,childId||s.child_id,action,type,id]);
  const rate=async(db,bucket,limit,minutes=15)=>{const r=await one(db,"INSERT INTO pip_login_attempts(bucket,attempts,reset_at) VALUES($1,1,now()+$2::int*interval '1 minute') ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN pip_login_attempts.reset_at<=now() THEN 1 ELSE pip_login_attempts.attempts+1 END,reset_at=CASE WHEN pip_login_attempts.reset_at<=now() THEN excluded.reset_at ELSE pip_login_attempts.reset_at END RETURNING attempts",[hash(bucket),minutes]);return r.attempts<=limit;};
  const actorInfo=async(s)=>{if(!s)return null;const profile=await one(pool,s.parent_id?'SELECT id,display_name,emoji,theme,avatar_media_id FROM parents WHERE id=$1 AND family_id=$2':'SELECT id,display_name,emoji,theme,avatar_media_id FROM children WHERE id=$1 AND family_id=$2',[s.parent_id||s.child_id,s.family_id]);return {...profile,role:s.parent_id?'parent':'child',family_id:s.family_id};};
@@ -135,7 +141,8 @@ export function createApi(options={}) {
   const id=s.child_id||req.query.child||children[0]?.id;
   const user=await actorInfo(s);
   const currencies=s.parent_id?await many(pool,'SELECT id,name,symbol,kind,minor_units FROM currencies WHERE family_id=$1 ORDER BY created_at',[s.family_id]):[];
-  if(!id)return res.json({user,family,children,currencies,child:null,chores:[],goals:[],pending:[],redemptions:[],balance:0,today:0,lifetime:0});
+  const choreLibrary=await familyChores(s);
+  if(!id)return res.json({user,family,children,currencies,currency:currencies[0],child:null,chores:[],choreLibrary,goals:[],pending:[],redemptions:[],balance:0,today:0,lifetime:0});
   const ch=await child(pool,req,id), cs=await settings(pool,s,ch.id), day=await dateFor(pool,s);
   const [chores,goals,pending,redemptions,balances,today]=await Promise.all([
    many(pool,"SELECT a.id,c.id chore_id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,a.recurrence,a.starts_on::text,a.ends_on::text,x.status FROM chore_assignments a JOIN chores c ON c.id=a.chore_id LEFT JOIN chore_completions x ON x.assignment_id=a.id AND x.occurrence_date=$3::date WHERE a.family_id=$1 AND a.child_id=$2 AND a.active AND c.active AND c.currency_id=$4 AND ($5::boolean OR (a.starts_on<=$3::date AND (a.ends_on IS NULL OR a.ends_on>=$3::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$3::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $3::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $3::date))))) ORDER BY a.created_at",[s.family_id,ch.id,day,cs.currency_id,!!s.parent_id]),
@@ -146,7 +153,7 @@ export function createApi(options={}) {
    one(pool,"SELECT coalesce(sum(t.amount),0) total FROM reward_transactions t JOIN families f ON f.id=t.family_id WHERE t.family_id=$1 AND t.child_id=$2 AND t.currency_id=$3 AND t.kind IN ('chore','bonus') AND (t.created_at AT TIME ZONE f.timezone)::date=$4::date",[s.family_id,ch.id,cs.currency_id,day])
   ]);
   const currency=await one(pool,'SELECT id,name,symbol,kind,minor_units FROM currencies WHERE id=$1 AND family_id=$2',[cs.currency_id,s.family_id]);
-  res.json({user,family,children,currencies,currency,child:children.find(x=>x.id===ch.id),chores,goals,pending,redemptions,balance:Number(balances?.balance||0),today:Number(today.total),lifetime:Number(balances?.lifetime_earned||0)});
+  res.json({user,family,children,currencies,currency,child:children.find(x=>x.id===ch.id),chores,choreLibrary,goals,pending,redemptions,balance:Number(balances?.balance||0),today:Number(today.total),lifetime:Number(balances?.lifetime_earned||0)});
  }));
  app.post('/children',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,name=str(req.body.name,80),pending=req.body.pictures===undefined;
@@ -157,6 +164,8 @@ export function createApi(options={}) {
    const cur=await one(db,'SELECT id FROM currencies WHERE family_id=$1 ORDER BY created_at LIMIT 1',[s.family_id]);
    if(!cur)fail(409,'Create a currency first.');
    await db.query('INSERT INTO child_settings(family_id,child_id,currency_id) VALUES($1,$2,$3)',[s.family_id,c.id,cur.id]);
+   const rules=await many(db,'SELECT r.chore_id,r.recurrence,r.starts_on::text,r.ends_on::text,ARRAY(SELECT weekday FROM family_chore_rule_days d WHERE d.chore_id=r.chore_id ORDER BY weekday) days FROM family_chore_rules r JOIN chores co ON co.id=r.chore_id WHERE r.family_id=$1 AND co.active AND co.currency_id=$2 AND (r.ends_on IS NULL OR r.ends_on>=(now() AT TIME ZONE (SELECT timezone FROM families WHERE id=$1))::date) AND (r.recurrence<>\'once\' OR r.starts_on>=(now() AT TIME ZONE (SELECT timezone FROM families WHERE id=$1))::date)',[s.family_id,cur.id]);
+   for(const rule of rules)await assignChore(db,s,rule.chore_id,c.id,rule.recurrence,rule.starts_on,rule.ends_on,rule.days);
    const login=randomBytes(6).toString('hex');
    await db.query('INSERT INTO pip_credentials(family_id,child_id,login,password_hash,child_setup_pending,child_picture_ciphertext) VALUES($1,$2,$3,$4,$5,$6)',[s.family_id,c.id,login,encoded,pending,!pending&&vault?vault.seal(secret,c.id):null]);
    await audit(db,s,'create','child',c.id,c.id);
@@ -270,18 +279,47 @@ export function createApi(options={}) {
  app.post('/items',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,b=req.body;const kind=b.kind;if(!['chore','goal'].includes(kind))fail(400,'Invalid item type.');
   const name=str(b.name,120),icon=str(b.icon||'⭐',32),points=amount(b.points),color=/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#b6ffcc';
-  const result=await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,b.childId),cs=await settings(db,s,ch.id),day=await dateFor(db,s),media=b.image?await saveImage(db,s,b.image):null;
+  const result=await tx(async db=>{await familyLock(db,s);const day=await dateFor(db,s),media=b.image?await saveImage(db,s,b.image):null;
    if(kind==='chore'){
+    const scope=b.scope??(b.childId?'selected':'all');
+    if(!['all','selected'].includes(scope))fail(400,'Invalid assignment option.');
     const rec=b.recurrence||'daily';if(!['daily','once','weekly','custom'].includes(rec))fail(400,'Invalid schedule.');
-    const starts=b.startsOn||day;if(!/^\d{4}-\d{2}-\d{2}$/.test(starts))fail(400,'Invalid start date.');
-    const c=await one(db,'INSERT INTO chores(family_id,title,emoji,color,currency_id,reward_amount,media_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[s.family_id,name,icon,color,cs.currency_id,points,media]);
-    const a=await one(db,'INSERT INTO chore_assignments(family_id,chore_id,child_id,recurrence,starts_on,ends_on) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',[s.family_id,c.id,ch.id,rec,starts,b.endsOn||null]);
-    if(rec==='custom'){if(!Array.isArray(b.days)||!b.days.length||b.days.some(d=>!Number.isInteger(d)||d<0||d>6))fail(400,'Choose schedule days.');for(const d of new Set(b.days))await db.query('INSERT INTO chore_schedule_days(family_id,assignment_id,weekday) VALUES($1,$2,$3)',[s.family_id,a.id,d]);}
-    await audit(db,s,'create','chore',a.id,ch.id);return a;
+    const starts=b.startsOn||day,ends=b.endsOn||null;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(starts)||(ends&&(!/^\d{4}-\d{2}-\d{2}$/.test(ends)||ends<starts)))fail(400,'Invalid schedule dates.');
+    let days=[];if(rec==='custom'){if(!Array.isArray(b.days)||!b.days.length||b.days.some(d=>!Number.isInteger(d)||d<0||d>6))fail(400,'Choose schedule days.');days=[...new Set(b.days)];}
+    let ids=[];
+    if(scope==='selected'){
+     const requested=b.childIds??(b.childId?[b.childId]:[]);
+     if(!Array.isArray(requested)||!requested.length||requested.length>200)fail(400,'Select at least one child.');
+     ids=[...new Set(requested.map(uid))];
+    }
+    const targets=await many(db,'SELECT ch.id,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.active AND ($2::boolean OR ch.id=ANY($3::uuid[])) ORDER BY ch.created_at',[s.family_id,scope==='all',ids]);
+    if(scope==='selected'&&targets.length!==ids.length)fail(404,'Child not found.');
+    const defaultCurrency=await one(db,'SELECT id FROM currencies WHERE family_id=$1 ORDER BY created_at LIMIT 1',[s.family_id]);
+    const currencyId=scope==='all'?defaultCurrency?.id:targets[0]?.currency_id;
+    if(!currencyId)fail(409,'Create a reward currency first.');
+    if(targets.some(t=>t.currency_id!==currencyId))fail(409,'These children use different reward currencies. Create separate chores for each currency.');
+    const c=await one(db,'INSERT INTO chores(family_id,title,emoji,color,currency_id,reward_amount,media_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[s.family_id,name,icon,color,currencyId,points,media]);
+    if(scope==='all'){
+     await db.query('INSERT INTO family_chore_rules(family_id,chore_id,recurrence,starts_on,ends_on) VALUES($1,$2,$3,$4,$5)',[s.family_id,c.id,rec,starts,ends]);
+     for(const d of days)await db.query('INSERT INTO family_chore_rule_days(family_id,chore_id,weekday) VALUES($1,$2,$3)',[s.family_id,c.id,d]);
+    }
+    const assignments=[];
+    for(const target of targets){const a=await assignChore(db,s,c.id,target.id,rec,starts,ends,days);assignments.push(a.id);}
+    await audit(db,s,'create','chore',c.id);
+    return {id:assignments[0]||c.id,choreId:c.id,assignmentIds:assignments};
    }
+   const ch=await child(db,req,b.childId),cs=await settings(db,s,ch.id);
    const p=await one(db,'INSERT INTO prizes(family_id,title,emoji,color,currency_id,cost,media_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[s.family_id,name,icon,color,cs.currency_id,points,media]);
    const g=await one(db,'INSERT INTO goals(family_id,child_id,prize_id) VALUES($1,$2,$3) RETURNING id',[s.family_id,ch.id,p.id]);await audit(db,s,'create','goal',g.id,ch.id);return g;
   });res.status(201).json(result);
+ }));
+ app.post('/chores/archive',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,id=uid(req.body.id);
+  await tx(async db=>{await familyLock(db,s);const c=await one(db,'UPDATE chores SET active=false WHERE family_id=$1 AND id=$2 AND active RETURNING id',[s.family_id,id]);if(!c)fail(404,'Chore not found.');
+   await db.query('UPDATE chore_assignments SET active=false WHERE family_id=$1 AND chore_id=$2 AND active',[s.family_id,id]);
+   await audit(db,s,'archive','chore',id);
+  });res.json({ok:true});
  }));
  app.post('/items/archive',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,b=req.body,id=uid(b.id);await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,b.childId);let result;
