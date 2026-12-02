@@ -28,6 +28,9 @@ async function verify(secret,encoded) {
 }
 const dummy='00000000000000000000000000000000:'+ '00'.repeat(64);
 const cookieName='pip_session';
+// Temporary testing access is pinned to the existing Test child's stable ID.
+const testPreviewChildId='29b5ae10-6d25-48dc-b30c-676256953f66';
+const testPreviewActions=new Set(['/complete','/complete/undo','/redeem','/profile','/button-volume','/voice-settings']);
 
 export function createApi(options={}) {
  const app=express();
@@ -47,7 +50,18 @@ export function createApi(options={}) {
   'SELECT c.id credential_id,c.family_id,c.parent_id,c.child_id,p.display_name parent_name FROM pip_sessions s JOIN pip_credentials c ON c.id=s.credential_id LEFT JOIN parents p ON p.id=c.parent_id LEFT JOIN children ch ON ch.id=c.child_id WHERE s.token_hash=$1 AND s.expires_at>now() AND (c.parent_id IS NOT NULL OR ch.active)',[hash(t)]);};
  const loginSession=async(db,res,credentialId,previous)=>{const t=randomBytes(32).toString('hex');if(previous)await db.query('DELETE FROM pip_sessions WHERE token_hash=$1',[hash(previous)]);await db.query("INSERT INTO pip_sessions(token_hash,credential_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[hash(t),credentialId]);return t;};
  // Middleware needs next() explicitly; endpoint wrappers terminate responses.
- const auth= (req,res,next)=>session(req).then(s=>{if(!s)fail(401,'Please sign in.');req.actor=s;next();}).catch(next);
+ const auth=(req,res,next)=>session(req).then(async s=>{
+  if(!s)fail(401,'Please sign in.');
+  const testId=req.get('X-Pip-Test-Child');
+  if(testId!==undefined){
+   if(!s.parent_id||testId!==testPreviewChildId||req.method!=='POST'||!testPreviewActions.has(req.path))fail(403,'Interactive preview is only available for the Test account.');
+   const target=await one(pool,'SELECT id FROM children WHERE family_id=$1 AND id=$2 AND active',[s.family_id,testPreviewChildId]);
+   if(!target)fail(403,'Test account is unavailable.');
+   // Reuse ordinary child authorization and approval rules, never parent privileges.
+   req.actor={...s,parent_id:null,child_id:target.id};
+  }else req.actor=s;
+  next();
+ }).catch(next);
  const parent=req=>{if(!req.actor.parent_id)fail(403,'Parent access required.');};
  const child=async(db,req,requested)=>{const s=req.actor;const id=s.child_id||uid(requested);if(s.child_id&&requested&&requested!==s.child_id)fail(403,'This is not your profile.');const row=await one(db,'SELECT * FROM children WHERE family_id=$1 AND id=$2 AND active',[s.family_id,id]);if(!row)fail(404,'Child not found.');return row;};
  const familyLock=async(db,s)=>{await db.query('SELECT id FROM families WHERE id=$1 FOR UPDATE',[s.family_id]);};
@@ -135,12 +149,12 @@ export function createApi(options={}) {
  app.post('/logout',wrap(async(req,res)=>{const t=token(req);if(t)await pool.query('DELETE FROM pip_sessions WHERE token_hash=$1',[hash(t)]);res.clearCookie(cookieName,{httpOnly:true,secure,sameSite:'strict',path:'/'}).json({ok:true});}));
 
  app.get('/dashboard',auth,wrap(async(req,res)=>{
-  // A preview is a read-only dashboard query, never a child session.
-  // Authorize against the actual parent and require an active child in that family.
-  let s=req.actor;
+  // Preview queries do not change the signed-in session.
+  let s=req.actor,previewCanWrite=false;
   if(req.query.previewChild!==undefined){
    parent(req);
    const previewChild=await child(pool,req,req.query.previewChild);
+   previewCanWrite=previewChild.id===testPreviewChildId;
    s={...s,parent_id:null,child_id:previewChild.id};
   }
   const family=await one(pool,'SELECT id,name,timezone FROM families WHERE id=$1',[s.family_id]);
@@ -167,7 +181,7 @@ export function createApi(options={}) {
    one(pool,"SELECT coalesce(sum(t.amount),0) total FROM reward_transactions t JOIN families f ON f.id=t.family_id WHERE t.family_id=$1 AND t.child_id=$2 AND t.currency_id=$3 AND (t.kind IN ('chore','bonus') OR t.chore_adjustment_completion_id IS NOT NULL) AND (t.created_at AT TIME ZONE f.timezone)::date=$4::date",[s.family_id,ch.id,cs.currency_id,day])
   ]);
   const currency=await one(pool,'SELECT id,name,symbol,kind,minor_units FROM currencies WHERE id=$1 AND family_id=$2',[cs.currency_id,s.family_id]);
-  res.json({...approvalData,...balanceData,...(s.parent_id?{familyAssignments:choreRows,familyGoals:goalRows,familyRedemptions:redemptionRows}:{}),user,family,children,currencies,currency,child:children.find(x=>x.id===ch.id),chores:choreRows.filter(x=>x.child_id===ch.id),choreLibrary,goals:goalRows.filter(x=>x.child_id===ch.id),pending,redemptions:redemptionRows.filter(x=>x.child_id===ch.id),balance:Number(balances?.balance||0),today:Number(today.total),lifetime:Number(balances?.lifetime_earned||0)});
+  res.json({previewCanWrite,...approvalData,...balanceData,...(s.parent_id?{familyAssignments:choreRows,familyGoals:goalRows,familyRedemptions:redemptionRows}:{}),user,family,children,currencies,currency,child:children.find(x=>x.id===ch.id),chores:choreRows.filter(x=>x.child_id===ch.id),choreLibrary,goals:goalRows.filter(x=>x.child_id===ch.id),pending,redemptions:redemptionRows.filter(x=>x.child_id===ch.id),balance:Number(balances?.balance||0),today:Number(today.total),lifetime:Number(balances?.lifetime_earned||0)});
  }));
  app.post('/children',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,name=str(req.body.name,80),pending=req.body.pictures===undefined;

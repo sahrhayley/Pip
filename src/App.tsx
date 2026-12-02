@@ -16,7 +16,7 @@ type ApprovalEntry={id:string;name:string;points:number;child_id:string;child_na
 type FamilyApprovals={chores:(ApprovalEntry&{day:string})[];rewards:(ApprovalEntry&{status:'pending'|'approved'})[]};
 type FamilyBalance={child_id:string;currency_id:string;balance:number;today:number;lifetime:number};
 type RewardHistory={id:string;child_id?:string;name:string;points:number;status:string;symbol:string;minor_units:number};
-type Dashboard={familyGoals?:Item[];familyRedemptions?:RewardHistory[];familyBalances?:FamilyBalance[];familyApprovals?:FamilyApprovals;familyAssignments?:Item[];user:Profile;family:{id:string;name:string;timezone:string};children:Child[];currencies:Currency[];currency?:Currency;child:Child|null;chores:Item[];choreLibrary?:Item[];goals:Item[];pending:{id:string;name:string;points:number;day:string}[];redemptions:RewardHistory[];balance:number;today:number;lifetime:number};
+type Dashboard={previewCanWrite?:boolean;familyGoals?:Item[];familyRedemptions?:RewardHistory[];familyBalances?:FamilyBalance[];familyApprovals?:FamilyApprovals;familyAssignments?:Item[];user:Profile;family:{id:string;name:string;timezone:string};children:Child[];currencies:Currency[];currency?:Currency;child:Child|null;chores:Item[];choreLibrary?:Item[];goals:Item[];pending:{id:string;name:string;points:number;day:string}[];redemptions:RewardHistory[];balance:number;today:number;lifetime:number};
 type ItemKind='chore'|'goal';
 const tabs:[Page,string][]=[['Home','🏠'],['Chores','🧹'],['Rewards','🎁'],['Games','🎮'],['Profile','🌱']];
 const pictures=['🐱','🦊','🐸','🦄','🐙','🐼','🦋','🌈','🐉','⭐','🍓','🐝','🚀','🍉','🐢','🎈'];
@@ -33,8 +33,8 @@ const themes = {
 
 
 
-async function request<T=unknown>(path:string,body?:object,signal?:AbortSignal):Promise<T>{
- const response=await fetch('/api'+path,{method:body===undefined?'GET':'POST',headers:body===undefined?undefined:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:body===undefined?undefined:JSON.stringify(body),signal});
+async function request<T=unknown>(path:string,body?:object,signal?:AbortSignal,testChildId?:string):Promise<T>{
+ const response=await fetch('/api'+path,{method:body===undefined?'GET':'POST',headers:body===undefined?undefined:{'Content-Type':'application/json',...(testChildId?{'X-Pip-Test-Child':testChildId}:{})},credentials:'same-origin',cache:'no-store',body:body===undefined?undefined:JSON.stringify(body),signal});
  const data=await response.json().catch(()=>null);
  if(!response.ok||!data)throw Object.assign(new Error(data?.error||'Cannot connect to Pip. Check the server.'),{status:response.status});
  return data as T;
@@ -211,6 +211,7 @@ export default function App(){
  function celebrate(){if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setCelebration(requestKey());}
  useEffect(()=>{setCelebration(null);},[user?.id]);
  const isParent=user?.role==='parent'&&!previewing;
+ const interactivePreview=previewing&&data?.previewCanWrite===true&&data.user.id===previewChildId;
  const settingsTabs:{id:SettingsTab;label:string;icon:string}[]=[{id:'display',label:'Display',icon:'🎨'},{id:'sound',label:'Sound',icon:'🔊'},...(isParent?[{id:'children' as const,label:'Children',icon:'👥'},{id:'rewards' as const,label:'Rewards',icon:'⭐'}]:[]),{id:'account',label:'Account',icon:'🔐'}];
  const activeSettings=settingsTabs.some(t=>t.id===settingsTab)?settingsTab:'display';
  const current=data?.user||(previewing?null:user);
@@ -275,10 +276,10 @@ export default function App(){
   stopSpeaking();setPreviewChildId(id);setData(null);setPage('Home');setSettingsTab('display');setFlippedCards(new Set());setAdding(null);setChildMode(null);setResetChildId(null);setCelebration(null);setNotice('');setError('');window.scrollTo(0,0);
  }
  async function mutate(path:string,body:object,success?:string):Promise<boolean>{
-  if(previewing){setNotice('Child preview only. No changes were saved.');return false;}
+  if(previewing&&!interactivePreview){setNotice('Child preview only. No changes were saved.');return false;}
   if(locked.current)return false;
   locked.current=true;setBusy(true);setError('');setNotice('');
-  try{const result=await request<{id?:string}>(path,body);if(path==='/children'&&result.id){setSelectedChild(result.id);setData(null);}if(success){setNotice(success);if(!isParent)speak(success);}return true;}
+  try{const result=await request<{id?:string}>(path,body,undefined,interactivePreview?previewChildId:undefined);if(path==='/children'&&result.id){setSelectedChild(result.id);setData(null);}if(success){setNotice(success);if(!isParent)speak(success);}return true;}
   catch(e){if((e as {status?:number}).status===401){setUser(null);setPreviewChildId('');setData(null);}setError(msg(e));return false;}
   finally{locked.current=false;setBusy(false);setRevision(x=>x+1);}
  }
@@ -409,7 +410,7 @@ export default function App(){
  return <main className="pip-shell themed-shell" style={vars}>
  {celebration&&<BreakReturnConfetti key={celebration} onFinished={()=>setCelebration(current=>current===celebration?null:current)}/>}
  <header className="pip-header"><h1>Pip<span>.</span></h1><span className="parent-indicator">{isParent?'Parent':'My Pip'}</span></header>
- {previewing&&<section className="child-preview-bar" role="region" aria-label="Child account preview"><div><strong>Previewing {current?.display_name||'child account'}</strong><small>Read-only preview</small></div><button type="button" className="preview-return" onClick={()=>switchPreview('')}>Back to parent</button></section>}
+ {previewing&&<section className="child-preview-bar" role="region" aria-label="Child account preview"><div><strong>Previewing {current?.display_name||'child account'}</strong><small>{interactivePreview?'Interactive test account · changes are saved':'Read-only preview'}</small></div><button type="button" className="preview-return" disabled={busy} onClick={()=>switchPreview('')}>Back to parent</button></section>}
  {isParent&&page==='Home'&&!!data?.children.length&&<section className="panel child-preview-picker"><label>Preview child account<ThemedSelect label="Preview child account" value="" disabled={busy} onChange={id=>{if(id)switchPreview(id);}} options={[{value:'',label:'Choose child'},...data.children.map(c=>({value:c.id,label:c.emoji+' '+c.display_name}))]}/></label></section>}
  {isParent&&(page==='Home'||page==='Chores'||page==='Rewards')&&<section className="panel child-selector"><label>{page==='Chores'?'View chores for':page==='Rewards'?'View rewards for':'View dashboard for'} <ThemedSelect label={page==='Chores'?'View chores for':page==='Rewards'?'View rewards for':'View dashboard for'} value={page==='Chores'?choreFilter:page==='Rewards'?rewardFilter:homeFilter} disabled={busy||!data} onChange={value=>{if(page==='Chores')setChoreFilter(value);else if(page==='Rewards')setRewardFilter(value);else setHomeFilter(value);setFlippedCards(new Set());}} options={[{value:'all',label:'All children'},...(data?.children||[]).map(c=>({value:c.id,label:c.emoji+' '+c.display_name}))]}/></label><AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={()=>setChildMode('create')}>＋ Add child</AnimatedButton></section>}
  {error&&<div className="pip-error" role="alert">{error} <button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>}
