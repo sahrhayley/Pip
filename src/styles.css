@@ -753,7 +753,7 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .completed-chore-heading>span{font-weight:800;font-size:14px;color:color-mix(in srgb,var(--pip-primary,#8250b8) 65%,#242035);}
 .completed-chore-section>h3,.completed-family-chores>h3{margin:0 0 12px;font-size:18px;font-weight:800;}
 .completed-family-chores:not(:first-child){margin-top:18px;}
-.illustrated-chore-card .chore-flip-front .chore-front-status{width:calc(100% - 64px);max-width:none;}
+.illustrated-chore-card .chore-flip-front .chore-front-status{width:min(145px,calc(100% - 76px));max-width:none;}
 .illustrated-chore-card.chore-state-todo .chore-front-status{background:#b91c1c;color:#fff;border:2px solid #991b1b;}
 .illustrated-chore-card.chore-state-unavailable .chore-front-status{background:#e8e6ed;color:#514c61;}
 .illustrated-chore-card.chore-state-pending .chore-front-status{background:#fff0bc;color:#704406;border:2px solid #d89b32;}
