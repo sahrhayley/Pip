@@ -771,3 +771,9 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 @media(prefers-reduced-motion:no-preference){
  .completed-chore-heading{animation:pip-new-form-enter .45s cubic-bezier(.16,.76,.32,1);}
 }
+
+/* Parent-only account removal is separated from ordinary profile controls. */
+.child-delete-area{margin-top:18px;padding-top:14px;border-top:1px solid #b91c1c26;}
+.child-delete-area>button.delete-child-button:not(.pip-action-button){background:#b91c1c;color:#fff;border:1px solid #991b1b;box-shadow:0 3px 0 #991b1b;border-radius:12px;padding:11px 16px;font-weight:800;min-height:44px;--pip-control-color:#b91c1c;}
+.child-delete-area>button.delete-child-button:not(.pip-action-button):disabled{opacity:.55;box-shadow:none;}
+.child-delete-area>button.delete-child-button:focus-visible{outline:3px solid #b91c1c;outline-offset:3px;}

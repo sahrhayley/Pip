@@ -294,6 +294,26 @@ export function createApi(options={}) {
   const t=await tx(async db=>{await familyLock(db,s);const updated=await one(db,'UPDATE pip_credentials SET password_hash=$1 WHERE id=$2 AND password_hash=$3 RETURNING id',[encoded,s.credential_id,record.password_hash]);if(!updated)fail(409,'Password was changed elsewhere. Sign in again.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[s.credential_id]);await db.query('UPDATE pip_password_resets SET used_at=now() WHERE credential_id=$1 AND used_at IS NULL',[s.credential_id]);await audit(db,s,'change_password','parent',s.parent_id);return loginSession(db,res,s.credential_id,null);});
   res.cookie(cookieName,t,cookieOptions).json({ok:true});
  }));
+ app.post('/children/delete',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,id=uid(req.body.childId);
+  await tx(async db=>{
+   await familyLock(db,s);
+   const ch=await child(db,req,id);
+   // Archive the account rather than destroying ledger and audit records.
+   await db.query('UPDATE children SET active=false WHERE family_id=$1 AND id=$2',[s.family_id,ch.id]);
+   await db.query('DELETE FROM pip_sessions WHERE credential_id IN (SELECT id FROM pip_credentials WHERE family_id=$1 AND child_id=$2)',[s.family_id,ch.id]);
+   await db.query('UPDATE pip_credentials SET child_setup_hash=NULL,child_setup_expires_at=NULL,child_picture_ciphertext=NULL WHERE family_id=$1 AND child_id=$2',[s.family_id,ch.id]);
+   await db.query('UPDATE chore_assignments SET active=false WHERE family_id=$1 AND child_id=$2 AND active',[s.family_id,ch.id]);
+   // Release unapproved shared chore claims; approved completions and earned rewards stay intact.
+   await db.query("UPDATE chore_completions SET status='rejected',reviewed_at=now(),approved_by=$3 WHERE family_id=$1 AND child_id=$2 AND status='pending'",[s.family_id,ch.id,s.parent_id]);
+   // Reject pending reward requests and refund their reserved funds using the normal ledger rules.
+   const pending=await many(db,"UPDATE redemptions SET status='rejected',reviewed_by=$3,reviewed_at=now() WHERE family_id=$1 AND child_id=$2 AND status='pending' RETURNING *",[s.family_id,ch.id,s.parent_id]);
+   for(const r of pending)await db.query("INSERT INTO reward_transactions(family_id,child_id,currency_id,amount,kind,redemption_id,parent_id,request_key) VALUES($1,$2,$3,$4,'refund',$5,$6,$7)",[s.family_id,ch.id,r.currency_id,r.cost,r.id,s.parent_id,randomUUID()]);
+   await db.query("UPDATE goals SET status='archived' WHERE family_id=$1 AND child_id=$2 AND status='active'",[s.family_id,ch.id]);
+   await audit(db,s,'archive','child',ch.id,ch.id);
+  });
+  res.json({ok:true});
+ }));
  app.post('/children/profile',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,b=req.body;
   await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,b.childId);const name=b.name===undefined?ch.display_name:str(b.name,80);const emoji=b.emoji===undefined?ch.emoji:str(b.emoji,32);
@@ -470,7 +490,7 @@ export function createApi(options={}) {
  app.post('/complete/undo',auth,wrap(async(req,res)=>{
   const s=req.actor,id=uid(req.body.completionId);
   await tx(async db=>{
-   await familyLock(db,s);const day=await dateFor(db,s);
+   await familyLock(db,s);if(s.child_id)await child(db,req);const day=await dateFor(db,s);
    const row=await one(db,"SELECT *,occurrence_date::text AS occurrence_day FROM chore_completions WHERE family_id=$1 AND id=$2 AND ($3::uuid IS NULL OR child_id=$3)",[s.family_id,id,s.child_id||null]);
    if(!row)fail(404,'Completion not found.');
    if(row.status==='undone')return;
