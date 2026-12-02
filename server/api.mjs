@@ -48,7 +48,7 @@ export function createApi(options={}) {
  const child=async(db,req,requested)=>{const s=req.actor;const id=s.child_id||uid(requested);if(s.child_id&&requested&&requested!==s.child_id)fail(403,'This is not your profile.');const row=await one(db,'SELECT * FROM children WHERE family_id=$1 AND id=$2 AND active',[s.family_id,id]);if(!row)fail(404,'Child not found.');return row;};
  const familyLock=async(db,s)=>{await db.query('SELECT id FROM families WHERE id=$1 FOR UPDATE',[s.family_id]);};
  const settings=async(db,s,id)=>{const r=await one(db,'SELECT * FROM child_settings WHERE family_id=$1 AND child_id=$2',[s.family_id,id]);if(!r)fail(409,'Child settings are missing.');return r;};
- const dateFor=async(db,s)=> (await one(db,"SELECT (now() AT TIME ZONE timezone)::date::text day FROM families WHERE id=$1",[s.family_id])).day;
+ const dateFor=async(db,s)=> (await one(db,"SELECT (now() AT TIME ZONE timezone)::date::text AS day FROM families WHERE id=$1",[s.family_id])).day;
  const audit=(db,s,action,type,id,childId=null)=>db.query('INSERT INTO audit_log(family_id,parent_id,child_id,action,entity_type,entity_id) VALUES($1,$2,$3,$4,$5,$6)',[s.family_id,s.parent_id,childId||s.child_id,action,type,id]);
  const rate=async(db,bucket,limit)=>{const r=await one(db,"INSERT INTO pip_login_attempts(bucket,attempts,reset_at) VALUES($1,1,now()+interval '15 minutes') ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN pip_login_attempts.reset_at<=now() THEN 1 ELSE pip_login_attempts.attempts+1 END,reset_at=CASE WHEN pip_login_attempts.reset_at<=now() THEN excluded.reset_at ELSE pip_login_attempts.reset_at END RETURNING attempts",[hash(bucket)]);return r.attempts<=limit;};
  const actorInfo=async(s)=>{if(!s)return null;const profile=await one(pool,s.parent_id?'SELECT id,display_name,emoji,theme,avatar_media_id FROM parents WHERE id=$1 AND family_id=$2':'SELECT id,display_name,emoji,theme,avatar_media_id FROM children WHERE id=$1 AND family_id=$2',[s.parent_id||s.child_id,s.family_id]);return {...profile,role:s.parent_id?'parent':'child',family_id:s.family_id};};
@@ -78,7 +78,7 @@ export function createApi(options={}) {
   const c=await one(pool,'SELECT c.*,ch.active FROM pip_credentials c LEFT JOIN children ch ON ch.id=c.child_id WHERE c.login=$1',[login]);
   const ok=await verify(secret,c?.password_hash||dummy);
   if(!ok||!c||(isChild?!c.child_id||!c.active:!c.parent_id))fail(401,'Login details do not match.');
-  const t=await tx(db=>loginSession(db,res,c.id,token(req)));
+  const t=await tx(async db=>{await db.query('SELECT id FROM families WHERE id=$1 FOR UPDATE',[c.family_id]);const fresh=await one(db,'SELECT c.password_hash,ch.active FROM pip_credentials c LEFT JOIN children ch ON ch.id=c.child_id WHERE c.id=$1',[c.id]);if(!fresh||fresh.password_hash!==c.password_hash||(isChild&&!fresh.active))fail(401,'Login details changed. Try signing in again.');return loginSession(db,res,c.id,token(req));});
   await pool.query('DELETE FROM pip_login_attempts WHERE bucket=$1',[hash('login:'+login)]);
   res.cookie(cookieName,t,cookieOptions).json({ok:true});
  }));
@@ -96,8 +96,8 @@ export function createApi(options={}) {
   const [chores,goals,pending,redemptions,balances,today]=await Promise.all([
    many(pool,"SELECT a.id,c.id chore_id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,a.recurrence,a.starts_on::text,a.ends_on::text,x.status FROM chore_assignments a JOIN chores c ON c.id=a.chore_id LEFT JOIN chore_completions x ON x.assignment_id=a.id AND x.occurrence_date=$3::date WHERE a.family_id=$1 AND a.child_id=$2 AND a.active AND c.active AND c.currency_id=$4 AND ($5::boolean OR (a.starts_on<=$3::date AND (a.ends_on IS NULL OR a.ends_on>=$3::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$3::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $3::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $3::date))))) ORDER BY a.created_at",[s.family_id,ch.id,day,cs.currency_id,!!s.parent_id]),
    many(pool,"SELECT g.id,p.id prize_id,p.title name,p.emoji icon,p.color,p.media_id,p.cost::int points,g.status FROM goals g JOIN prizes p ON p.id=g.prize_id WHERE g.family_id=$1 AND g.child_id=$2 AND g.status='active' AND p.active AND p.currency_id=$3 ORDER BY g.created_at",[s.family_id,ch.id,cs.currency_id]),
-   many(pool,"SELECT x.id,c.title name,x.reward_amount::int points,x.occurrence_date::text day FROM chore_completions x JOIN chore_assignments a ON a.id=x.assignment_id JOIN chores c ON c.id=a.chore_id WHERE x.family_id=$1 AND x.child_id=$2 AND x.status='pending' ORDER BY x.created_at",[s.family_id,ch.id]),
-   many(pool,"SELECT r.id,p.title name,r.cost::int points,r.status FROM redemptions r JOIN prizes p ON p.id=r.prize_id WHERE r.family_id=$1 AND r.child_id=$2 ORDER BY r.created_at DESC LIMIT 50",[s.family_id,ch.id]),
+   many(pool,"SELECT x.id,c.title name,x.reward_amount::int points,x.occurrence_date::text AS day FROM chore_completions x JOIN chore_assignments a ON a.id=x.assignment_id JOIN chores c ON c.id=a.chore_id WHERE x.family_id=$1 AND x.child_id=$2 AND x.status='pending' ORDER BY x.created_at",[s.family_id,ch.id]),
+   many(pool,"SELECT r.id,p.title name,r.cost::int points,r.status,c.symbol,c.minor_units FROM redemptions r JOIN prizes p ON p.id=r.prize_id JOIN currencies c ON c.id=r.currency_id WHERE r.family_id=$1 AND r.child_id=$2 ORDER BY r.created_at DESC LIMIT 50",[s.family_id,ch.id]),
    one(pool,'SELECT balance,lifetime_earned FROM reward_balances WHERE family_id=$1 AND child_id=$2 AND currency_id=$3',[s.family_id,ch.id,cs.currency_id]),
    one(pool,"SELECT coalesce(sum(t.amount),0) total FROM reward_transactions t JOIN families f ON f.id=t.family_id WHERE t.family_id=$1 AND t.child_id=$2 AND t.currency_id=$3 AND t.kind IN ('chore','bonus') AND (t.created_at AT TIME ZONE f.timezone)::date=$4::date",[s.family_id,ch.id,cs.currency_id,day])
   ]);
@@ -120,14 +120,27 @@ export function createApi(options={}) {
  }));
  app.post('/children/reset',auth,wrap(async(req,res)=>{
   parent(req);const encoded=await encode(picturePassword(req.body.pictures)),s=req.actor;
-  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,req.body.childId);const c=await one(db,'UPDATE pip_credentials SET password_hash=$1 WHERE family_id=$2 AND child_id=$3 RETURNING id',[encoded,s.family_id,ch.id]);if(!c)fail(404,'Child login not found.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[c.id]);await audit(db,s,'reset_picture_password','child',ch.id,ch.id);});res.json({ok:true});
+  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,req.body.childId);const c=await one(db,'UPDATE pip_credentials SET password_hash=$1 WHERE family_id=$2 AND child_id=$3 RETURNING id',[encoded,s.family_id,ch.id]);if(!c)fail(404,'Child login not found.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[c.id]);await db.query('DELETE FROM pip_login_attempts WHERE bucket=$1',[hash('login:'+(await one(db,'SELECT login FROM pip_credentials WHERE id=$1',[c.id])).login)]);await audit(db,s,'reset_picture_password','child',ch.id,ch.id);});res.json({ok:true});
+ }));
+ app.post('/password',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,old=str(req.body.currentPassword,256),next=password(req.body.newPassword);
+  const record=await one(pool,'SELECT password_hash FROM pip_credentials WHERE id=$1',[s.credential_id]);
+  if(!record||!await rate(pool,'password:'+s.credential_id,8)||!await verify(old,record.password_hash))fail(400,'Current password does not match or too many attempts.');
+  const encoded=await encode(next);
+  const t=await tx(async db=>{await familyLock(db,s);const updated=await one(db,'UPDATE pip_credentials SET password_hash=$1 WHERE id=$2 AND password_hash=$3 RETURNING id',[encoded,s.credential_id,record.password_hash]);if(!updated)fail(409,'Password was changed elsewhere. Sign in again.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[s.credential_id]);await audit(db,s,'change_password','parent',s.parent_id);return loginSession(db,res,s.credential_id,null);});
+  res.cookie(cookieName,t,cookieOptions).json({ok:true});
+ }));
+ app.post('/children/profile',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,b=req.body;
+  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,b.childId);const name=b.name===undefined?ch.display_name:str(b.name,80);const emoji=b.emoji===undefined?ch.emoji:str(b.emoji,32);
+  await db.query('UPDATE children SET display_name=$1,emoji=$2 WHERE family_id=$3 AND id=$4',[name,emoji,s.family_id,ch.id]);await audit(db,s,'update','child',ch.id,ch.id);});res.json({ok:true});
  }));
  app.post('/settings',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor;
   await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,req.body.childId);const current=await settings(db,s,ch.id);const ca=req.body.requireChoreApproval??current.require_chore_approval,ra=req.body.requireRedemptionApproval??current.require_redemption_approval,cur=req.body.currencyId??current.currency_id;
    if(typeof ca!=='boolean'||typeof ra!=='boolean')fail(400,'Invalid settings.');
    if(!await one(db,'SELECT id FROM currencies WHERE id=$1 AND family_id=$2',[uid(cur),s.family_id]))fail(404,'Currency not found.');
-   if(cur!==current.currency_id && await one(db,"SELECT id FROM chore_assignments WHERE child_id=$1 AND active UNION ALL SELECT id FROM goals WHERE child_id=$1 AND status='active' LIMIT 1",[ch.id]))fail(409,'Archive active chores and goals before switching currency.');
+   if(cur!==current.currency_id && await one(db,"SELECT id FROM chore_assignments WHERE child_id=$1 AND active UNION ALL SELECT id FROM goals WHERE child_id=$1 AND status='active' UNION ALL SELECT id FROM chore_completions WHERE child_id=$1 AND status='pending' UNION ALL SELECT id FROM redemptions WHERE child_id=$1 AND status IN ('pending','approved') LIMIT 1",[ch.id]))fail(409,'Archive active chores and goals and resolve pending approvals before switching currency.');
    await db.query('UPDATE child_settings SET require_chore_approval=$1,require_redemption_approval=$2,currency_id=$3 WHERE family_id=$4 AND child_id=$5',[ca,ra,cur,s.family_id,ch.id]);await audit(db,s,'update','settings',ch.id,ch.id);
   });res.json({ok:true});
  }));

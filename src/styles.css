@@ -3,8 +3,8 @@
 
 
 /* Synced dashboards and account screens. Theme colors follow the signed-in profile. */
-body:has(.themed-shell) {background: #f5f4fa;}
-.themed-shell {--pip-primary:#6266f1;--pip-secondary:#885df5;--pip-bg:#f5f4fa;min-height:100vh;padding-bottom:115px;background:linear-gradient(180deg,color-mix(in srgb,var(--pip-primary) 40%,var(--pip-bg)),color-mix(in srgb,var(--pip-secondary) 30%,var(--pip-bg)));box-shadow:0 0 0 100vmax color-mix(in srgb,var(--pip-primary) 30%,var(--pip-bg));clip-path:inset(0 -100vmax);}
+body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var(--pip-primary,#6266f1) 40%,var(--pip-bg,#f5f4fa)),color-mix(in srgb,var(--pip-secondary,#885df5) 30%,var(--pip-bg,#f5f4fa))) fixed;}
+.themed-shell {--pip-primary:#6266f1;--pip-secondary:#885df5;--pip-bg:#f5f4fa;min-height:100vh;padding-bottom:115px;background:linear-gradient(180deg,color-mix(in srgb,var(--pip-primary) 40%,var(--pip-bg)),color-mix(in srgb,var(--pip-secondary) 30%,var(--pip-bg)));}
 .themed-shell .panel,.themed-shell .progress-card,.themed-shell nav,.themed-shell .task-modal {background:color-mix(in srgb,var(--pip-primary) 10%,var(--pip-bg));border-color:color-mix(in srgb,var(--pip-primary) 15%,var(--pip-bg));}
 .themed-shell .hero {background:linear-gradient(125deg,var(--pip-primary),var(--pip-secondary));box-shadow:0 6px 0 color-mix(in srgb,var(--pip-secondary) 35%,var(--pip-bg));}
 .themed-shell .pip-header h1,.themed-shell nav button[aria-current],.themed-shell .section-heading button,.themed-shell .reward-preview button {color:var(--pip-primary);}
