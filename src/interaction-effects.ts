@@ -42,7 +42,7 @@ function tracePath(w:number,h:number,r:number){
 }
 function launch(control:Element,layer:HTMLDivElement){
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const face=control.querySelector(':scope > .pip-action-wrap')||control;
+ const face=(control.classList.contains('chore-flip-surface')?control.closest('.chore-flip-back'):null)||control.querySelector(':scope > .pip-action-wrap')||control;
  const rect=face.getBoundingClientRect();
  if(rect.width<8||rect.height<8)return;
  const computed=getComputedStyle(face),controlStyle=getComputedStyle(control);

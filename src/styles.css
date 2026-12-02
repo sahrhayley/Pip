@@ -321,10 +321,9 @@ input:is([type=checkbox],[type=radio]):active{scale:.94;}
 .chore-card-shell.is-flipped .chore-flip-back{pointer-events:auto;}
 .chore-flip-top{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-shrink:0;min-width:0;}
 .chore-flip-top strong{font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
-.chore-flip-back-button{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:12px;background:#ffffffb5;color:#272339;}
-.chore-flip-back-button svg{width:18px;height:18px;}
+
 .chore-flip-info{display:flex;flex:1;min-height:0;flex-direction:column;gap:4px;align-items:flex-start;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:thin;padding:1px 2px;}
-.chore-flip-info p,.chore-flip-info small{margin:0;font-size:12px;line-height:1.25;color:inherit;}
+.chore-flip-status,.chore-flip-info small{margin:0;font-size:12px;line-height:1.25;color:inherit;}
 .chore-flip-info .point-pill{font-size:12px;padding:3px 7px;}
 .chore-flip-actions{display:flex;flex-direction:column;gap:5px;flex-shrink:0;min-width:0;}
 .chore-flip-actions:empty{display:none;}
@@ -336,3 +335,16 @@ input:is([type=checkbox],[type=radio]):active{scale:.94;}
 @media(prefers-reduced-motion:reduce){.chore-flip-inner{transition:none;}}
 
 .family-balance-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin-top:18px;position:relative;z-index:1;}.family-balance-card{min-width:0;background:#ffffff29;border:1px solid #ffffff40;border-radius:18px;padding:12px;}.family-balance-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:800;}.family-balance-values{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0;}.family-balance-values>div{display:flex;flex-direction:column;min-width:0;gap:4px;}.family-balance-values small{color:#fff;font-size:12px;}.family-balance-values strong{font-size:clamp(16px,3vw,22px);line-height:1.15;overflow-wrap:anywhere;}.family-balance-card p{color:#fff;font-size:12px;}.child-chore-group{margin:14px 0 20px;}.child-chore-group h3{font-weight:800;margin-bottom:8px;}
+
+/* The entire back face acts as the return control. Its completion and undo
+   buttons remain independent native controls, not nested inside the face. */
+.chore-flip-back{padding:0;gap:0;cursor:pointer;}
+.chore-flip-back>.chore-flip-surface:not(.pip-action-button){
+ display:flex;flex:1;min-height:0;min-width:0;width:100%;flex-direction:column;align-items:stretch;gap:7px;
+ border:0;border-radius:21px;background:transparent;background-image:none;box-shadow:none;
+ padding:10px 9px 4px;color:inherit;text-align:left;translate:none;scale:none;
+}
+.chore-flip-back>.chore-flip-surface:not(.pip-action-button)::after{display:none;}
+.chore-flip-back>.chore-flip-surface:not(.pip-action-button):focus-visible{outline-offset:-4px;}
+.chore-flip-surface .chore-flip-info{width:100%;}
+.chore-flip-back>.chore-flip-actions{padding:0 8px 8px;}

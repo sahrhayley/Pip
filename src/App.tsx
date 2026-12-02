@@ -266,7 +266,7 @@ export default function App(){
   const status=takenByOther(c)?'Done by '+(c.completed_by_name||'another child'):c.status==='approved'?'Already complete!':c.status==='pending'?'Waiting for approval':c.scheduled_today===false?'Not scheduled today':c.status==='rejected'?'Try again':isParent?'Complete for '+taskChild?.display_name:'Ready to complete';
   function turn(next:boolean,root:HTMLElement|null){
    setSelected(old=>next?c.id:old===c.id?null:old);
-   if(root)requestAnimationFrame(()=>root.querySelector<HTMLButtonElement>(next?'.chore-flip-back-button':'.chore-card-toggle')?.focus({preventScroll:true}));
+   if(root)requestAnimationFrame(()=>root.querySelector<HTMLButtonElement>(next?'.chore-flip-surface':'.chore-card-toggle')?.focus({preventScroll:true}));
   }
   return <div className={'editable-card chore-card-shell'+(flipped?' is-flipped':'')} key={c.id} style={{'--pip-control-color':c.color} as CSSProperties} onKeyDown={e=>{if(e.key==='Escape'&&flipped){e.stopPropagation();turn(false,e.currentTarget);}}}>
    <div className="chore-flip-inner">
@@ -280,14 +280,16 @@ export default function App(){
      <SpeakButton className="card-speaker" compact label={'Read '+c.name+' aloud'} text={choreSpeech(c,taskCurrency)}/>
      {isParent&&!c.shared&&<button className="delete-item" aria-label={'Remove '+c.name} disabled={busy} onClick={()=>void archive('chore',c.id,taskChild?.id)}>🗑️</button>}
     </div>
-    <div className="chore-flip-back" id={detailsId} role="region" aria-label={c.name+' completion details'} inert={!flipped} aria-hidden={!flipped}>
-     <div className="chore-flip-top"><strong>{c.name}</strong><button type="button" className="chore-flip-back-button" aria-label={'Flip '+c.name+' back'} onClick={e=>turn(false,e.currentTarget.closest<HTMLElement>('.chore-card-shell'))}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-2"/></svg></button></div>
-     <div className="chore-flip-info">
-      <span className="point-pill">+{taskAmount(c.points)}</span>
-      <p>{status}</p>
-      {isParent&&taskChild&&<small>{taskChild.display_name}</small>}
-      {c.shared&&<small>🤝 Shared · one reward</small>}
-     </div>
+    <div className="chore-flip-back" id={detailsId} role="region" aria-label={c.name+' completion details'} inert={!flipped} aria-hidden={!flipped} onClick={e=>{if(e.target instanceof Element&&!e.target.closest('button'))turn(false,e.currentTarget.closest<HTMLElement>('.chore-card-shell'));}}>
+     <button type="button" className="chore-flip-surface" aria-label={'Flip '+c.name+' back. '+status+'. '+taskAmount(c.points)} onClick={e=>turn(false,e.currentTarget.closest<HTMLElement>('.chore-card-shell'))}>
+      <span className="chore-flip-top"><strong>{c.name}</strong></span>
+      <span className="chore-flip-info">
+       <span className="point-pill">+{taskAmount(c.points)}</span>
+       <span className="chore-flip-status">{status}</span>
+       {isParent&&taskChild&&<small>{taskChild.display_name}</small>}
+       {c.shared&&<small>🤝 Shared · one reward</small>}
+      </span>
+     </button>
      <div className="chore-flip-actions">
       {(!isParent||taskChild)&&!unavailable&&<AnimatedButton type="button" className="complete-btn" disabled={busy} onClick={async()=>{const audio=prepareCompletionAudio();if(await mutate('/complete',{id:c.id,...(isParent?{childId:taskChild?.id}:{})},isParent?'Chore completed for '+taskChild?.display_name+'!':'Chore submitted!')){setSelected(old=>old===c.id?null:old);celebrate();playPipCompletionSound(audio);}}}>{isParent&&c.status==='pending'?'✓ Approve':'✓ Complete'}</AnimatedButton>}
       {canUndo(c)&&<button type="button" className="speak-button undo-chore" disabled={busy} onClick={()=>void undoChore(c)}>Undo completion</button>}
