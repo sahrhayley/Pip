@@ -61,3 +61,6 @@ Button volume uses a cubic loudness taper with 1% slider increments, and Web Aud
 
 ## Animated action buttons
 The primary submit, add, save, request and completion actions use a native React button component adapted from the supplied Uiverse.io design by marcelodolza. Layered depth, theme-tinted gradients, staggered lettering, hover outline, arrow movement and press splash retain the original inspiration; the fixed size and tilt are replaced with responsive sizing for Pip. Real action labels do not change meaning on focus. Reduced-motion settings, keyboard focus, disabled states, form submission, click sounds and existing callbacks remain intact. Compact controls and navigation retain their existing design.
+
+## Family approvals
+Parent dashboards include family-scoped pending chore completions and pending/approved reward requests, independent of the currently managed child. The Approvals panel defaults to All children and has a separate child filter, counts, child labels, and correct per-request currency. Requests awaiting delivery remain visible; the family queue is not limited by the selected child's 50-entry reward history. Existing parent-only review permissions are unchanged. No database migration is required.

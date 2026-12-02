@@ -62,6 +62,17 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   await other('/chores/archive',{id:multi.choreId},404);
   assert.ok((await kid('/dashboard')).chores.some(x=>x.chore_id===multi.choreId));
   assert.ok((await kid2('/dashboard')).chores.some(x=>x.chore_id===multi.choreId));
+  const multi1=(await kid('/dashboard')).chores.find(x=>x.chore_id===multi.choreId),multi2=(await kid2('/dashboard')).chores.find(x=>x.chore_id===multi.choreId);
+  await kid('/complete',{id:multi1.id});await kid2('/complete',{id:multi2.id});
+  const allApprovals=(await parent('/dashboard?child='+ch.id)).familyApprovals;
+  assert.equal(allApprovals.chores.length,2);
+  assert.deepEqual(new Set(allApprovals.chores.map(x=>x.child_id)),new Set([ch.id,child2.id]));
+  assert.ok(allApprovals.chores.every(x=>x.child_name&&x.currency_id));
+  assert.equal((await parent('/dashboard?child='+child2.id)).familyApprovals.chores.length,2);
+  assert.equal((await other('/dashboard')).familyApprovals.chores.length,0);
+  assert.equal((await kid('/dashboard')).familyApprovals,undefined);
+  for(const x of allApprovals.chores)await parent('/review',{id:x.id,approve:false});
+  assert.equal((await parent('/dashboard')).familyApprovals.chores.length,0);
   await parent('/chores/archive',{id:multi.choreId});
   const allAfter=await parent('/items',{kind:'chore',scope:'all',name:'All current children',points:4},201);
   assert.equal(allAfter.assignmentIds.length,2);
@@ -151,6 +162,10 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   d=await kid('/dashboard');assert.equal(d.chores.length,0);assert.equal(d.balance,100);
   const key=randomUUID();await kid('/redeem',{id:goal.id,requestKey:key});await kid('/redeem',{id:goal.id,requestKey:key});
   d=await kid('/dashboard');assert.equal(d.balance,40);assert.equal(d.redemptions.length,1);
+  const familyReward=(await parent('/dashboard?child='+child2.id)).familyApprovals.rewards.find(x=>x.id===d.redemptions[0].id);
+  assert.equal(familyReward.child_id,ch.id);assert.equal(familyReward.status,'pending');
+  assert.equal((await other('/dashboard')).familyApprovals.rewards.length,0);
+  assert.equal((await kid('/dashboard')).familyApprovals,undefined);
   await kid('/complete/undo',{completionId:doneTask.completion_id},409);
   await parent('/redemptions/review',{id:d.redemptions[0].id,action:'reject'});
   d=await kid('/dashboard');assert.equal(d.balance,100);
