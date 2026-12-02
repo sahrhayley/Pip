@@ -120,21 +120,40 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
 
 .voice-settings{margin:18px 0;padding:14px;border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 24%,transparent);border-radius:16px;}.voice-settings>p{font-size:14px;margin-bottom:12px;}.voice-settings .item-form input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--pip-primary,#8250b8);}.voice-settings .form-actions{align-items:center;}
 
-/* Original Whimble task-completion confetti. */
-.task-confetti-layer{position:fixed;inset:0;z-index:1100;pointer-events:none;overflow:hidden}
-.task-confetti-burst{position:fixed;width:0;height:0;pointer-events:none}
-.task-confetti-piece{position:absolute;left:0;top:0;opacity:0;
-  animation:whimble-gentle-confetti 1050ms cubic-bezier(.18,.65,.3,1) both;
-  animation-delay:var(--confetti-delay)}
-@keyframes whimble-gentle-confetti{
-  0%{opacity:0;transform:translate(0,0) scale(.6) rotate(0deg)}
-  12%{opacity:.98}
-  60%{opacity:.94}
-  100%{opacity:0;transform:translate(var(--confetti-x),var(--confetti-y)) scale(.95) rotate(var(--confetti-rotate))}
+/* Confetti stylesheet using the supplied fall animation and original sway styling. */
+.break-return-confetti{
+  --fall-end:calc(100vh + 80px);
+  position:fixed;inset:0;z-index:1500;overflow:hidden;pointer-events:none;isolation:isolate;
+  animation:break-return-lifetime var(--return-lifetime,13000ms) linear both;
 }
-@media(prefers-reduced-motion:reduce){
-  .task-confetti-layer{display:none}
-  .task-confetti-piece{animation:none}
+@supports (height:100dvh){
+  .break-return-confetti{--fall-end:calc(100dvh + 80px)}
 }
+.break-return-faller{
+  position:absolute;top:0;left:0;z-index:1;display:block;pointer-events:none;
+  opacity:0;will-change:transform,opacity;
+  animation:break-return-fall var(--return-duration) linear var(--return-delay) forwards;
+}
+.break-return-piece{
+  display:block;pointer-events:none;border-radius:1px;
+  box-shadow:0 2px 4px #75678b15;will-change:transform;
+  animation:break-return-sway var(--return-sway-duration) ease-in-out
+    var(--return-sway-phase) infinite alternate;
+}
+/* The supplied animation starts 120px above the screen and falls
+   all the way through, with each piece's own delay and drift. */
+@keyframes break-return-fall{
+  0%{opacity:1;transform:translate3d(0,-120px,0)}
+  88%{opacity:1}
+  100%{opacity:0;transform:translate3d(var(--return-drift),var(--fall-end),0)}
+}
+@keyframes break-return-sway{
+  0%{transform:translate3d(calc(var(--return-sway) * -.8),-3px,0) rotate(calc(var(--return-tilt) * -.4)) scaleX(.86)}
+  33%{transform:translate3d(calc(var(--return-sway) * .4),2px,0) rotate(calc(var(--return-tilt) * .15)) scaleX(.65)}
+  67%{transform:translate3d(calc(var(--return-sway) * -.3),-1px,0) rotate(calc(var(--return-tilt) * .5)) scaleX(1)}
+  100%{transform:translate3d(var(--return-sway),3px,0) rotate(var(--return-tilt)) scaleX(.77)}
+}
+@keyframes break-return-lifetime{0%,99%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.break-return-confetti{display:none!important}}
 
 .undo-chore{display:flex;margin:10px auto 0!important;}
