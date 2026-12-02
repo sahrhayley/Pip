@@ -85,3 +85,5 @@ Profile has Display (name, emoji, theme), Sound (click volume and voice), Childr
 All seven dropdowns use the reusable ThemedSelect button/listbox, with theme-colored selected options, hover states, touch targets, keyboard navigation and type-ahead. A fixed portal avoids clipping inside scrollable modals. Existing controlled values and API callbacks remain unchanged.
 
 Dashboard readability: larger chore titles, status and reward text on both faces, larger completion buttons, responsive three-column desktop chore grid, and a taller minimum card size shared by both faces. Child balance cards have larger name/avatar headings, larger values and labels, theme-matched layered glass and a hover glint. Reduced motion is respected.
+
+Dropdown triggers omit the traveling SVG outline and rotating hover ring. Menu options use local theme highlights rather than persistent overlays, so closing a menu leaves no animation at the removed option's position. Click audio, keyboard focus and the trigger splash are retained.

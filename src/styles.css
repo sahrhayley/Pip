@@ -514,3 +514,13 @@ button.pip-select-trigger[aria-expanded=true]{border-color:var(--pip-primary,#82
 }
 @media(max-width:350px){.chore-grid{grid-template-columns:1fr;}}
 @media(prefers-reduced-motion:reduce){.family-balance-card,.family-balance-card::after{transition:none!important;translate:none!important;transform:none!important;}.family-balance-card::after{display:none;}}
+
+/* Dropdowns never display the circulating outline, including while focused.
+   Their theme highlights, arrow, button depth and keyboard focus remain. */
+button.pip-select-trigger:not(.pip-action-button)::after,
+.pip-select-menu button.pip-select-option:not(.pip-action-button)::after{
+ display:none;animation:none!important;
+}
+.pip-select-menu button.pip-select-option:not(.pip-action-button):not(:disabled):active{
+ background:color-mix(in srgb,var(--pip-primary) 26%,var(--pip-bg));box-shadow:inset 0 1px 3px #0002;translate:none;scale:none;
+}

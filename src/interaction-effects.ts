@@ -56,7 +56,8 @@ function launch(control:Element,layer:HTMLDivElement){
  const sw=Math.max(48,rect.width*1.55),sh=Math.max(48,rect.height*2.15);
  const splash=svg(sw,sh,rect.left+(rect.width-sw)/2,rect.top+(rect.height-sh)/2,'0 0 342 208','pip-interaction-splash');
  for(const [d,opacity] of splashPaths)path(splash,d,opacity);
- effect.append(splash,outline);layer.append(effect);
+ // Dropdown triggers retain the short splash, but never draw a traveling outline.
+ effect.append(splash);if(!control.matches('.pip-select-trigger, select, [role="combobox"]'))effect.append(outline);layer.append(effect);
  // Bound the number of overlays during rapid taps; no interaction is delayed.
  while(layer.childElementCount>10)layer.firstElementChild?.remove();
  window.setTimeout(()=>effect.remove(),2000);
@@ -68,6 +69,8 @@ export function installInteractionEffects(){
   if(!event.isTrusted||!(event.target instanceof Element))return;
   const control=event.target.closest(selector);
   if(!control||control.closest(':disabled,[aria-disabled="true"],[inert]'))return;
+  // Options disappear immediately after selection; do not leave a detached SVG behind.
+  if(control.closest('.pip-select-menu, [role="option"]'))return;
   launch(control,layer);
  },true);
 }
