@@ -114,6 +114,18 @@ function VoiceSettings({profile,busy,onSave}:{profile:VoicePreferences;busy:bool
  </form>}</section>;
 }
 function PiggyBank(){return <svg width="1.25em" height="1.25em" viewBox="0 0 32 32" aria-hidden="true" className="piggy-bank-icon"><path d="M25 12c3-1 5 1 4 3-.7 1.4-2.2 1.3-3 .6" fill="none" stroke="#db2777" strokeWidth="1.8" strokeLinecap="round"/><path d="M9 9 7 5c4-.4 6 1.7 7 3" fill="#f9a8d4" stroke="#be185d" strokeWidth="1.4" strokeLinejoin="round"/><path d="M26 15c0 4.1-2.1 7.2-5.4 8.6L20 27h-4l-.6-2.2h-4L11 27H7l-.7-4.8C4.9 21.2 4 19.6 4 18H1.8v-6H6c2-3 5.1-4.6 9.4-4.6C21.5 7.4 26 10.5 26 15Z" fill="#f9a8d4" stroke="#be185d" strokeWidth="1.4" strokeLinejoin="round"/><circle cx="8.3" cy="13.1" r="1.1" fill="#831843"/><path d="M13 10h7" stroke="#9d174d" strokeWidth="1.5" strokeLinecap="round"/><circle cx="16.5" cy="4.5" r="3.5" fill="#facc15" stroke="#a16207" strokeWidth="1.1"/><path d="M16.5 2.8v3.4" stroke="#a16207" strokeWidth="1.1" strokeLinecap="round"/></svg>;}
+// Choose legible lettering against the user-selected card color.
+function choreInk(color:string){
+ const match=/^#([0-9a-f]{6})$/i.exec(color);
+ if(!match)return '#272339';
+ const channels=[0,2,4].map(i=>parseInt(match[1].slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+ return .2126*channels[0]+.7152*channels[1]+.0722*channels[2]<.18?'#fff':'#272339';
+}
+function ChoreReward({points,currency}:{points:number;currency?:Currency}){
+ const stars=isStarCurrency(currency);
+ const number=(points/10**(currency?.minor_units||0)).toLocaleString(undefined,{minimumFractionDigits:currency?.minor_units||0,maximumFractionDigits:currency?.minor_units||0});
+ return <span className="chore-reward-box" aria-label={'Earn '+format(points,currency)}>{stars?<svg className="chore-reward-star" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 30.5 16.8 47 18.2 34.5 29 38.4 45 24 36.4 9.6 45 13.5 29 1 18.2 17.5 16.8Z" fill="#ffca63" stroke="#e8a536" strokeWidth="1.4" strokeLinejoin="round"/></svg>:<span className="chore-reward-symbol" aria-hidden="true">{currencyLabel(currency)}</span>}<span className="chore-reward-amount" aria-hidden="true">+{number}</span></span>;
+}
 function Art({emoji,className=''}:{emoji:string;className?:string}){return <span className={className}>{emoji}</span>;}
 function PicturePicker({value,onChange,length=3,showPictures=false}:{value:string[];onChange:(v:string[])=>void;length?:3|6;showPictures?:boolean}){
  return <div className="picture-picker"><p>Tap {length===3?'three':'six'} pictures in order. <SpeakButton compact label="Read picture instructions" text={'Tap '+(length===3?'three':'six')+' pictures in order.'}/></p><div className="picture-slots" aria-label={value.length+' of '+length+' pictures selected'}>{Array.from({length},(_,i)=><span className={value[i]?'filled':''} key={i}>{value[i]?(showPictures?value[i]:'✓'):i+1}</span>)}</div><div className="emoji-grid">{pictures.map(p=><button type="button" key={p} aria-label={'Choose '+p} disabled={value.length>=length} onClick={()=>onChange([...value,p])}>{p}</button>)}</div><div className="form-actions"><button type="button" disabled={!value.length} onClick={()=>onChange(value.slice(0,-1))}>Undo</button><button type="button" disabled={!value.length} onClick={()=>onChange([])}>Clear</button></div></div>;
@@ -296,7 +308,7 @@ export default function App(){
    setCardFlipped(key,next);
    if(root)requestAnimationFrame(()=>root.querySelector<HTMLButtonElement>(next?'.chore-flip-surface':'.chore-card-toggle')?.focus({preventScroll:true}));
   }
-  return <div key={key} className={'editable-card chore-card-shell'+(flipped?' is-flipped':'')} style={{'--pip-control-color':item.color} as CSSProperties} onKeyDown={ev=>{if(ev.key==='Escape'&&flipped){ev.stopPropagation();turn(false,ev.currentTarget);}}}>
+  return <div key={key} className={'editable-card chore-card-shell'+(kind==='family chore'?' illustrated-chore-card':'')+(flipped?' is-flipped':'')} style={{'--pip-control-color':item.color,'--chore-ink':choreInk(item.color)} as CSSProperties} onKeyDown={ev=>{if(ev.key==='Escape'&&flipped){ev.stopPropagation();turn(false,ev.currentTarget);}}}>
    <div className="chore-flip-inner">
     <div className="chore-flip-front" inert={flipped} aria-hidden={flipped}>
      <button type="button" className="task-card chore-card-toggle" style={{backgroundColor:item.color}} aria-expanded={flipped} aria-controls={detailsId} onClick={ev=>turn(true,ev.currentTarget.closest<HTMLElement>('.chore-card-shell'))}>
@@ -327,7 +339,7 @@ export default function App(){
    const actions=<>{!claimed&&eligible.length>0&&<ThemedSelect label="Who completed this family chore?" value={chosenId} disabled={busy} onChange={value=>setFamilyCompleters(old=>({...old,[c.id]:value}))} options={options}/>}
     {((!claimed&&eligible.length>0)||(claimed?.status==='pending'&&target))&&<AnimatedButton type="button" className="complete-btn" disabled={busy||!target||target.scheduled_today===false} onClick={async()=>{if(!target?.child_id)return;const audio=prepareCompletionAudio();if(await mutate('/complete',{id:target.id,childId:target.child_id},'Family chore completed!')){setCardFlipped(cardKey,false);celebrate();playPipCompletionSound(audio);}}}>{claimed?.status==='pending'?'✓ Approve':'✓ Complete'}</AnimatedButton>}
     {claimed&&canUndo(claimed)&&<button type="button" className="speak-button undo-chore" disabled={busy} onClick={()=>void undoChore(claimed,cardKey)}>Undo completion</button>}</>;
-   return detailCard(c,cardKey,'family chore',<><Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong><span className="point-pill">{claimed?(claimed.status==='pending'?'⏳ Waiting':'✓ Done'):'+'+format(c.points,cur)}</span><small>{status}</small><small>{c.recurrence} · {c.starts_on}</small></>,<><span className="point-pill">+{format(c.points,cur)}</span><span className="chore-flip-status">{status}</span><small>{c.recurrence} · {c.starts_on}</small></>,choreSpeech(claimed||c,cur),actions,()=>void archiveFamilyChore(c.id),'Remove '+c.name+' for everyone');
+   return detailCard(c,cardKey,'family chore',<><Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong><ChoreReward points={c.points} currency={cur}/>{claimed&&<small className="chore-front-status">{claimed.status==='pending'?'⏳ Waiting':'✓ Done'} · {claimed.completed_by_name||'another child'}</small>}{!claimed&&(!rows.length||!eligible.length)&&<small className="chore-front-status">{status}</small>}<small className="chore-front-schedule">{c.recurrence} · {c.starts_on}</small></>,<><span className="point-pill">+{format(c.points,cur)}</span><span className="chore-flip-status">{status}</span><small>{c.recurrence} · {c.starts_on}</small></>,choreSpeech(claimed||c,cur),actions,()=>void archiveFamilyChore(c.id),'Remove '+c.name+' for everyone');
   })}</div>:<p className="chore-empty">No family chores yet.</p>;
  }
  function individualChoreGroups(visible:Child[]){return visible.length?visible.map(c=>{const assigned=personalAssignments.filter(a=>a.child_id===c.id);return <section className="child-chore-group" key={c.id}><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3>{assigned.length?taskGrid(assigned,c):<p>No individual chores assigned yet.</p>}</section>;}):<p className="chore-empty">Add a child to assign chores.</p>;}
@@ -342,13 +354,14 @@ export default function App(){
    setCardFlipped(cardKey,next);
    if(root)requestAnimationFrame(()=>root.querySelector<HTMLButtonElement>(next?'.chore-flip-surface':'.chore-card-toggle')?.focus({preventScroll:true}));
   }
-  return <div className={'editable-card chore-card-shell'+(flipped?' is-flipped':'')} key={c.id} style={{'--pip-control-color':c.color} as CSSProperties} onKeyDown={e=>{if(e.key==='Escape'&&flipped){e.stopPropagation();turn(false,e.currentTarget);}}}>
+  return <div className={'editable-card chore-card-shell illustrated-chore-card'+(flipped?' is-flipped':'')} key={c.id} style={{'--pip-control-color':c.color,'--chore-ink':choreInk(c.color)} as CSSProperties} onKeyDown={e=>{if(e.key==='Escape'&&flipped){e.stopPropagation();turn(false,e.currentTarget);}}}>
    <div className="chore-flip-inner">
     <div className="chore-flip-front" inert={flipped} aria-hidden={flipped}>
      <button type="button" className="task-card chore-card-toggle" style={{backgroundColor:c.color}} aria-expanded={flipped} aria-controls={detailsId} onClick={e=>turn(true,e.currentTarget.closest<HTMLElement>('.chore-card-shell'))}>
-      <Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong>{c.shared&&<small>🤝 Family chore</small>}
-      <span className="point-pill">{takenByOther(c)?'✓ Done by '+(c.completed_by_name||'another child'):c.status==='approved'?'✓ Done':c.status==='pending'?'⏳ Waiting':c.status==='rejected'?'Try again':c.scheduled_today===false?'Not due today':'+'+taskAmount(c.points)}</span>
-      {isParent&&<small>{c.recurrence} · {c.starts_on}</small>}
+      <Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong>
+      <ChoreReward points={c.points} currency={taskCurrency}/>
+      {(takenByOther(c)||c.status==='approved'||c.status==='pending'||c.status==='rejected'||c.scheduled_today===false)&&<small className="chore-front-status">{takenByOther(c)?'✓ Done by '+(c.completed_by_name||'another child'):c.status==='approved'?'✓ Done':c.status==='pending'?'⏳ Waiting':c.status==='rejected'?'Try again':'Not due today'}</small>}
+      {isParent&&<small className="chore-front-schedule">{c.recurrence} · {c.starts_on}</small>}
       
      </button>
      <SpeakButton className="card-speaker" compact label={'Read '+c.name+' aloud'} text={choreSpeech(c,taskCurrency)}/>
