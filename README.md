@@ -35,3 +35,6 @@ Apply `database/005_family_chores.sql` before running this version. Parents can 
 
 ## Emoji-only visuals and speech
 Pip uses an expanded categorized emoji catalog plus optional custom symbols. Existing pictures are no longer displayed; uploads are rejected server-side. No image data is deleted by this change. Read-aloud uses the browser/device Speech Synthesis API with a slower speech rate. Individual chore/reward cards, balance, progress, login instructions and page summaries have playback controls. Secrets (passwords and setup codes) are never included in spoken text. Browser/OS voices must be available; no audio files are saved by Pip.
+
+## Voice settings
+Apply `database/006_voice_settings.sql`. Profile voice preferences store only a browser voice identifier, rate and pitch. Parents may configure their own voice and each child's voice. Automatic mode prefers English (US) and natural/enhanced/premium voices when available. If a chosen voice is missing on another device, Pip falls back automatically; preview on the child's own tablet for an accurate sample. The browser/OS determines actual voice quality, availability and whether synthesis occurs locally or via its voice provider. Pip stores no audio files.

@@ -93,6 +93,15 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   d=await kid('/dashboard');assert.equal(d.balance,40);assert.equal(d.goals.length,0);assert.equal(d.lifetime,100);
   await kid('/profile',{theme:'ocean',emoji:'🐸',image},400);
   await kid('/profile',{theme:'ocean',emoji:'🐸'});
+  await parent('/voice-settings',{childId:ch.id,voice:'Natural test voice',rate:0.95,pitch:1.1});
+  await other('/voice-settings',{childId:ch.id,voice:'',rate:1,pitch:1},404);
+  await kid('/voice-settings',{childId:child2.id,voice:'',rate:1,pitch:1},403);
+  await kid('/voice-settings',{voice:'',rate:2,pitch:1},400);
+  assert.equal((await kid('/session')).user.speech_voice,'Natural test voice');
+  assert.ok(Math.abs((await kid('/session')).user.speech_rate-0.95)<0.001);
+  assert.equal((await parent('/dashboard?child='+ch.id)).child.speech_voice,'Natural test voice');
+  await kid('/voice-settings',{voice:'Other test voice',rate:1,pitch:1});
+  assert.equal((await kid('/session')).user.speech_voice,'Other test voice');
   const profile=(await kid('/session')).user;assert.equal(profile.theme,'ocean');assert.equal(profile.emoji,'🐸');assert.equal(profile.avatar_media_id,null);
   await parent('/children/reset',{childId:ch.id,pictures:replacement});
   await kid('/dashboard',undefined,401);

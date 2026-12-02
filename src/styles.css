@@ -99,3 +99,5 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
 .hero .lifetime .speak-button{vertical-align:middle;margin-left:6px;}
 .read-page-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0;}
 .task-modal .speak-button{margin:8px;}
+
+.voice-settings{margin:18px 0;padding:14px;border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 24%,transparent);border-radius:16px;}.voice-settings>p{font-size:14px;margin-bottom:12px;}.voice-settings .item-form input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--pip-primary,#8250b8);}.voice-settings .form-actions{align-items:center;}.voice-settings .form-actions .speak-button{background:white;}

@@ -1,8 +1,9 @@
 import {useEffect,useState,useRef,type CSSProperties,type FormEvent} from 'react';
 
 type Page='Home'|'Chores'|'Goals'|'Games'|'Profile';
-type Profile={id:string;display_name:string;emoji:string;theme:string;avatar_media_id:string|null;role:'parent'|'child';family_id:string};
-type Child={id:string;display_name:string;emoji:string;theme:string;avatar_media_id:string|null;login?:string;setup_pending?:boolean;currency_id:string;require_chore_approval:boolean;require_redemption_approval:boolean};
+type VoicePreferences={speech_voice?:string;speech_rate?:number;speech_pitch?:number};
+type Profile=VoicePreferences&{id:string;display_name:string;emoji:string;theme:string;avatar_media_id:string|null;role:'parent'|'child';family_id:string};
+type Child=VoicePreferences&{id:string;display_name:string;emoji:string;theme:string;avatar_media_id:string|null;login?:string;setup_pending?:boolean;currency_id:string;require_chore_approval:boolean;require_redemption_approval:boolean};
 type Item={id:string;name:string;icon:string|null;color:string;points:number;media_id:string|null;status?:string|null;recurrence?:string;starts_on?:string;ends_on?:string|null;currency_id?:string;all_children?:boolean;assigned_names?:string[]};
 type Currency={id:string;name:string;symbol:string;kind:string;minor_units:number};
 type Dashboard={user:Profile;family:{id:string;name:string;timezone:string};children:Child[];currencies:Currency[];currency?:Currency;child:Child|null;chores:Item[];choreLibrary?:Item[];goals:Item[];pending:{id:string;name:string;points:number;day:string}[];redemptions:{id:string;name:string;points:number;status:string;symbol:string;minor_units:number}[];balance:number;today:number;lifetime:number};
@@ -48,15 +49,49 @@ function EmojiChooser({label,value,onChange,maxLength=32,initialGroup='Favorites
  {open&&<div className="emoji-chooser-panel"><div className="emoji-chooser-tabs" aria-label="Emoji categories">{emojiGroups.map(g=><button key={g.name} type="button" aria-pressed={group===g.name} onClick={()=>setGroup(g.name)}>{g.name}</button>)}</div><div className="emoji-grid">{options.filter(e=>e.length<=maxLength).map(e=><button type="button" key={e} aria-label={'Choose '+e} aria-pressed={value===e} onClick={()=>{onChange(e);setOpen(false);}}>{e}</button>)}</div></div>}
  <label className="emoji-chooser-custom">Or enter a custom {maxLength===8?'symbol':'emoji'}<input required={required} maxLength={maxLength} value={value} onChange={e=>onChange(e.target.value)} placeholder={maxLength===8?'⭐':'🌈'}/></label></fieldset>;
 }
-function speak(text:string){
- if(!text.trim())return;
- if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){window.alert('Read aloud is unavailable in this browser.');return;}
- const speech=new SpeechSynthesisUtterance(text);speech.lang='en-US';speech.rate=0.85;
- window.speechSynthesis.cancel();window.speechSynthesis.speak(speech);
+type VoiceChoice={voice:string;rate:number;pitch:number};
+const defaults:VoiceChoice={voice:'',rate:1,pitch:1};
+const voiceChoice=(p?:VoicePreferences|null):VoiceChoice=>({voice:p?.speech_voice||'',rate:p?.speech_rate??1,pitch:p?.speech_pitch??1});
+let activeVoice=defaults;
+let activeUtterance:SpeechSynthesisUtterance|null=null;
+const speechAvailable=()=>typeof window.speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';
+function availableVoices(){return speechAvailable()?window.speechSynthesis.getVoices():[];}
+function voiceScore(v:SpeechSynthesisVoice){
+ const name=v.name.toLowerCase(),lang=v.lang.toLowerCase();
+ return (/^en[-_]us/.test(lang)?100:/^en/.test(lang)?65:0)+(/natural|neural|premium|enhanced|siri/.test(name)?45:0)+(/google|microsoft.*online/.test(name)?22:0)+(v.default?3:0);
 }
-function stopSpeaking(){if('speechSynthesis' in window)window.speechSynthesis.cancel();}
+function sortedVoices(voices:SpeechSynthesisVoice[]){return [...voices].sort((a,b)=>voiceScore(b)-voiceScore(a)||a.name.localeCompare(b.name));}
+function stopSpeaking(){if(speechAvailable())window.speechSynthesis.cancel();activeUtterance=null;}
+function speak(text:string,settings:VoiceChoice=activeVoice){
+ if(!text.trim())return;
+ if(!speechAvailable()){alert('Read aloud is unavailable in this browser.');return;}
+ const voices=sortedVoices(availableVoices()),selected=voices.find(v=>v.voiceURI===settings.voice)||voices.find(v=>/^en/i.test(v.lang));
+ stopSpeaking();
+ const speech=new SpeechSynthesisUtterance(text);speech.lang=selected?.lang||'en-US';if(selected)speech.voice=selected;speech.rate=settings.rate;speech.pitch=settings.pitch;
+ activeUtterance=speech;
+ speech.onend=()=>{if(activeUtterance===speech)activeUtterance=null;};
+ speech.onerror=()=>{if(activeUtterance===speech)activeUtterance=null;};
+ window.speechSynthesis.speak(speech);
+}
 function SpeakButton({text,label='Read aloud',compact=false,className=''}:{text:string;label?:string;compact?:boolean;className?:string}){
  return <button type="button" className={'speak-button '+className} title={label} aria-label={label} onClick={e=>{e.stopPropagation();speak(text);}}><span aria-hidden="true">🔊</span>{!compact&&<span>{label}</span>}</button>;
+}
+function VoiceSettings({profile,busy,onSave}:{profile:VoicePreferences;busy:boolean;onSave:(choice:VoiceChoice)=>Promise<boolean>}){
+ const [choice,setChoice]=useState(()=>voiceChoice(profile)),[voices,setVoices]=useState<SpeechSynthesisVoice[]>(()=>sortedVoices(availableVoices()));
+ const [message,setMessage]=useState('');
+ useEffect(()=>{setChoice(voiceChoice(profile));},[profile.speech_voice,profile.speech_rate,profile.speech_pitch]);
+ useEffect(()=>{if(!speechAvailable())return;const refresh=()=>setVoices(sortedVoices(availableVoices()));refresh();window.speechSynthesis.addEventListener('voiceschanged',refresh);return()=>window.speechSynthesis.removeEventListener('voiceschanged',refresh);},[]);
+ const missing=!!choice.voice&&!voices.some(v=>v.voiceURI===choice.voice);
+ return <section className="voice-settings"><h2>Voice settings</h2><p>Choose how Pip sounds when reading aloud.</p>
+ {!speechAvailable()?<p role="status">This browser does not support read aloud.</p>:<form className="item-form" onSubmit={async e=>{e.preventDefault();setMessage('');if(await onSave(choice))setMessage('Voice settings saved.');}}>
+ <label>Voice<select value={choice.voice} onChange={e=>{setChoice(v=>({...v,voice:e.target.value}));setMessage('');}}><option value="">Automatic — best available English voice</option>{missing&&<option value={choice.voice}>Saved voice (not available on this device)</option>}{voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang}){/natural|neural|premium|enhanced/i.test(v.name)?' ★':''}</option>)}</select></label>
+ {missing&&<p>The saved voice is not installed here. Pip will use the best available English voice instead.</p>}
+ {!voices.length&&<p>Voice list is loading, or this device has no selectable voices.</p>}
+ <label>Speaking speed <strong>{choice.rate.toFixed(2)}×</strong><input type="range" min="0.7" max="1.3" step="0.05" value={choice.rate} onChange={e=>setChoice(v=>({...v,rate:Number(e.target.value)}))}/></label>
+ <label>Pitch <strong>{choice.pitch.toFixed(2)}×</strong><input type="range" min="0.7" max="1.3" step="0.05" value={choice.pitch} onChange={e=>setChoice(v=>({...v,pitch:Number(e.target.value)}))}/></label>
+ <div className="form-actions"><button type="button" className="speak-button" onClick={()=>speak('Hi! I am Pip. Great job! You earned five stars. Let us brush our teeth and get ready for the day.',choice)}>🔊 Preview voice</button><button type="button" className="speak-button" onClick={stopSpeaking}>⏹ Stop</button><button type="button" onClick={()=>setChoice({...defaults})}>Reset</button></div>
+ <button className="add-item" disabled={busy}>Save voice settings</button>{message&&<p role="status">{message}</p>}
+ </form>}</section>;
 }
 function Art({emoji,className=''}:{emoji:string;className?:string}){return <span className={className}>{emoji}</span>;}
 function PicturePicker({value,onChange,length=3,showPictures=false}:{value:string[];onChange:(v:string[])=>void;length?:3|6;showPictures?:boolean}){
@@ -134,6 +169,7 @@ export default function App(){
  const locked=useRef(false);
  const isParent=user?.role==='parent';
  const current=data?.user||user;
+ useEffect(()=>{activeVoice=voiceChoice(current);return()=>{activeVoice=defaults;};},[current?.id,current?.speech_voice,current?.speech_rate,current?.speech_pitch]);
  const theme=current?.theme||'lavender';
  const colors=themes[theme as keyof typeof themes]||themes.lavender;
  const child=data?.child;
@@ -215,8 +251,8 @@ export default function App(){
  {page==='Games'&&<section className="panel"><h2>🎮 Games</h2><p>Coming later!</p><SpeakButton text="Games. Coming later!"/></section>}
  {data&&page==='Profile'&&<>
  <section className="panel profile-section"><div className="greeting"><Art className="profile-art" emoji={current?.emoji||'🌱'}/><h2>My profile</h2><SpeakButton compact label="Read profile" text={'My profile. '+(current?.display_name||'')}/></div><form className="item-form" onSubmit={e=>{e.preventDefault();void mutate('/profile',{name:profileName},'Name saved.');}}><label>Display name<input required maxLength={80} value={profileName} onChange={e=>setProfileName(e.target.value)}/></label><button className="add-item" disabled={busy||!profileName.trim()}>Save name</button></form><ProfileEmoji key={current?.id} value={current?.emoji||'🌱'} busy={busy} onSave={emoji=>mutate('/profile',{emoji},'Emoji saved.')}/>
- <h2>Dashboard theme</h2><div className="theme-grid">{(Object.keys(themes) as (keyof typeof themes)[]).map(key=><button key={key} disabled={busy} className={'theme-option '+(theme===key?'active':'')} style={{background:themes[key].bg}} onClick={()=>void mutate('/profile',{theme:key})}><span className="theme-swatch" style={{background:'linear-gradient(125deg,'+themes[key].primary+','+themes[key].secondary+')'}}/>{themes[key].name} {theme===key?'✓':''}</button>)}</div></section>
- {isParent&&child&&<section className="panel profile-section"><h2>Manage {child.display_name}</h2><ChildProfileForm key={child.id} child={child} busy={busy} onSave={(name,emoji)=>mutate('/children/profile',{childId:child.id,name,emoji},'Child profile updated.')}/><p>Child login code: <strong className="login-code">{child.login||'Unavailable'}</strong></p><ChildAccess key={child.id} child={child} busy={busy} onRefresh={()=>setRevision(x=>x+1)}/><button className="add-item" disabled={busy} onClick={()=>setChildMode('reset')}>Set password for child</button><label className="toggle-row"><input type="checkbox" checked={child.require_chore_approval} disabled={busy} onChange={e=>void mutate('/settings',{childId:child.id,requireChoreApproval:e.target.checked})}/> Require chore approval</label><label className="toggle-row"><input type="checkbox" checked={child.require_redemption_approval} disabled={busy} onChange={e=>void mutate('/settings',{childId:child.id,requireRedemptionApproval:e.target.checked})}/> Require reward approval</label><label>Reward currency<select value={child.currency_id} disabled={busy} onChange={e=>void mutate('/settings',{childId:child.id,currencyId:e.target.value})}>{data.currencies.map(c=><option key={c.id} value={c.id}>{currencyName(c)} ({currencyLabel(c)})</option>)}</select></label><BalanceForm busy={busy} currency={currency} onSave={(amount,note,bonus)=>mutate('/balance',{childId:child.id,amount,note,bonus,requestKey:requestKey()},'Balance updated.')}/></section>}
+ <VoiceSettings key={'self-voice-'+current?.id} profile={current||{}} busy={busy} onSave={choice=>mutate('/voice-settings',choice,'Voice settings saved.')}/><h2>Dashboard theme</h2><div className="theme-grid">{(Object.keys(themes) as (keyof typeof themes)[]).map(key=><button key={key} disabled={busy} className={'theme-option '+(theme===key?'active':'')} style={{background:themes[key].bg}} onClick={()=>void mutate('/profile',{theme:key})}><span className="theme-swatch" style={{background:'linear-gradient(125deg,'+themes[key].primary+','+themes[key].secondary+')'}}/>{themes[key].name} {theme===key?'✓':''}</button>)}</div></section>
+ {isParent&&child&&<section className="panel profile-section"><h2>Manage {child.display_name}</h2><ChildProfileForm key={child.id} child={child} busy={busy} onSave={(name,emoji)=>mutate('/children/profile',{childId:child.id,name,emoji},'Child profile updated.')}/><p>Child login code: <strong className="login-code">{child.login||'Unavailable'}</strong></p><ChildAccess key={child.id} child={child} busy={busy} onRefresh={()=>setRevision(x=>x+1)}/><button className="add-item" disabled={busy} onClick={()=>setChildMode('reset')}>Set password for child</button><label className="toggle-row"><input type="checkbox" checked={child.require_chore_approval} disabled={busy} onChange={e=>void mutate('/settings',{childId:child.id,requireChoreApproval:e.target.checked})}/> Require chore approval</label><label className="toggle-row"><input type="checkbox" checked={child.require_redemption_approval} disabled={busy} onChange={e=>void mutate('/settings',{childId:child.id,requireRedemptionApproval:e.target.checked})}/> Require reward approval</label><label>Reward currency<select value={child.currency_id} disabled={busy} onChange={e=>void mutate('/settings',{childId:child.id,currencyId:e.target.value})}>{data.currencies.map(c=><option key={c.id} value={c.id}>{currencyName(c)} ({currencyLabel(c)})</option>)}</select></label><VoiceSettings key={'child-voice-'+child.id} profile={child} busy={busy} onSave={choice=>mutate('/voice-settings',{...choice,childId:child.id},'Child voice settings saved.')}/><BalanceForm busy={busy} currency={currency} onSave={(amount,note,bonus)=>mutate('/balance',{childId:child.id,amount,note,bonus,requestKey:requestKey()},'Balance updated.')}/></section>}
  {isParent&&<section className="panel"><h2>Account security</h2><PasswordForm busy={busy} onSave={(currentPassword,newPassword)=>mutate('/password',{currentPassword,newPassword},'Password changed. Other sessions signed out.')}/></section>}
  {isParent&&<section className="panel"><h2>Reward currencies</h2><CurrencyForm busy={busy} onSave={(name,symbol,kind)=>mutate('/currencies',{name,symbol,kind},'Currency created.')}/></section>}
  <section className="panel"><button className="add-item" disabled={busy} onClick={()=>void logout()}>Sign out / switch account</button><p>Profile, chores and rewards are synced to your Pip account.</p></section></>}
