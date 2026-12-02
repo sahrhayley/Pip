@@ -1,4 +1,4 @@
-import {useEffect,useState,useRef,type CSSProperties,type FormEvent,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useState,useRef,type CSSProperties,type FormEvent,type ReactNode} from 'react';
 import BreakReturnConfetti from './BreakReturnConfetti';
 import AnimatedButton from './AnimatedButton';
 import ThemedSelect from './ThemedSelect';
@@ -121,10 +121,32 @@ function choreInk(color:string){
  const channels=[0,2,4].map(i=>parseInt(match[1].slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
  return .2126*channels[0]+.7152*channels[1]+.0722*channels[2]<.18?'#fff':'#272339';
 }
+// Fit actual rendered text to a reserved area without changing card dimensions.
+function FittedChoreText({text,className,as='span',min=9}:{text:string;className:string;as?:'span'|'strong'|'small';min?:number}){
+ const outer=useRef<HTMLElement|null>(null),inner=useRef<HTMLSpanElement>(null);
+ const Tag=as;
+ useLayoutEffect(()=>{
+  const box=outer.current,content=inner.current;if(!box||!content)return;
+  const fit=()=>{
+   const width=box.clientWidth,height=box.clientHeight;if(!width||!height)return;
+   const style=getComputedStyle(box),max=parseFloat(style.fontSize)||20;
+   const availableWidth=width-parseFloat(style.paddingLeft||'0')-parseFloat(style.paddingRight||'0');
+   const availableHeight=height-parseFloat(style.paddingTop||'0')-parseFloat(style.paddingBottom||'0');
+   let low=Math.min(min,max),high=max;
+   for(let i=0;i<8;i++){const size=(low+high)/2;content.style.fontSize=size+'px';if(content.scrollHeight<=availableHeight+.5&&content.scrollWidth<=availableWidth+.5)low=size;else high=size;}
+   content.style.fontSize=low+'px';
+  };
+  fit();
+  const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(fit):null;
+  observer?.observe(box);window.addEventListener('resize',fit);
+  return()=>{observer?.disconnect();window.removeEventListener('resize',fit);};
+ },[text,min]);
+ return <Tag ref={node=>{outer.current=node;}} className={className+' chore-fitted-text'} title={text}><span ref={inner}>{text}</span></Tag>;
+}
 function ChoreReward({points,currency}:{points:number;currency?:Currency}){
  const stars=isStarCurrency(currency);
  const number=(points/10**(currency?.minor_units||0)).toLocaleString(undefined,{minimumFractionDigits:currency?.minor_units||0,maximumFractionDigits:currency?.minor_units||0});
- return <span className="chore-reward-box" aria-label={'Earn '+format(points,currency)}>{stars?<svg className="chore-reward-star" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 30.5 16.8 47 18.2 34.5 29 38.4 45 24 36.4 9.6 45 13.5 29 1 18.2 17.5 16.8Z" fill="#ffca63" stroke="#e8a536" strokeWidth="1.4" strokeLinejoin="round"/></svg>:<span className="chore-reward-symbol" aria-hidden="true">{currencyLabel(currency)}</span>}<span className="chore-reward-amount" aria-hidden="true">+{number}</span></span>;
+ return <span className="chore-reward-box" aria-label={'Earn '+format(points,currency)}>{stars?<svg className="chore-reward-star" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 30.5 16.8 47 18.2 34.5 29 38.4 45 24 36.4 9.6 45 13.5 29 1 18.2 17.5 16.8Z" fill="#ffca63" stroke="#e8a536" strokeWidth="1.4" strokeLinejoin="round"/></svg>:<FittedChoreText className="chore-reward-symbol" text={currencyLabel(currency)}/>}<FittedChoreText className="chore-reward-amount" text={'+'+number}/></span>;
 }
 function Art({emoji,className=''}:{emoji:string;className?:string}){return <span className={className}>{emoji}</span>;}
 function PicturePicker({value,onChange,length=3,showPictures=false}:{value:string[];onChange:(v:string[])=>void;length?:3|6;showPictures?:boolean}){
@@ -319,7 +341,7 @@ export default function App(){
      <SpeakButton className="card-speaker" compact label={'Read '+item.name+' aloud'} text={speech}/>
     </div>
     <div className="chore-flip-back" id={detailsId} role="region" aria-label={item.name+' '+kind+' details'} inert={!flipped} aria-hidden={!flipped} onClick={ev=>{if(ev.target instanceof Element&&!ev.target.closest('button,.chore-flip-actions'))turn(false,ev.currentTarget.closest<HTMLElement>('.chore-card-shell'));}}>
-     <button type="button" className="chore-flip-surface" aria-label={'Flip '+item.name+' back'} onClick={ev=>turn(false,ev.currentTarget.closest<HTMLElement>('.chore-card-shell'))}><span className="chore-flip-top"><strong>{item.name}</strong></span><span className="chore-flip-info">{details}</span></button>
+     <button type="button" className="chore-flip-surface" aria-label={'Flip '+item.name+' back'} onClick={ev=>turn(false,ev.currentTarget.closest<HTMLElement>('.chore-card-shell'))}><span className="chore-flip-top">{kind==='family chore'?<FittedChoreText as="strong" className="chore-back-title" text={item.name}/>:<strong>{item.name}</strong>}</span><span className="chore-flip-info">{details}</span></button>
      {remove&&deleteCardButton(removeLabel||'Remove '+item.name,remove)}
      <div className="chore-flip-actions">{actions}</div>
     </div>
@@ -341,7 +363,7 @@ export default function App(){
    const actions=<>{!claimed&&eligible.length>0&&<ThemedSelect label="Who completed this family chore?" value={chosenId} disabled={busy} onChange={value=>setFamilyCompleters(old=>({...old,[c.id]:value}))} options={options}/>}
     {((!claimed&&eligible.length>0)||(claimed?.status==='pending'&&target))&&<AnimatedButton type="button" className="complete-btn" disabled={busy||!target||target.scheduled_today===false} onClick={async()=>{if(!target?.child_id)return;const audio=prepareCompletionAudio();if(await mutate('/complete',{id:target.id,childId:target.child_id},'Family chore completed!')){setCardFlipped(cardKey,false);celebrate();playPipCompletionSound(audio);}}}>{claimed?.status==='pending'?'✓ Approve':'✓ Complete'}</AnimatedButton>}
     {claimed&&canUndo(claimed)&&<button type="button" className="speak-button undo-chore" disabled={busy} onClick={()=>void undoChore(claimed,cardKey)}>Undo completion</button>}</>;
-   return detailCard(c,cardKey,'family chore',<><Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong><ChoreReward points={c.points} currency={cur}/>{claimed&&<small className="chore-front-status">{claimed.status==='pending'?'⏳ Waiting':'✓ Done'} · {claimed.completed_by_name||'another child'}</small>}{!claimed&&(!rows.length||!eligible.length)&&<small className="chore-front-status">{status}</small>}</>,<><span className="point-pill">+{format(c.points,cur)}</span><span className="chore-flip-status">{status}</span></>,choreSpeech(claimed||c,cur),actions,()=>void archiveFamilyChore(c.id),'Remove '+c.name+' for everyone');
+   return detailCard(c,cardKey,'family chore',<><Art className="task-icon" emoji={c.icon||'⭐'}/><FittedChoreText as="strong" className="chore-front-title" text={c.name}/><ChoreReward points={c.points} currency={cur}/>{claimed&&<FittedChoreText as="small" className="chore-front-status" text={(claimed.status==='pending'?'⏳ Waiting':'✓ Done')+' · '+(claimed.completed_by_name||'another child')}/>}{!claimed&&(!rows.length||!eligible.length)&&<FittedChoreText as="small" className="chore-front-status" text={status}/>}</>,<><FittedChoreText className="point-pill chore-back-amount" text={'+'+format(c.points,cur)}/><FittedChoreText className="chore-flip-status" text={status}/></>,choreSpeech(claimed||c,cur),actions,()=>void archiveFamilyChore(c.id),'Remove '+c.name+' for everyone');
   })}</div>:<p className="chore-empty">No family chores yet.</p>;
  }
  function individualChoreGroups(visible:Child[]){return visible.length?visible.map(c=>{const assigned=personalAssignments.filter(a=>a.child_id===c.id);return <section className="child-chore-group" key={c.id}><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3>{assigned.length?taskGrid(assigned,c):<p>No individual chores assigned yet.</p>}</section>;}):<p className="chore-empty">Add a child to assign chores.</p>;}
@@ -381,20 +403,20 @@ export default function App(){
    <div className="chore-flip-inner">
     <div className="chore-flip-front" inert={flipped} aria-hidden={flipped}>
      <button type="button" className="task-card chore-card-toggle" style={{backgroundColor:c.color}} aria-expanded={flipped} aria-controls={detailsId} onClick={e=>turn(true,e.currentTarget.closest<HTMLElement>('.chore-card-shell'))}>
-      <Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong>
+      <Art className="task-icon" emoji={c.icon||'⭐'}/><FittedChoreText as="strong" className="chore-front-title" text={c.name}/>
       <ChoreReward points={c.points} currency={taskCurrency}/>
-      {(takenByOther(c)||c.status==='approved'||c.status==='pending'||c.status==='rejected'||c.scheduled_today===false)&&<small className="chore-front-status">{takenByOther(c)?'✓ Done by '+(c.completed_by_name||'another child'):c.status==='approved'?'✓ Done':c.status==='pending'?'⏳ Waiting':c.status==='rejected'?'Try again':'Not due today'}</small>}
+      {(takenByOther(c)||c.status==='approved'||c.status==='pending'||c.status==='rejected'||c.scheduled_today===false)&&<FittedChoreText as="small" className="chore-front-status" text={takenByOther(c)?'✓ Done by '+(c.completed_by_name||'another child'):c.status==='approved'?'✓ Done':c.status==='pending'?'⏳ Waiting':c.status==='rejected'?'Try again':'Not due today'}/>}
       
      </button>
      <SpeakButton className="card-speaker" compact label={'Read '+c.name+' aloud'} text={choreSpeech(c,taskCurrency)}/>
     </div>
     <div className="chore-flip-back" id={detailsId} role="region" aria-label={c.name+' completion details'} inert={!flipped} aria-hidden={!flipped} onClick={e=>{if(e.target instanceof Element&&!e.target.closest('button,.chore-flip-actions'))turn(false,e.currentTarget.closest<HTMLElement>('.chore-card-shell'));}}>
      <button type="button" className="chore-flip-surface" aria-label={'Flip '+c.name+' back. '+status+'. '+taskAmount(c.points)} onClick={e=>turn(false,e.currentTarget.closest<HTMLElement>('.chore-card-shell'))}>
-      <span className="chore-flip-top"><strong>{c.name}</strong></span>
+      <span className="chore-flip-top"><FittedChoreText as="strong" className="chore-back-title" text={c.name}/></span>
       <span className="chore-flip-info">
-       <span className="point-pill">+{taskAmount(c.points)}</span>
-       <span className="chore-flip-status">{status}</span>
-       {isParent&&taskChild&&status!=='Complete for '+taskChild.display_name&&<small>{taskChild.display_name}</small>}
+       <FittedChoreText className="point-pill chore-back-amount" text={'+'+taskAmount(c.points)}/>
+       <FittedChoreText className="chore-flip-status" text={status}/>
+       {isParent&&taskChild&&status!=='Complete for '+taskChild.display_name&&<FittedChoreText as="small" className="chore-back-child" text={taskChild.display_name}/>}
        {c.shared&&<small>🤝 Family · one reward</small>}
       </span>
      </button>

@@ -612,52 +612,62 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .child-preview-picker{padding:12px;}
 .child-preview-picker label{display:flex;flex-direction:column;gap:7px;font-weight:650;}
 
-/* Illustration-first chore faces, inspired by the supplied card reference.
-   Only chore fronts change; reward cards and existing flip surfaces stay intact. */
+/* Identical chore footprints: fixed rows for emoji, fitted title, reward,
+   and footer. Neither face can increase the card's height. */
+.illustrated-chore-card{--chore-height:344px;height:var(--chore-height);min-height:var(--chore-height);max-height:var(--chore-height);}
+.illustrated-chore-card>.chore-flip-inner{height:100%;min-height:0;grid-template-rows:minmax(0,1fr);}
+.illustrated-chore-card .chore-flip-front,.illustrated-chore-card .chore-flip-back{min-height:0;min-width:0;height:100%;}
 .illustrated-chore-card .chore-flip-front>.chore-card-toggle:not(.pip-action-button){
- align-items:center;text-align:center;justify-content:flex-start;
- min-height:clamp(280px,38vw,335px);padding:16px 10px 60px;gap:12px;
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:86px minmax(0,1fr) 76px;
+ align-items:center;text-align:center;justify-items:center;
+ height:100%;min-height:0;padding:14px 10px 57px;gap:8px;
  color:var(--chore-ink,#272339);
  background-image:linear-gradient(160deg,#ffffff0c,transparent 65%,#00000006);
 }
 .illustrated-chore-card .chore-flip-front .task-icon{
- display:grid;place-items:center;max-width:100%;font-size:clamp(56px,9vw,84px);line-height:1.12;
- min-height:1.12em;flex-shrink:0;
+ display:grid;place-items:center;max-width:100%;font-size:clamp(56px,9vw,78px);line-height:1.12;
+ min-height:0;height:100%;flex-shrink:0;
 }
-.illustrated-chore-card .chore-flip-front .task-card strong{
- width:100%;font-family:ui-rounded,"Segoe UI Rounded","Arial Rounded MT Bold",system-ui,sans-serif;
+.chore-fitted-text{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;}
+.chore-fitted-text>span{display:block;flex:none;width:100%;min-width:0;line-height:1.15;overflow-wrap:anywhere;white-space:normal;}
+.illustrated-chore-card .chore-flip-front .task-card strong.chore-front-title{
+ width:100%;height:100%;font-family:ui-rounded,"Segoe UI Rounded","Arial Rounded MT Bold",system-ui,sans-serif;
  font-size:clamp(20px,3.7vw,29px);line-height:1.18;font-weight:700;
 }
 .chore-reward-box{
- width:100%;min-width:0;min-height:76px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
- gap:8px;padding:12px 7px;margin-top:auto;border-radius:17px;
- background:color-mix(in srgb,var(--pip-control-color) 62%,white);
- color:#272339;
+ width:100%;min-width:0;height:100%;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;
+ gap:8px;padding:8px 7px;margin:0;border-radius:17px;
+ background:color-mix(in srgb,var(--pip-control-color) 62%,white);color:#272339;
 }
-.chore-reward-star{width:clamp(36px,5.5vw,58px);height:auto;flex-shrink:0;}
-.chore-reward-symbol{font-size:clamp(24px,4vw,40px);line-height:1.2;overflow-wrap:anywhere;}
-.chore-reward-amount{font-size:clamp(26px,4.4vw,40px);font-weight:750;line-height:1.15;overflow-wrap:anywhere;min-width:0;}
+.chore-reward-star{width:min(38%,58px);height:auto;flex-shrink:0;}
+.chore-reward-symbol{font-size:clamp(24px,4vw,40px);height:100%;flex:0 1 38%;}
+.chore-reward-amount{font-size:clamp(26px,4.4vw,40px);font-weight:750;height:100%;flex:1 1 0;}
+.chore-reward-amount>span{white-space:nowrap;text-align:center;}
 .illustrated-chore-card .chore-flip-front .chore-front-status{
- position:absolute;bottom:9px;left:9px;display:flex;align-items:center;justify-content:center;
- min-height:38px;max-width:calc(100% - 70px);font-weight:800;padding:6px 10px;border-radius:12px;
- background:#ffffffc9;color:#272339;font-size:15px;line-height:1.2;text-align:left;overflow-wrap:anywhere;
-}
-/* Longer statuses reserve extra space so neither the reward nor speaker overlaps. */
-.illustrated-chore-card .chore-flip-front>.chore-card-toggle:has(.chore-front-status):not(.pip-action-button){padding-bottom:88px;}
-@media(max-width:480px){
- .illustrated-chore-card .chore-flip-front>.chore-card-toggle:has(.chore-front-status):not(.pip-action-button){padding-bottom:96px;}
+ position:absolute;bottom:9px;left:9px;height:44px;width:min(130px,calc(100% - 66px));
+ font-weight:800;padding:5px 8px;border-radius:12px;
+ background:#ffffffc9;color:#272339;font-size:15px;line-height:1.2;text-align:center;
 }
 .illustrated-chore-card .chore-flip-front>.card-speaker{
  top:auto;bottom:9px;right:9px;
  background:color-mix(in srgb,var(--pip-control-color) 60%,white);
- color:color-mix(in srgb,var(--pip-primary,#8250b8) 80%,#242035);
- border-color:#ffffff55;
+ color:color-mix(in srgb,var(--pip-primary,#8250b8) 80%,#242035);border-color:#ffffff55;
 }
+/* The reverse face also fits within the reserved height; its controls stay usable. */
+.illustrated-chore-card .chore-flip-back>.chore-flip-surface:not(.pip-action-button){flex:1 1 0;min-height:0;padding:12px 9px 5px;gap:6px;}
+.illustrated-chore-card .chore-flip-top{height:54px;min-height:0;flex-shrink:0;}
+.illustrated-chore-card .chore-flip-top .chore-back-title{width:100%;height:100%;font-size:20px;line-height:1.2;}
+.illustrated-chore-card .chore-flip-back .chore-flip-info{flex:1 1 0;min-height:0;gap:5px;overflow:hidden;}
+.illustrated-chore-card .chore-flip-info .chore-back-amount{height:32px;max-width:100%;flex:0 0 32px;width:100%;text-align:center;}
+.illustrated-chore-card .chore-flip-info .chore-flip-status{width:100%;flex:1 1 0;max-height:54px;font-size:16px;justify-content:flex-start;}
+.illustrated-chore-card .chore-flip-info .chore-back-child{width:100%;height:26px;flex:0 0 26px;font-size:14px;}
+.illustrated-chore-card .chore-flip-info>small:not(.chore-fitted-text){font-size:12px;line-height:1.2;}
+.illustrated-chore-card .chore-flip-back>.chore-flip-actions{padding:0 7px 9px;gap:4px;}
 @media(max-width:480px){
- .illustrated-chore-card .chore-flip-front>.chore-card-toggle:not(.pip-action-button){min-height:280px;padding:13px 8px 58px;gap:10px;}
- .chore-reward-box{gap:5px;min-height:68px;padding:9px 5px;border-radius:13px;}
+ .illustrated-chore-card{--chore-height:324px;}
+ .illustrated-chore-card .chore-flip-front>.chore-card-toggle:not(.pip-action-button){grid-template-rows:72px minmax(0,1fr) 68px;padding:12px 8px 57px;gap:7px;}
+ .chore-reward-box{gap:5px;padding:7px 5px;border-radius:13px;}
 }
-
 /* Parent-only daily chore management keeps scheduling text off the cards. */
 .chore-view-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;margin:14px 0;}
 .chore-view-tabs>button{min-height:44px;border-radius:12px;font-weight:800;padding:8px 10px;}
