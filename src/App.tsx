@@ -276,7 +276,7 @@ export default function App(){
  async function redeem(g:Item){if(!confirm('Request '+g.name+' for '+fmt(g.points)+'?'))return;await mutate('/redeem',{id:g.id,requestKey:requestKey()},'Reward requested!');}
  async function archiveFamilyChore(id:string){if(!confirm('Remove this chore for everyone it is assigned to? Earned stars and history will be preserved.'))return;await mutate('/chores/archive',{id},'Chore removed.');}
  function deleteCardButton(label:string,remove:()=>void){return <button type="button" className="card-delete" aria-label={label} title={label} disabled={busy} onClick={remove}><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg></button>;}
- function detailCard(item:Item,key:string,kind:'reward'|'family chore',front:ReactNode,details:ReactNode,speech:string,actions:ReactNode){
+ function detailCard(item:Item,key:string,kind:'reward'|'family chore',front:ReactNode,details:ReactNode,speech:string,actions:ReactNode,remove?:()=>void,removeLabel?:string){
   const flipped=selected===key,detailsId='card-details-'+key;
   function turn(next:boolean,root:HTMLElement|null){
    setSelected(old=>next?key:old===key?null:old);
@@ -292,6 +292,7 @@ export default function App(){
     </div>
     <div className="chore-flip-back" id={detailsId} role="region" aria-label={item.name+' '+kind+' details'} inert={!flipped} aria-hidden={!flipped} onClick={ev=>{if(ev.target instanceof Element&&!ev.target.closest('button'))turn(false,ev.currentTarget.closest<HTMLElement>('.chore-card-shell'));}}>
      <button type="button" className="chore-flip-surface" aria-label={'Flip '+item.name+' back'} onClick={ev=>turn(false,ev.currentTarget.closest<HTMLElement>('.chore-card-shell'))}><span className="chore-flip-top"><strong>{item.name}</strong></span><span className="chore-flip-info">{details}</span></button>
+     {remove&&deleteCardButton(removeLabel||'Remove '+item.name,remove)}
      <div className="chore-flip-actions">{actions}</div>
     </div>
    </div>
@@ -299,7 +300,7 @@ export default function App(){
  }
  function familyChoreGrid(){return <div className="task-grid chore-grid">{choreLibrary.map(c=>{
   const cur=data?.currencies.find(x=>x.id===c.currency_id),assignment=c.shared?'Unassigned · anyone, once':c.all_children?'All children (including new children)':c.assigned_names?.join(', ')||'No active children',schedule=c.recurrence+' · '+c.starts_on;
-  return detailCard(c,'family-'+c.id,'family chore',<><Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong><span className="point-pill">+{format(c.points,cur)}</span><small>{assignment}</small><small>{schedule}</small></>,<><span className="point-pill">+{format(c.points,cur)}</span><span className="chore-flip-status">{assignment}</span><small>{schedule}</small></>,choreSpeech(c,cur),deleteCardButton('Remove '+c.name+' for everyone',()=>void archiveFamilyChore(c.id)));
+  return detailCard(c,'family-'+c.id,'family chore',<><Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong><span className="point-pill">+{format(c.points,cur)}</span><small>{assignment}</small><small>{schedule}</small></>,<><span className="point-pill">+{format(c.points,cur)}</span><span className="chore-flip-status">{assignment}</span><small>{schedule}</small></>,choreSpeech(c,cur),null,()=>void archiveFamilyChore(c.id),'Remove '+c.name+' for everyone');
  })}</div>;}
  function taskGrid(items:Item[]=chores,target:Child|null|undefined=child){return <div className="task-grid chore-grid">{items.map(c=>{
   const taskChild=target,taskCurrency=isParent?data?.currencies.find(x=>x.id===c.currency_id)||currency:currency;
@@ -328,14 +329,14 @@ export default function App(){
       <span className="chore-flip-info">
        <span className="point-pill">+{taskAmount(c.points)}</span>
        <span className="chore-flip-status">{status}</span>
-       {isParent&&taskChild&&<small>{taskChild.display_name}</small>}
+       {isParent&&taskChild&&status!=='Complete for '+taskChild.display_name&&<small>{taskChild.display_name}</small>}
        {c.shared&&<small>🤝 Shared · one reward</small>}
       </span>
      </button>
+     {isParent&&!c.shared&&taskChild&&deleteCardButton('Remove '+c.name,()=>void archive('chore',c.id,taskChild.id))}
      <div className="chore-flip-actions">
       {(!isParent||taskChild)&&!unavailable&&<AnimatedButton type="button" className="complete-btn" disabled={busy} onClick={async()=>{const audio=prepareCompletionAudio();if(await mutate('/complete',{id:c.id,...(isParent?{childId:taskChild?.id}:{})},isParent?'Chore completed for '+taskChild?.display_name+'!':'Chore submitted!')){setSelected(old=>old===cardKey?null:old);celebrate();playPipCompletionSound(audio);}}}>{isParent&&c.status==='pending'?'✓ Approve':'✓ Complete'}</AnimatedButton>}
       {canUndo(c)&&<button type="button" className="speak-button undo-chore" disabled={busy} onClick={()=>void undoChore(c,cardKey)}>Undo completion</button>}
-      {isParent&&!c.shared&&taskChild&&deleteCardButton('Remove '+c.name,()=>void archive('chore',c.id,taskChild.id))}
      </div>
     </div>
    </div>
@@ -344,7 +345,7 @@ export default function App(){
  function rewardGrid(items:Item[],balance:number,cur?:Currency,targetId?:string){
   return items.length?<div className="task-grid reward-grid">{items.map(g=>{
    const ready=balance>=g.points,cost=format(g.points,cur),progress=Math.max(0,Math.min(balance,g.points));
-   return detailCard(g,'reward-'+(targetId||'self')+'-'+g.id,'reward',<><Art className="task-icon" emoji={g.icon||'🎁'}/><strong>{g.name}</strong><span className="point-pill">{cost} · {ready?'Ready':'🔒'}</span><progress aria-label={g.name+' reward progress'} max={g.points} value={progress}/></>,<><span className="point-pill">{cost}</span><span className="chore-flip-status">{ready?'Ready to request':format(Math.max(0,g.points-balance),cur)+' to go'}</span><progress aria-label={g.name+' reward progress'} max={g.points} value={progress}/></>,goalSpeech(g,cur,balance),isParent?targetId&&deleteCardButton('Remove '+g.name,()=>void archive('goal',g.id,targetId)):<AnimatedButton type="button" className="complete-btn" disabled={busy||!ready} onClick={()=>void redeem(g)}>Request reward</AnimatedButton>);
+   return detailCard(g,'reward-'+(targetId||'self')+'-'+g.id,'reward',<><Art className="task-icon" emoji={g.icon||'🎁'}/><strong>{g.name}</strong><span className="point-pill">{cost} · {ready?'Ready':'🔒'}</span><progress aria-label={g.name+' reward progress'} max={g.points} value={progress}/></>,<><span className="point-pill">{cost}</span><span className="chore-flip-status">{ready?'Ready to request':format(Math.max(0,g.points-balance),cur)+' to go'}</span><progress aria-label={g.name+' reward progress'} max={g.points} value={progress}/></>,goalSpeech(g,cur,balance),isParent?null:<AnimatedButton type="button" className="complete-btn" disabled={busy||!ready} onClick={()=>void redeem(g)}>Request reward</AnimatedButton>,isParent&&targetId?()=>void archive('goal',g.id,targetId):undefined);
   })}</div>:<p>No active rewards yet.</p>;
  }
  function rewardHistory(entries:RewardHistory[]){

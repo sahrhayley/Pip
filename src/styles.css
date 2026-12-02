@@ -307,19 +307,19 @@ input:is([type=checkbox],[type=radio]):active{scale:.94;}
    Only the front participates in grid sizing. The back occupies the same
    rectangle, so flipping never changes the footprint or moves other cards. */
 .chore-card-shell{min-width:0;position:relative;perspective:2500px;border-radius:23px;}
-.chore-flip-inner{position:relative;display:grid;height:100%;min-width:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.25,.46,.45,.94);}
+.chore-flip-inner{position:relative;display:grid;grid-template-columns:minmax(0,1fr);min-height:100%;min-width:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.25,.46,.45,.94);}
 .chore-card-shell.is-flipped .chore-flip-inner{transform:rotateY(-180deg);}
 .chore-flip-front,.chore-flip-back{border-radius:23px;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
 .chore-flip-front{position:relative;min-width:0;grid-area:1/1;transform:rotateY(0deg);display:grid;}
 .chore-flip-front>.chore-card-toggle:not(.pip-action-button){--pip-control-color:inherit;position:relative;padding-bottom:29px;min-width:0;height:100%;width:100%;}
 .chore-flip-indicator{position:absolute;bottom:8px;right:11px;width:18px;height:18px;opacity:.75;pointer-events:none;}
 .chore-card-shell.is-flipped .chore-flip-front{pointer-events:none;}
-.chore-flip-back{position:absolute;inset:0;transform:rotateY(180deg);background:var(--pip-control-color);border:2px solid #ffffffa0;box-shadow:-3px 4px 0 color-mix(in srgb,var(--pip-control-color) 50%,#33243a30),inset 0 2px 3px #ffffff88;display:flex;flex-direction:column;gap:4px;padding:8px;min-width:0;overflow:hidden;color:#272339;pointer-events:none;}
+.chore-flip-back{position:relative;grid-area:1/1;transform:rotateY(180deg);background:var(--pip-control-color);border:2px solid #ffffffa0;box-shadow:-3px 4px 0 color-mix(in srgb,var(--pip-control-color) 50%,#33243a30),inset 0 2px 3px #ffffff88;display:flex;flex-direction:column;gap:4px;padding:8px;min-width:0;overflow:hidden;color:#272339;pointer-events:none;}
 .chore-card-shell.is-flipped .chore-flip-back{pointer-events:auto;}
 .chore-flip-top{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-shrink:0;min-width:0;}
 .chore-flip-top strong{font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
 
-.chore-flip-info{display:flex;flex:1;min-height:0;flex-direction:column;gap:4px;align-items:flex-start;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:thin;padding:1px 2px;}
+.chore-flip-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;align-items:flex-start;overflow-wrap:anywhere;padding:1px 2px;}
 .chore-flip-status,.chore-flip-info small{margin:0;font-size:12px;line-height:1.25;color:inherit;}
 .chore-flip-info .point-pill{font-size:12px;padding:3px 7px;}
 .chore-flip-actions{display:flex;flex-direction:column;gap:5px;flex-shrink:0;min-width:0;}
@@ -337,7 +337,7 @@ input:is([type=checkbox],[type=radio]):active{scale:.94;}
    buttons remain independent native controls, not nested inside the face. */
 .chore-flip-back{padding:0;gap:0;cursor:pointer;}
 .chore-flip-back>.chore-flip-surface:not(.pip-action-button){
- display:flex;flex:1;min-height:0;min-width:0;width:100%;flex-direction:column;align-items:stretch;gap:7px;
+ display:flex;flex:1 0 auto;min-width:0;width:100%;flex-direction:column;align-items:stretch;gap:7px;
  border:0;border-radius:21px;background:transparent;background-image:none;box-shadow:none;
  padding:10px 9px 4px;color:inherit;text-align:left;translate:none;scale:none;
 }
@@ -539,17 +539,17 @@ button.pip-select-trigger:not(.pip-action-button)::after,
 .bulk-child-settings>label,.child-settings-card>label:not(.toggle-row){display:flex;flex-direction:column;gap:6px;font-weight:650;margin:14px 0;}
 @media(max-width:480px){.child-settings-card,.bulk-child-settings{padding:12px;}}
 
-/* Quiet destructive control: back face only, beneath completion/undo. */
-.chore-flip-actions>button.card-delete:not(.pip-action-button){
- display:grid;place-items:center;align-self:center;flex:none;position:relative;
- width:40px;height:36px;padding:0;margin:0;border:0;border-radius:9px;
- color:#783b50;background:transparent;background-image:none;box-shadow:none;
+/* Quiet destructive control: upper-right corner of back face only. */
+.chore-flip-back>button.card-delete:not(.pip-action-button){
+ display:grid;place-items:center;position:absolute;top:5px;right:5px;z-index:2;
+ width:36px;height:36px;padding:0;margin:0;border:0;border-radius:9px;
+ color:#272339;background:#ffffff40;background-image:none;box-shadow:none;
  translate:none;scale:none;transition:background-color .15s,color .15s;
 }
-.chore-flip-actions>button.card-delete:not(.pip-action-button)::after{display:none;}
-.chore-flip-actions>button.card-delete:not(.pip-action-button):not(:disabled):hover{background:#ffffff65;color:#8d2948;}
-.chore-flip-actions>button.card-delete:not(.pip-action-button):not(:disabled):active{background:#ffffff90;}
-.chore-flip-actions>button.card-delete:not(.pip-action-button):focus-visible{outline:2px solid currentColor;outline-offset:-2px;}
+.chore-flip-back>button.card-delete:not(.pip-action-button)::after{display:none;}
+.chore-flip-back>button.card-delete:not(.pip-action-button):not(:disabled):hover{background:#ffffff65;color:#8d2948;}
+.chore-flip-back>button.card-delete:not(.pip-action-button):not(:disabled):active{background:#ffffff90;}
+.chore-flip-back>button.card-delete:not(.pip-action-button):focus-visible{outline:2px solid currentColor;outline-offset:-2px;}
 .chore-flip-info progress{flex-shrink:0;}
 @media(max-width:350px){.reward-grid{grid-template-columns:1fr;}}
 
@@ -565,3 +565,13 @@ button.pip-select-trigger:not(.pip-action-button)::after,
 .child-chore-group:not(.reward-child-group)>.task-grid{margin-top:12px;}
 .child-chore-group:not(.reward-child-group)>p{margin:0;padding:8px 2px;color:color-mix(in srgb,var(--pip-primary,#8250b8) 25%,#625e74);font-size:15px;}
 @media(max-width:550px){.child-chore-group:not(.reward-child-group){padding:12px;border-radius:20px;margin:12px 0 16px;}}
+
+/* Both faces occupy the same grid cell and contribute to its natural height.
+   No internal scrolling or clipped text; actions stay at the bottom. */
+.chore-flip-front,.chore-flip-back{align-self:stretch;}
+.chore-flip-back{overflow:visible;}
+.chore-flip-top strong{overflow:visible;}
+.chore-flip-back:has(>button.card-delete) .chore-flip-top{padding-right:36px;min-height:26px;}
+.chore-flip-back>.chore-flip-actions{margin-top:auto;}
+.chore-flip-back .chore-flip-info{overflow:visible;flex:1 0 auto;}
+.chore-flip-back>.chore-flip-actions .pip-action-button.complete-btn{margin-bottom:4px;}
