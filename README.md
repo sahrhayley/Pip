@@ -38,3 +38,6 @@ Pip uses an expanded categorized emoji catalog plus optional custom symbols. Exi
 
 ## Voice settings
 Apply `database/006_voice_settings.sql`. Profile voice preferences store only a browser voice identifier, rate and pitch. Parents may configure their own voice and each child's voice. Automatic mode prefers English (US) and natural/enhanced/premium voices when available. If a chosen voice is missing on another device, Pip falls back automatically; preview on the child's own tablet for an accurate sample. The browser/OS determines actual voice quality, availability and whether synthesis occurs locally or via its voice provider. Pip stores no audio files.
+
+## Unassigned shared chores
+Apply `database/007_shared_chores.sql`. Add Chore supports individual assignments to all or selected children and an Unassigned option. Unassigned chores are visible to all eligible children, but one pending or approved completion blocks other children for that occurrence. Only the child who completes it earns the reward. Rejection reopens the chore. A database trigger and partial unique index enforce one active completion even across concurrent requests. Existing chores remain individual. Shared schedules follow family timezone and recur normally; mixed-currency groups must use separate chores. Archive shared chores from the family library.
