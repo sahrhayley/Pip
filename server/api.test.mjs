@@ -55,6 +55,11 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   const firstAll=(await kid('/dashboard')).chores.find(x=>x.chore_id===allBefore.choreId);
   const secondAll=(await kid2('/dashboard')).chores.find(x=>x.chore_id===allBefore.choreId);
   assert.ok(firstAll&&secondAll);assert.notEqual(firstAll.id,secondAll.id);
+  const familyAssignments=(await parent('/dashboard?child='+ch.id)).familyAssignments;
+  assert.ok(familyAssignments.some(x=>x.id===firstAll.id&&x.child_id===ch.id));
+  assert.ok(familyAssignments.some(x=>x.id===secondAll.id&&x.child_id===child2.id));
+  assert.equal((await kid('/dashboard')).familyAssignments,undefined);
+  assert.equal((await other('/dashboard')).familyAssignments.length,0);
   await parent('/chores/archive',{id:allBefore.choreId});
   assert.equal((await kid('/dashboard')).chores.length,0);
   const multi=await parent('/items',{kind:'chore',scope:'selected',childIds:[ch.id,child2.id],name:'Selected children',points:3},201);
