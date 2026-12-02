@@ -85,7 +85,7 @@ function ButtonVolumeSettings({profile,busy,onSave,live=false}:{profile:VoicePre
  useEffect(()=>{setValue(saved);},[saved]);
  useEffect(()=>{if(live)setButtonVolume(value);return()=>{if(live)setButtonVolume(saved);};},[value,saved,live]);
  return <section className="voice-settings"><h2>Button sound</h2><p>Adjust the click volume. 0% is silent.</p><form className="item-form" onSubmit={async e=>{e.preventDefault();setMessage('');if(await onSave(value))setMessage('Volume saved.');}}>
- <label>Volume <strong>{value}%</strong><input aria-label="Button sound volume" type="range" min="0" max="100" step="5" value={value} disabled={busy} onChange={e=>{setValue(Number(e.target.value));setMessage('');}}/></label>
+ <label>Volume <strong>{value}%</strong><input aria-label="Button sound volume" type="range" min="0" max="100" step="1" value={value} disabled={busy} onChange={e=>{setValue(Number(e.target.value));setMessage('');}}/></label>
  <div className="form-actions"><button type="button" data-silent-click className="speak-button" disabled={value===0} onClick={()=>previewButtonSound(value)}>Test sound</button><button type="button" className="speak-button" onClick={()=>{setValue(50);setMessage('');}}>Reset to 50%</button></div>
  <button className="add-item" disabled={busy}>Save volume</button>{message&&<p role="status">{message}</p>}</form></section>;
 }

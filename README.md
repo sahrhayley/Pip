@@ -56,3 +56,5 @@ Every enabled button, including navigation, emoji selectors, chore cards and mod
 
 ## Button sound volume
 Apply `database/009_button_volume.sql`. Each profile has a saved button volume (default 50%, 0% mute), editable in Profile or by a parent managing a child. The setting synchronizes across devices; Web Audio gain controls the bundled click after decoding. Browser audio permissions and system volume still apply. Completion and voice volumes are independent.
+
+Button volume uses a cubic loudness taper with 1% slider increments, and Web Audio gain for every click (including the test button). This avoids mobile browsers that ignore HTML audio volume. If Web Audio is unsupported or blocked, the click stays silent instead of playing at uncontrolled volume.
