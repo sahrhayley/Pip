@@ -119,6 +119,17 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   assert.equal((await kid2('/dashboard')).lifetime,15);
   await parent('/chores/archive',{id:shared.choreId});
   const task=await parent('/items',{kind:'chore',childId:ch.id,name:'Test chore',points:100,icon:'⭐',color:'#b6ffcc'},201);
+  const multiReward=await parent('/items',{kind:'goal',childIds:[ch.id,child2.id,ch.id],name:'Both children reward',points:5},201);
+  assert.equal(multiReward.goalIds.length,2);
+  const reward1=(await kid('/dashboard')).goals.find(x=>x.name==='Both children reward');
+  const reward2=(await kid2('/dashboard')).goals.find(x=>x.name==='Both children reward');
+  assert.ok(reward1&&reward2);assert.notEqual(reward1.id,reward2.id);
+  await other('/items',{kind:'goal',childIds:[ch.id,child2.id],name:'Forbidden',points:5},404);
+  await parent('/items',{kind:'goal',childIds:[],name:'Nobody',points:5},400);
+  await kid('/redeem',{id:reward2.id,requestKey:randomUUID()},404);
+  await parent('/items/archive',{kind:'goal',id:reward1.id,childId:ch.id});
+  assert.ok((await kid2('/dashboard')).goals.some(x=>x.id===reward2.id));
+  await parent('/items/archive',{kind:'goal',id:reward2.id,childId:child2.id});
   const goal=await parent('/items',{kind:'goal',childId:ch.id,name:'Test reward',points:60,icon:'🎁'},201);
   let d=await kid('/dashboard');assert.equal(d.chores[0].id,task.id);assert.equal(d.goals[0].id,goal.id);
   assert.equal(d.chores[0].media_id,null);

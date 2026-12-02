@@ -310,9 +310,18 @@ export function createApi(options={}) {
     await audit(db,s,'create','chore',c.id);
     return {id:assignments[0]||c.id,choreId:c.id,assignmentIds:assignments};
    }
-   const ch=await child(db,req,b.childId),cs=await settings(db,s,ch.id);
-   const p=await one(db,'INSERT INTO prizes(family_id,title,emoji,color,currency_id,cost,media_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[s.family_id,name,icon,color,cs.currency_id,points,media]);
-   const g=await one(db,'INSERT INTO goals(family_id,child_id,prize_id) VALUES($1,$2,$3) RETURNING id',[s.family_id,ch.id,p.id]);await audit(db,s,'create','goal',g.id,ch.id);return g;
+   const requested=b.childIds??(b.childId?[b.childId]:[]);
+   if(!Array.isArray(requested)||!requested.length||requested.length>200)fail(400,'Select at least one child.');
+   const ids=[...new Set(requested.map(uid))];
+   const targets=await many(db,'SELECT ch.id,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.active AND ch.id=ANY($2::uuid[]) ORDER BY ch.created_at',[s.family_id,ids]);
+   if(targets.length!==ids.length)fail(404,'Child not found.');
+   if(targets.some(t=>t.currency_id!==targets[0].currency_id))fail(409,'These children use different reward currencies. Create separate rewards for each currency.');
+   const goalIds=[];
+   for(const target of targets){
+    const p=await one(db,'INSERT INTO prizes(family_id,title,emoji,color,currency_id,cost,media_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[s.family_id,name,icon,color,target.currency_id,points,media]);
+    const g=await one(db,'INSERT INTO goals(family_id,child_id,prize_id) VALUES($1,$2,$3) RETURNING id',[s.family_id,target.id,p.id]);await audit(db,s,'create','goal',g.id,target.id);goalIds.push(g.id);
+   }
+   return {id:goalIds[0],goalIds};
   });res.status(201).json(result);
  }));
  app.post('/chores/archive',auth,wrap(async(req,res)=>{
@@ -380,9 +389,9 @@ export function createApi(options={}) {
   const s=req.actor;if(!s.child_id)fail(403,'Sign in as the child to request a reward.');const id=uid(req.body.id),key=uid(req.body.requestKey);
   await tx(async db=>{await familyLock(db,s);const ch=await child(db,req),cs=await settings(db,s,ch.id);
    const previous=await one(db,'SELECT id FROM redemptions WHERE request_key=$1 AND family_id=$2 AND child_id=$3',[key,s.family_id,ch.id]);if(previous)return;
-   const g=await one(db,"SELECT g.id,p.id prize_id,p.currency_id,p.cost FROM goals g JOIN prizes p ON p.id=g.prize_id WHERE g.id=$1 AND g.family_id=$2 AND g.child_id=$3 AND g.status='active' AND p.active AND p.currency_id=$4",[id,s.family_id,ch.id,cs.currency_id]);if(!g)fail(404,'Goal not found.');
+   const g=await one(db,"SELECT g.id,p.id prize_id,p.currency_id,p.cost FROM goals g JOIN prizes p ON p.id=g.prize_id WHERE g.id=$1 AND g.family_id=$2 AND g.child_id=$3 AND g.status='active' AND p.active AND p.currency_id=$4",[id,s.family_id,ch.id,cs.currency_id]);if(!g)fail(404,'Reward not found.');
    const existing=await one(db,"SELECT id FROM redemptions WHERE family_id=$1 AND child_id=$2 AND prize_id=$3 AND status IN ('pending','approved','fulfilled')",[s.family_id,ch.id,g.prize_id]);if(existing)fail(409,'Reward already requested.');
-   const bal=await one(db,'SELECT balance FROM reward_balances WHERE family_id=$1 AND child_id=$2 AND currency_id=$3',[s.family_id,ch.id,g.currency_id]);if(BigInt(bal?.balance||0)<BigInt(g.cost))fail(409,'Not enough points.');
+   const bal=await one(db,'SELECT balance FROM reward_balances WHERE family_id=$1 AND child_id=$2 AND currency_id=$3',[s.family_id,ch.id,g.currency_id]);if(BigInt(bal?.balance||0)<BigInt(g.cost))fail(409,'Not enough rewards.');
    const r=await one(db,'INSERT INTO redemptions(family_id,child_id,prize_id,currency_id,cost,status,request_key) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[s.family_id,ch.id,g.prize_id,g.currency_id,g.cost,cs.require_redemption_approval?'pending':'approved',key]);
    // Reserve funds immediately, including pending requests; rejected requests refund atomically.
    await db.query("INSERT INTO reward_transactions(family_id,child_id,currency_id,amount,kind,redemption_id,request_key) VALUES($1,$2,$3,-$4::bigint,'redemption',$5,$6)",[s.family_id,ch.id,g.currency_id,g.cost,r.id,randomUUID()]);

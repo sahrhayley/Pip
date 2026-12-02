@@ -44,3 +44,6 @@ Apply `database/007_shared_chores.sql`. Add Chore supports individual assignment
 
 ## Undo chore completion
 Apply `database/008_chore_undo.sql`. Parents can undo any completion in their family for the current scheduled day; children can undo only their own. Pending submissions reopen without a reward adjustment. Approved completions are reversed with a linked ledger adjustment, preserving original transactions and audit history. Re-completion earns the reward once again; balance, lifetime and today's earnings include reversals and recredits. Undo cannot make the child's balance negative. Shared chores reopen for all eligible children.
+
+## Rewards for selected children
+The Rewards screen replaces the former Goals label. Parents can choose one or several existing children using checkboxes; the currently selected child is checked initially. Each selected child receives a separate prize and goal with independent balances, approval and redemption history. Multi-child rewards require a common currency. Existing goal records and API names remain compatible; no migration is required.
