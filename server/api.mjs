@@ -13,7 +13,7 @@ const uid = v => { if(typeof v!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4
 const amount = v => { if(!Number.isSafeInteger(v)||v<1||v>100000000) fail(400,'Enter a positive whole number.'); return v; };
 const email = v => { const x=str(v,254).toLowerCase(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)) fail(400,'Enter a valid email.'); return x; };
 const password = v => { if(typeof v!=='string'||v.length<12||v.length>256) fail(400,'Use a password of 12–256 characters.'); return v; };
-const picturePassword = v => { if(!Array.isArray(v)||v.length!==6||v.some(x=>!pictures.includes(x))) fail(400,'Choose six pictures in order.'); return JSON.stringify(v); };
+const picturePassword = v => { if(!Array.isArray(v)||![3,6].includes(v.length)||v.some(x=>!pictures.includes(x))) fail(400,'Choose three or six pictures in order.'); return JSON.stringify(v); };
 async function encode(secret) {
  const salt=randomBytes(16).toString('hex');
  const key=await scrypt(secret,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024});
@@ -51,7 +51,7 @@ export function createApi(options={}) {
  const settings=async(db,s,id)=>{const r=await one(db,'SELECT * FROM child_settings WHERE family_id=$1 AND child_id=$2',[s.family_id,id]);if(!r)fail(409,'Child settings are missing.');return r;};
  const dateFor=async(db,s)=> (await one(db,"SELECT (now() AT TIME ZONE timezone)::date::text AS day FROM families WHERE id=$1",[s.family_id])).day;
  const audit=(db,s,action,type,id,childId=null)=>db.query('INSERT INTO audit_log(family_id,parent_id,child_id,action,entity_type,entity_id) VALUES($1,$2,$3,$4,$5,$6)',[s.family_id,s.parent_id,childId||s.child_id,action,type,id]);
- const rate=async(db,bucket,limit)=>{const r=await one(db,"INSERT INTO pip_login_attempts(bucket,attempts,reset_at) VALUES($1,1,now()+interval '15 minutes') ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN pip_login_attempts.reset_at<=now() THEN 1 ELSE pip_login_attempts.attempts+1 END,reset_at=CASE WHEN pip_login_attempts.reset_at<=now() THEN excluded.reset_at ELSE pip_login_attempts.reset_at END RETURNING attempts",[hash(bucket)]);return r.attempts<=limit;};
+ const rate=async(db,bucket,limit,minutes=15)=>{const r=await one(db,"INSERT INTO pip_login_attempts(bucket,attempts,reset_at) VALUES($1,1,now()+$2::int*interval '1 minute') ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN pip_login_attempts.reset_at<=now() THEN 1 ELSE pip_login_attempts.attempts+1 END,reset_at=CASE WHEN pip_login_attempts.reset_at<=now() THEN excluded.reset_at ELSE pip_login_attempts.reset_at END RETURNING attempts",[hash(bucket),minutes]);return r.attempts<=limit;};
  const actorInfo=async(s)=>{if(!s)return null;const profile=await one(pool,s.parent_id?'SELECT id,display_name,emoji,theme,avatar_media_id FROM parents WHERE id=$1 AND family_id=$2':'SELECT id,display_name,emoji,theme,avatar_media_id FROM children WHERE id=$1 AND family_id=$2',[s.parent_id||s.child_id,s.family_id]);return {...profile,role:s.parent_id?'parent':'child',family_id:s.family_id};};
 
  app.use((req,res,next)=>{res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');if(!pool)return res.status(503).json({error:'DATABASE_URL is not configured on the server.'});if(!['GET','HEAD','OPTIONS'].includes(req.method)){const origin=req.get('origin');const host=req.get('host');const allowed=options.origin?[options.origin]:secure?['https://'+host]:['http://'+host,'https://'+host];if(!origin||!allowed.includes(origin)||!req.is('application/json'))return res.status(403).json({error:'Request origin or content type not allowed.'});}next();});
@@ -75,12 +75,13 @@ export function createApi(options={}) {
   const isChild=req.body.role==='child';
   const login=isChild?str(req.body.login,64).toLowerCase():email(req.body.login);
   const secret=isChild?picturePassword(req.body.pictures):str(req.body.password,256);
-  if(!await rate(pool,'ip:'+req.ip,60)||!await rate(pool,'login:'+login,8))fail(429,'Too many attempts. Try again in 15 minutes.');
+  if(!await rate(pool,'ip:'+req.ip,60)||!await rate(pool,'login:'+login,isChild?5:8))fail(429,'Too many attempts. Try again in 15 minutes.');
+  if(isChild&&!await rate(pool,'child-daily:'+login,20,1440))fail(429,'Too many attempts today. Ask your parent for help.');
   const c=await one(pool,'SELECT c.*,ch.active FROM pip_credentials c LEFT JOIN children ch ON ch.id=c.child_id WHERE c.login=$1',[login]);
   const ok=await verify(secret,c?.password_hash||dummy);
   if(!ok||!c||(isChild?!c.child_id||!c.active:!c.parent_id))fail(401,'Login details do not match.');
   const t=await tx(async db=>{await db.query('SELECT id FROM families WHERE id=$1 FOR UPDATE',[c.family_id]);const fresh=await one(db,'SELECT c.password_hash,ch.active FROM pip_credentials c LEFT JOIN children ch ON ch.id=c.child_id WHERE c.id=$1',[c.id]);if(!fresh||fresh.password_hash!==c.password_hash||(isChild&&!fresh.active))fail(401,'Login details changed. Try signing in again.');return loginSession(db,res,c.id,token(req));});
-  await pool.query('DELETE FROM pip_login_attempts WHERE bucket=$1',[hash('login:'+login)]);
+  await pool.query('DELETE FROM pip_login_attempts WHERE bucket IN ($1,$2)',[hash('login:'+login),hash('child-daily:'+login)]);
   res.cookie(cookieName,t,cookieOptions).json({ok:true});
  }));
  app.post('/forgot-password',wrap(async(req,res)=>{
@@ -160,7 +161,7 @@ export function createApi(options={}) {
  }));
  app.post('/children/reset',auth,wrap(async(req,res)=>{
   parent(req);const encoded=await encode(picturePassword(req.body.pictures)),s=req.actor;
-  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,req.body.childId);const c=await one(db,'UPDATE pip_credentials SET password_hash=$1 WHERE family_id=$2 AND child_id=$3 RETURNING id',[encoded,s.family_id,ch.id]);if(!c)fail(404,'Child login not found.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[c.id]);await db.query('DELETE FROM pip_login_attempts WHERE bucket=$1',[hash('login:'+(await one(db,'SELECT login FROM pip_credentials WHERE id=$1',[c.id])).login)]);await audit(db,s,'reset_picture_password','child',ch.id,ch.id);});res.json({ok:true});
+  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,req.body.childId);const c=await one(db,'UPDATE pip_credentials SET password_hash=$1 WHERE family_id=$2 AND child_id=$3 RETURNING id',[encoded,s.family_id,ch.id]);if(!c)fail(404,'Child login not found.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[c.id]);const login=(await one(db,'SELECT login FROM pip_credentials WHERE id=$1',[c.id])).login;await db.query('DELETE FROM pip_login_attempts WHERE bucket IN ($1,$2)',[hash('login:'+login),hash('child-daily:'+login)]);await audit(db,s,'reset_picture_password','child',ch.id,ch.id);});res.json({ok:true});
  }));
  app.post('/password',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,old=str(req.body.currentPassword,256),next=password(req.body.newPassword);

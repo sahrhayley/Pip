@@ -45,9 +45,11 @@ async function readImage(file?:File|null):Promise<string|undefined>{
 function Art({emoji,media,className=''}:{emoji:string;media?:string|null;className?:string}){
  return media?<img className={'pip-art '+className} src={'/api/media/'+media} alt="" />:<span className={className}>{emoji}</span>;
 }
-function PicturePicker({value,onChange}:{value:string[];onChange:(v:string[])=>void}){
- return <div><p>Choose six pictures in order. Remember your sequence!</p><div className="picture-slots" aria-label={value.length+' of 6 pictures selected'}>{Array.from({length:6},(_,i)=><span key={i}>{value[i]?'●':'○'}</span>)}</div><div className="emoji-grid">{pictures.map(p=><button type="button" key={p} aria-label={'Choose '+p} disabled={value.length>=6} onClick={()=>onChange([...value,p])}>{p}</button>)}</div><div className="form-actions"><button type="button" onClick={()=>onChange(value.slice(0,-1))}>Undo</button><button type="button" onClick={()=>onChange([])}>Clear</button></div></div>;
+function PicturePicker({value,onChange,length=3,showPictures=false}:{value:string[];onChange:(v:string[])=>void;length?:3|6;showPictures?:boolean}){
+ return <div className="picture-picker"><p>Tap {length===3?'three':'six'} pictures in order.</p><div className="picture-slots" aria-label={value.length+' of '+length+' pictures selected'}>{Array.from({length},(_,i)=><span className={value[i]?'filled':''} key={i}>{value[i]?(showPictures?value[i]:'✓'):i+1}</span>)}</div><div className="emoji-grid">{pictures.map(p=><button type="button" key={p} aria-label={'Choose '+p} disabled={value.length>=length} onClick={()=>onChange([...value,p])}>{p}</button>)}</div><div className="form-actions"><button type="button" disabled={!value.length} onClick={()=>onChange(value.slice(0,-1))}>Undo</button><button type="button" disabled={!value.length} onClick={()=>onChange([])}>Clear</button></div></div>;
 }
+function rememberedChildCode(){try{return localStorage.getItem('pip.childLoginCode')||'';}catch{return '';}}
+function rememberChildCode(code:string){try{if(code)localStorage.setItem('pip.childLoginCode',code);else localStorage.removeItem('pip.childLoginCode');}catch{}}
 function Recovery({resetToken,onClose}:{resetToken:string|null;onClose:()=>void}){
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  async function submit(e:FormEvent){
@@ -62,13 +64,14 @@ function Recovery({resetToken,onClose}:{resetToken:string|null;onClose:()=>void}
  {notice&&<p className="pip-notice" role="status">{notice}</p>}<button className="text-action" onClick={onClose}>Back to sign in</button></section></main>;
 }
 function Login({onLogin,onForgot}:{onLogin:()=>Promise<void>;onForgot:()=>void}){
- const [mode,setMode]=useState<'parent'|'child'|'register'>('parent');
- const [login,setLogin]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[family,setFamily]=useState('');
+ const [mode,setMode]=useState<'parent'|'child'|'register'>(()=>rememberedChildCode()?'child':'parent');
+ const [pictureLength,setPictureLength]=useState<3|6>(3),[remember,setRemember]=useState(()=>!!rememberedChildCode());
+ const [login,setLogin]=useState(()=>rememberedChildCode()),[password,setPassword]=useState(''),[name,setName]=useState(''),[family,setFamily]=useState('');
  const [sequence,setSequence]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
- function changeMode(m:typeof mode){setMode(m);setPassword('');setSequence([]);setLogin('');setError('');}
+ function changeMode(m:typeof mode){setMode(m);setPassword('');setSequence([]);setPictureLength(3);setLogin(m==='child'?rememberedChildCode():'');setError('');}
  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{
  if(mode==='register')await request('/register',{email:login,password,name,family});
- else await request('/login',{role:mode,login,password,pictures:sequence});
+ else {await request('/login',{role:mode,login,password,pictures:sequence});if(mode==='child')rememberChildCode(remember?login.trim().toLowerCase():'');}
  setPassword('');setSequence([]);await onLogin();
  }catch(e){setError(msg(e));setSequence([]);}finally{setBusy(false);}}
  return <main className="pip-shell login-shell"><header className="pip-header"><h1>Pip<span>.</span></h1></header><section className="hero"><h2>Little steps. Big rewards.</h2><p>A place to grow, earn and play.</p></section><section className="panel">
@@ -77,9 +80,9 @@ function Login({onLogin,onForgot}:{onLogin:()=>Promise<void>;onForgot:()=>void})
  <form className="item-form" onSubmit={submit}>
  {mode==='register'&&<><label>Your name<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label><label>Family name<input required maxLength={80} value={family} onChange={e=>setFamily(e.target.value)}/></label></>}
  <label>{mode==='child'?'Your login code':'Email'}<input type={mode==='child'?'text':'email'} autoComplete="username" autoCapitalize="none" spellCheck={false} required value={login} onChange={e=>setLogin(e.target.value)} placeholder={mode==='child'?'Ask your parent for your code':'you@example.com'}/></label>
- {mode==='child'?<PicturePicker value={sequence} onChange={setSequence}/>:<label>Password<input type="password" autoComplete={mode==='register'?'new-password':'current-password'} required minLength={mode==='register'?12:undefined} maxLength={256} value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'?'At least 12 characters':''}/></label>}
+ {mode==='child'?<><label className="toggle-row"><input type="checkbox" checked={remember} onChange={e=>{setRemember(e.target.checked);if(!e.target.checked)rememberChildCode('');}}/> Remember my login code on this device</label><PicturePicker value={sequence} onChange={setSequence} length={pictureLength}/><button type="button" className="text-action" onClick={()=>{setPictureLength(pictureLength===3?6:3);setSequence([]);setError('');}}>{pictureLength===3?'My old password has six pictures':'Use three pictures instead'}</button></>:<label>Password<input type="password" autoComplete={mode==='register'?'new-password':'current-password'} required minLength={mode==='register'?12:undefined} maxLength={256} value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='register'?'At least 12 characters':''}/></label>}
  {error&&<p role="alert" className="pip-error">{error}</p>}
- <button className="complete-btn" disabled={busy||(mode==='child'&&sequence.length!==6)}>{busy?'Please wait…':mode==='register'?'Create family':'Sign in'}</button>
+ <button className="complete-btn" disabled={busy||(mode==='child'&&sequence.length!==pictureLength)}>{busy?'Please wait…':mode==='register'?'Create family':'Sign in'}</button>
  </form>
  {mode==='parent'&&<button className="text-action" onClick={onForgot}>Forgot password?</button>}
  {mode!=='child'&&<button className="text-action" onClick={()=>changeMode(mode==='register'?'parent':'register')}>{mode==='register'?'Already have an account? Sign in':'New to Pip? Create a family'}</button>}
@@ -192,7 +195,7 @@ function ChildForm({mode,busy,close,onSave}:{mode:'create'|'reset';busy:boolean;
  const [name,setName]=useState(''),[emoji,setEmoji]=useState('🌱'),[sequence,setSequence]=useState<string[]>([]),[confirmSequence,setConfirmSequence]=useState<string[]>([]),[error,setError]=useState('');
  return <div className="modal-shade" onClick={close}><section className="task-modal scroll-modal" role="dialog" aria-modal="true" aria-label={mode==='create'?'Add child':'Reset picture password'} onClick={e=>e.stopPropagation()}><button className="close-modal" aria-label="Close" onClick={close}>×</button><h2>{mode==='create'?'Add child':'Reset picture password'}</h2><form className="item-form" onSubmit={async e=>{e.preventDefault();if(sequence.join('|')!==confirmSequence.join('|')){setError('The picture sequences do not match.');return;}if(!await onSave(name,emoji,sequence))setError('Unable to save. See the dashboard error.');}}>
  {mode==='create'&&<><label>Child display name<input value={name} required maxLength={80} onChange={e=>setName(e.target.value)}/></label><label>Profile emoji<input value={emoji} maxLength={32} required onChange={e=>setEmoji(e.target.value)}/></label></>}
- <strong>Picture password</strong><PicturePicker value={sequence} onChange={setSequence}/><strong>Confirm the same six pictures</strong><PicturePicker value={confirmSequence} onChange={setConfirmSequence}/>{error&&<p role="alert" className="pip-error">{error}</p>}<button className="complete-btn" disabled={busy||sequence.length!==6||confirmSequence.length!==6}>{mode==='create'?'Create child':'Save new password'}</button></form></section></div>;
+ <strong>Picture password</strong><PicturePicker value={sequence} onChange={setSequence} showPictures/><strong>Confirm the same three pictures</strong><PicturePicker value={confirmSequence} onChange={setConfirmSequence} showPictures/>{error&&<p role="alert" className="pip-error">{error}</p>}<button className="complete-btn" disabled={busy||sequence.length!==3||confirmSequence.length!==3}>{mode==='create'?'Create child':'Save new password'}</button></form></section></div>;
 }
 function BalanceForm({busy,currency,onSave}:{busy:boolean;currency?:Currency;onSave:(amount:number,note:string,bonus:boolean)=>Promise<boolean>}){
  const [amount,setAmount]=useState(''),[note,setNote]=useState(''),[bonus,setBonus]=useState(false);

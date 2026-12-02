@@ -22,7 +22,7 @@ test('parent and child accounts, isolation, rewards, images and sessions', {skip
  }
  const parent=client(),other=client(),kid=client(),kid2=client(),secondParent=client();
  const seq=['🐱','🦊','🐸','🦄','🐙','🐼'];
- const replacement=['🐝','🐢','🍉','🚀','⭐','🌈'];
+ const replacement=['🐝','🐢','🍉'];
  const parentEmail=randomUUID()+'@example.test';
  const password='test-password-only-12345';
  const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2sAAAAASUVORK5CYII=';

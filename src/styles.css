@@ -65,3 +65,9 @@ body:has(.themed-shell) {background:linear-gradient(180deg,color-mix(in srgb,var
 .themed-shell nav button {flex:1;min-width:0;padding:8px 2px;}
 .themed-shell .modal-shade {overflow:auto;}
 @media(max-width:480px){.themed-shell {padding-left:12px;padding-right:12px;}.task-card .add-item {font-size:12px;padding:8px 5px;margin:0;}.child-selector .add-item {font-size:13px;}.hero .balance-grid {gap:8px;}}
+
+.picture-picker .emoji-grid {gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));}
+.picture-picker .emoji-grid button {min-height:58px;font-size:clamp(28px,8vw,40px);padding:8px 2px;}
+.picture-picker .picture-slots {flex-wrap:wrap;margin:12px 0;}
+.picture-picker .picture-slots span {display:grid;place-items:center;width:44px;height:44px;border:2px dashed #b6b0e6;border-radius:13px;background:#f7f5ff;font-size:22px;font-weight:800;}
+.picture-picker .picture-slots span.filled {border-style:solid;border-color:#6266f1;background:#e7e4ff;}
