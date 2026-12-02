@@ -637,7 +637,16 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .chore-reward-star{width:clamp(36px,5.5vw,58px);height:auto;flex-shrink:0;}
 .chore-reward-symbol{font-size:clamp(24px,4vw,40px);line-height:1.2;overflow-wrap:anywhere;}
 .chore-reward-amount{font-size:clamp(26px,4.4vw,40px);font-weight:750;line-height:1.15;overflow-wrap:anywhere;min-width:0;}
-.illustrated-chore-card .chore-flip-front .chore-front-status{font-weight:800;padding:4px 8px;border-radius:10px;background:#ffffffc9;color:#272339;font-size:13px;max-width:100%;}
+.illustrated-chore-card .chore-flip-front .chore-front-status{
+ position:absolute;bottom:9px;left:9px;display:flex;align-items:center;justify-content:center;
+ min-height:38px;max-width:calc(100% - 70px);font-weight:800;padding:6px 10px;border-radius:12px;
+ background:#ffffffc9;color:#272339;font-size:15px;line-height:1.2;text-align:left;overflow-wrap:anywhere;
+}
+/* Longer statuses reserve extra space so neither the reward nor speaker overlaps. */
+.illustrated-chore-card .chore-flip-front>.chore-card-toggle:has(.chore-front-status):not(.pip-action-button){padding-bottom:88px;}
+@media(max-width:480px){
+ .illustrated-chore-card .chore-flip-front>.chore-card-toggle:has(.chore-front-status):not(.pip-action-button){padding-bottom:96px;}
+}
 .illustrated-chore-card .chore-flip-front>.card-speaker{
  top:auto;bottom:9px;right:9px;
  background:color-mix(in srgb,var(--pip-control-color) 60%,white);
