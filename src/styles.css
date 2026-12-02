@@ -305,3 +305,24 @@ input:is([type=checkbox],[type=radio]):active{scale:.94;}
  button:not(.pip-action-button),input,select,textarea{transition:none!important;translate:none!important;scale:none!important;}
  button:not(.pip-action-button)::after{animation:none!important;}
 }
+
+/* A chore expands inside its own colored card, never in a modal. */
+.chore-grid:has(>.chore-card-shell.is-expanded){align-items:start;}
+.chore-card-shell{--pip-control-depth:color-mix(in srgb,var(--pip-control-color) 65%,#33243a);border-radius:23px;min-width:0;}
+.chore-card-shell>.chore-card-toggle:not(.pip-action-button){--pip-control-color:inherit;position:relative;padding-bottom:31px;}
+.chore-expand-chevron{position:absolute;bottom:9px;right:12px;width:18px;height:18px;opacity:.75;transition:transform .24s ease;pointer-events:none;}
+.chore-card-shell.is-expanded{background:var(--pip-control-color);border:2px solid #ffffffa0;box-shadow:-3px 4px 0 color-mix(in srgb,var(--pip-control-depth) 36%,transparent),-6px 8px 6px color-mix(in srgb,var(--pip-control-depth) 18%,transparent),inset 0 2px 3px #ffffff88;}
+.chore-card-shell.is-expanded>.chore-card-toggle:not(.pip-action-button){height:auto;min-height:0;background-color:transparent!important;background-image:none;border:0;box-shadow:none;transform:none;translate:none;scale:none;border-radius:21px 21px 0 0;}
+.chore-card-shell.is-expanded .chore-expand-chevron{transform:rotate(180deg);}
+.chore-inline-details{display:flex;flex-direction:column;align-items:flex-start;gap:9px;position:relative;padding:12px 13px 16px;margin:0 8px 8px;border-top:1px solid #25233c20;background:linear-gradient(180deg,#ffffff25,transparent);border-radius:0 0 16px 16px;overflow-wrap:anywhere;animation:chore-inline-reveal .26s ease both;color:#272339;}
+.chore-inline-details p{font-size:13px;line-height:1.4;color:inherit;margin:0;}
+.chore-inline-details .chore-for-child{font-weight:750;}
+.chore-inline-details .pip-action-button.complete-btn{width:100%;margin:4px 0 7px;min-height:46px;font-size:13px;}
+.chore-inline-details .pip-action-content{padding:9px 6px;gap:4px;}
+.chore-inline-details .pip-action-arrow{flex-basis:12px;}
+.chore-inline-details .pip-action-arrow>span{width:12px;}
+.chore-inline-details .pip-action-arrow>span::before,.chore-inline-details .pip-action-arrow>span::after{width:6px;}
+.chore-inline-details .undo-chore{width:100%;max-width:100%;font-size:12px;justify-content:center;gap:5px;padding:7px 5px;}
+@keyframes chore-inline-reveal{from{opacity:0;transform:translateY(-5px);}to{opacity:1;transform:translateY(0);}}
+@media(max-width:480px){.chore-inline-details{padding:9px 6px 12px;margin:0 5px 5px;}.chore-inline-details .pip-action-arrow{display:none;}}
+@media(prefers-reduced-motion:reduce){.chore-expand-chevron{transition:none;}.chore-inline-details{animation:none;}}
