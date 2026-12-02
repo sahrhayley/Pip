@@ -255,11 +255,14 @@ export function createApi(options={}) {
  }));
  app.post('/settings',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor;
-  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,req.body.childId);const current=await settings(db,s,ch.id);const ca=req.body.requireChoreApproval??current.require_chore_approval,ra=req.body.requireRedemptionApproval??current.require_redemption_approval,cur=req.body.currencyId??current.currency_id;
+  await tx(async db=>{await familyLock(db,s);
+   if(req.body.allChildren===true&&req.body.childId!==undefined)fail(400,'Choose individual or all children, not both.');
+   const targets=req.body.allChildren===true?await many(db,'SELECT id FROM children WHERE family_id=$1 AND active ORDER BY id',[s.family_id]):[await child(db,req,req.body.childId)];
+   for(const ch of targets){const current=await settings(db,s,ch.id);const ca=req.body.requireChoreApproval??current.require_chore_approval,ra=req.body.requireRedemptionApproval??current.require_redemption_approval,cur=req.body.currencyId??current.currency_id;
    if(typeof ca!=='boolean'||typeof ra!=='boolean')fail(400,'Invalid settings.');
    if(!await one(db,'SELECT id FROM currencies WHERE id=$1 AND family_id=$2',[uid(cur),s.family_id]))fail(404,'Currency not found.');
    if(cur!==current.currency_id && await one(db,"SELECT id FROM chore_assignments WHERE child_id=$1 AND active UNION ALL SELECT id FROM goals WHERE child_id=$1 AND status='active' UNION ALL SELECT id FROM chore_completions WHERE child_id=$1 AND status='pending' UNION ALL SELECT id FROM redemptions WHERE child_id=$1 AND status IN ('pending','approved') LIMIT 1",[ch.id]))fail(409,'Archive active chores and goals and resolve pending approvals before switching currency.');
-   await db.query('UPDATE child_settings SET require_chore_approval=$1,require_redemption_approval=$2,currency_id=$3 WHERE family_id=$4 AND child_id=$5',[ca,ra,cur,s.family_id,ch.id]);await audit(db,s,'update','settings',ch.id,ch.id);
+   await db.query('UPDATE child_settings SET require_chore_approval=$1,require_redemption_approval=$2,currency_id=$3 WHERE family_id=$4 AND child_id=$5',[ca,ra,cur,s.family_id,ch.id]);await audit(db,s,'update','settings',ch.id,ch.id);}
   });res.json({ok:true});
  }));
  app.post('/currencies',auth,wrap(async(req,res)=>{parent(req);const s=req.actor;const kind=req.body.kind;if(!['token','money'].includes(kind))fail(400,'Invalid currency type.');const minor=kind==='money'?2:0;const result=await one(pool,'INSERT INTO currencies(family_id,name,symbol,kind,minor_units) VALUES($1,$2,$3,$4,$5) RETURNING id',[s.family_id,str(req.body.name,40),str(req.body.symbol,8),kind,minor]);res.status(201).json(result);}));
@@ -268,6 +271,7 @@ export function createApi(options={}) {
   if(!Number.isInteger(volume)||volume<0||volume>100)fail(400,'Volume must be between 0 and 100.');
   await tx(async db=>{
    await familyLock(db,s);
+   if(b.allChildren===true){parent(req);if(b.childId!==undefined)fail(400,'Choose individual or all children, not both.');await db.query('UPDATE children SET button_volume=$1 WHERE family_id=$2 AND active',[volume,s.family_id]);return;}
    let table=s.parent_id?'parents':'children',id=s.parent_id||s.child_id;
    if(b.childId!==undefined){parent(req);const ch=await child(db,req,b.childId);table='children';id=ch.id;}
    const updated=await one(db,'UPDATE '+table+' SET button_volume=$1 WHERE family_id=$2 AND id=$3 RETURNING id',[volume,s.family_id,id]);
@@ -280,6 +284,7 @@ export function createApi(options={}) {
   if(typeof voice!=='string'||voice.length>500||typeof rateValue!=='number'||!Number.isFinite(rateValue)||rateValue<0.7||rateValue>1.3||typeof pitch!=='number'||!Number.isFinite(pitch)||pitch<0.7||pitch>1.3)fail(400,'Invalid voice settings.');
   await tx(async db=>{
    await familyLock(db,s);
+   if(b.allChildren===true){parent(req);if(b.childId!==undefined)fail(400,'Choose individual or all children, not both.');await db.query('UPDATE children SET speech_voice=$1,speech_rate=$2,speech_pitch=$3 WHERE family_id=$4 AND active',[voice,rateValue,pitch,s.family_id]);return;}
    let table=s.parent_id?'parents':'children',id=s.parent_id||s.child_id;
    if(b.childId!==undefined){parent(req);const ch=await child(db,req,b.childId);table='children';id=ch.id;}
    const updated=await one(db,'UPDATE '+table+' SET speech_voice=$1,speech_rate=$2,speech_pitch=$3 WHERE family_id=$4 AND id=$5 RETURNING id',[voice,rateValue,pitch,s.family_id,id]);

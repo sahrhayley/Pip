@@ -532,3 +532,12 @@ button.pip-select-trigger:not(.pip-action-button)::after,
 
 .reward-child-group .goal-intro{font-size:16px;font-weight:700;}.reward-grid .task-card strong{font-size:20px;overflow-wrap:anywhere;}.reward-grid .point-pill{font-size:15px;white-space:normal;overflow-wrap:anywhere;max-width:100%;}.reward-history .manage-row{flex-wrap:wrap;}.reward-history h2{font-size:19px;}
 @media(min-width:680px){.reward-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+/* All-child settings keep individual controls in clearly labeled cards. */
+.child-settings-card,.bulk-child-settings{margin-top:18px;padding:16px;border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 24%,transparent);border-radius:20px;background:color-mix(in srgb,var(--pip-bg,#faf3ff) 58%,white);}
+.child-settings-card>h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:21px;color:color-mix(in srgb,var(--pip-primary,#8250b8) 75%,#25233c);}
+.bulk-child-settings>h3{margin:0 0 8px;font-size:19px;}
+.bulk-child-settings h4{margin:16px 0 6px;}
+.bulk-child-settings>p{font-size:14px;line-height:1.45;}
+.bulk-child-settings>label,.child-settings-card>label:not(.toggle-row){display:flex;flex-direction:column;gap:6px;font-weight:650;margin:14px 0;}
+@media(max-width:480px){.child-settings-card,.bulk-child-settings{padding:12px;}}
