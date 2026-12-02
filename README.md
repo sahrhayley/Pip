@@ -58,3 +58,6 @@ Every enabled button, including navigation, emoji selectors, chore cards and mod
 Apply `database/009_button_volume.sql`. Each profile has a saved button volume (default 50%, 0% mute), editable in Profile or by a parent managing a child. The setting synchronizes across devices; Web Audio gain controls the bundled click after decoding. Browser audio permissions and system volume still apply. Completion and voice volumes are independent.
 
 Button volume uses a cubic loudness taper with 1% slider increments, and Web Audio gain for every click (including the test button). This avoids mobile browsers that ignore HTML audio volume. If Web Audio is unsupported or blocked, the click stays silent instead of playing at uncontrolled volume.
+
+## Animated action buttons
+The primary submit, add, save, request and completion actions use a native React button component adapted from the supplied Uiverse.io design by marcelodolza. Layered depth, theme-tinted gradients, staggered lettering, hover outline, arrow movement and press splash retain the original inspiration; the fixed size and tilt are replaced with responsive sizing for Pip. Real action labels do not change meaning on focus. Reduced-motion settings, keyboard focus, disabled states, form submission, click sounds and existing callbacks remain intact. Compact controls and navigation retain their existing design.
