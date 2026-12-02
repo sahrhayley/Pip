@@ -28,6 +28,9 @@ async function verify(secret,encoded) {
 }
 const dummy='00000000000000000000000000000000:'+ '00'.repeat(64);
 const cookieName='pip_session';
+// Temporary testing access is pinned to the existing Test child's stable ID.
+const testPreviewChildId='29b5ae10-6d25-48dc-b30c-676256953f66';
+const testPreviewActions=new Set(['/complete','/complete/undo','/redeem','/profile','/button-volume','/voice-settings']);
 
 export function createApi(options={}) {
  const app=express();
@@ -47,7 +50,18 @@ export function createApi(options={}) {
   'SELECT c.id credential_id,c.family_id,c.parent_id,c.child_id,p.display_name parent_name FROM pip_sessions s JOIN pip_credentials c ON c.id=s.credential_id LEFT JOIN parents p ON p.id=c.parent_id LEFT JOIN children ch ON ch.id=c.child_id WHERE s.token_hash=$1 AND s.expires_at>now() AND (c.parent_id IS NOT NULL OR ch.active)',[hash(t)]);};
  const loginSession=async(db,res,credentialId,previous)=>{const t=randomBytes(32).toString('hex');if(previous)await db.query('DELETE FROM pip_sessions WHERE token_hash=$1',[hash(previous)]);await db.query("INSERT INTO pip_sessions(token_hash,credential_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[hash(t),credentialId]);return t;};
  // Middleware needs next() explicitly; endpoint wrappers terminate responses.
- const auth= (req,res,next)=>session(req).then(s=>{if(!s)fail(401,'Please sign in.');req.actor=s;next();}).catch(next);
+ const auth=(req,res,next)=>session(req).then(async s=>{
+  if(!s)fail(401,'Please sign in.');
+  const testId=req.get('X-Pip-Test-Child');
+  if(testId!==undefined){
+   if(!s.parent_id||testId!==testPreviewChildId||req.method!=='POST'||!testPreviewActions.has(req.path))fail(403,'Interactive preview is only available for the Test account.');
+   const target=await one(pool,'SELECT id FROM children WHERE family_id=$1 AND id=$2 AND active',[s.family_id,testPreviewChildId]);
+   if(!target)fail(403,'Test account is unavailable.');
+   // Reuse ordinary child authorization and approval rules, never parent privileges.
+   req.actor={...s,parent_id:null,child_id:target.id};
+  }else req.actor=s;
+  next();
+ }).catch(next);
  const parent=req=>{if(!req.actor.parent_id)fail(403,'Parent access required.');};
  const child=async(db,req,requested)=>{const s=req.actor;const id=s.child_id||uid(requested);if(s.child_id&&requested&&requested!==s.child_id)fail(403,'This is not your profile.');const row=await one(db,'SELECT * FROM children WHERE family_id=$1 AND id=$2 AND active',[s.family_id,id]);if(!row)fail(404,'Child not found.');return row;};
  const familyLock=async(db,s)=>{await db.query('SELECT id FROM families WHERE id=$1 FOR UPDATE',[s.family_id]);};
@@ -58,10 +72,10 @@ export function createApi(options={}) {
   for(const d of days)await db.query('INSERT INTO chore_schedule_days(family_id,assignment_id,weekday) VALUES($1,$2,$3)',[s.family_id,a.id,d]);
   return a;
  };
- const familyChores=async(s)=>s.parent_id?many(pool,"SELECT c.id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,c.currency_id,coalesce(r.recurrence,a.recurrence) recurrence,coalesce(r.starts_on,a.starts_on)::text starts_on,coalesce(r.ends_on,a.ends_on)::text ends_on,(r.chore_id IS NOT NULL AND NOT r.shared) all_children,coalesce(r.shared,false) shared,ARRAY(SELECT DISTINCT ch.display_name FROM chore_assignments ca JOIN children ch ON ch.id=ca.child_id WHERE ca.chore_id=c.id AND ca.active AND ch.active ORDER BY ch.display_name) assigned_names FROM chores c LEFT JOIN family_chore_rules r ON r.chore_id=c.id LEFT JOIN LATERAL (SELECT recurrence,starts_on,ends_on FROM chore_assignments WHERE chore_id=c.id AND active ORDER BY created_at LIMIT 1) a ON true WHERE c.family_id=$1 AND c.active AND (r.chore_id IS NOT NULL OR a.recurrence IS NOT NULL) ORDER BY c.created_at",[s.family_id]):[];
+ const familyChores=async(s)=>s.parent_id?many(pool,"SELECT c.id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,c.currency_id,coalesce(r.recurrence,a.recurrence) recurrence,coalesce(r.starts_on,a.starts_on)::text starts_on,coalesce(r.ends_on,a.ends_on)::text ends_on,CASE WHEN r.chore_id IS NOT NULL THEN ARRAY(SELECT weekday FROM family_chore_rule_days d WHERE d.chore_id=c.id AND d.family_id=c.family_id ORDER BY weekday) ELSE ARRAY(SELECT weekday FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.family_id=c.family_id ORDER BY weekday) END days,(r.chore_id IS NOT NULL AND NOT r.shared) all_children,coalesce(r.shared,false) shared,ARRAY(SELECT DISTINCT ch.display_name FROM chore_assignments ca JOIN children ch ON ch.id=ca.child_id WHERE ca.chore_id=c.id AND ca.active AND ch.active ORDER BY ch.display_name) assigned_names FROM chores c LEFT JOIN family_chore_rules r ON r.chore_id=c.id LEFT JOIN LATERAL (SELECT id,recurrence,starts_on,ends_on FROM chore_assignments WHERE chore_id=c.id AND family_id=c.family_id AND active ORDER BY created_at LIMIT 1) a ON true WHERE c.family_id=$1 AND c.active AND (r.chore_id IS NOT NULL OR a.recurrence IS NOT NULL) ORDER BY c.created_at",[s.family_id]):[];
  const audit=(db,s,action,type,id,childId=null)=>db.query('INSERT INTO audit_log(family_id,parent_id,child_id,action,entity_type,entity_id) VALUES($1,$2,$3,$4,$5,$6)',[s.family_id,s.parent_id,childId||s.child_id,action,type,id]);
  const rate=async(db,bucket,limit,minutes=15)=>{const r=await one(db,"INSERT INTO pip_login_attempts(bucket,attempts,reset_at) VALUES($1,1,now()+$2::int*interval '1 minute') ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN pip_login_attempts.reset_at<=now() THEN 1 ELSE pip_login_attempts.attempts+1 END,reset_at=CASE WHEN pip_login_attempts.reset_at<=now() THEN excluded.reset_at ELSE pip_login_attempts.reset_at END RETURNING attempts",[hash(bucket),minutes]);return r.attempts<=limit;};
- const actorInfo=async(s)=>{if(!s)return null;const profile=await one(pool,s.parent_id?'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume FROM parents WHERE id=$1 AND family_id=$2':'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume FROM children WHERE id=$1 AND family_id=$2',[s.parent_id||s.child_id,s.family_id]);return {...profile,role:s.parent_id?'parent':'child',family_id:s.family_id};};
+ const actorInfo=async(s)=>{if(!s)return null;const profile=await one(pool,s.parent_id?'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume,show_speaker_buttons FROM parents WHERE id=$1 AND family_id=$2':'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume FROM children WHERE id=$1 AND family_id=$2',[s.parent_id||s.child_id,s.family_id]);return {...profile,role:s.parent_id?'parent':'child',family_id:s.family_id};};
 
  app.use((req,res,next)=>{res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');if(!pool)return res.status(503).json({error:'DATABASE_URL is not configured on the server.'});if(!['GET','HEAD','OPTIONS'].includes(req.method)){const origin=req.get('origin');const host=req.get('host');const allowed=options.origin?[options.origin]:secure?['https://'+host]:['http://'+host,'https://'+host];if(!origin||!allowed.includes(origin)||!req.is('application/json'))return res.status(403).json({error:'Request origin or content type not allowed.'});}next();});
  app.use(express.json({limit:'64kb'}));
@@ -134,8 +148,39 @@ export function createApi(options={}) {
  }));
  app.post('/logout',wrap(async(req,res)=>{const t=token(req);if(t)await pool.query('DELETE FROM pip_sessions WHERE token_hash=$1',[hash(t)]);res.clearCookie(cookieName,{httpOnly:true,secure,sameSite:'strict',path:'/'}).json({ok:true});}));
 
+ const readActor=async(req)=>{
+  if(req.query.previewChild===undefined)return req.actor;
+  parent(req);const target=await child(pool,req,req.query.previewChild);
+  return {...req.actor,parent_id:null,child_id:target.id};
+ };
+ const manualAdjustmentHistory=async(s,childId=null,before=null,limit=25)=>{
+  const rows=await many(pool,`SELECT t.id,t.child_id,ch.display_name child_name,ch.emoji child_emoji,t.amount::text amount,t.kind,t.note,t.created_at,
+   c.id currency_id,c.name currency_name,c.kind currency_kind,c.symbol,c.minor_units
+   FROM reward_transactions t JOIN children ch ON ch.id=t.child_id AND ch.family_id=t.family_id
+   JOIN currencies c ON c.id=t.currency_id AND c.family_id=t.family_id
+   WHERE t.family_id=$1 AND ($2::uuid IS NULL OR t.child_id=$2)
+   AND t.kind IN ('adjustment','bonus') AND t.parent_id IS NOT NULL
+   AND t.completion_id IS NULL AND t.redemption_id IS NULL AND t.chore_adjustment_completion_id IS NULL
+   AND ($3::uuid IS NULL OR (t.created_at,t.id)<(SELECT p.created_at,p.id FROM reward_transactions p WHERE p.family_id=$1 AND p.id=$3 AND ($2::uuid IS NULL OR p.child_id=$2)))
+   ORDER BY t.created_at DESC,t.id DESC LIMIT $4`,[s.family_id,s.child_id||childId,before,limit+1]);
+  const entries=rows.slice(0,limit).map(r=>({...r,amount:Number(r.amount)}));
+  return {entries,nextCursor:rows.length>limit?entries[entries.length-1].id:null};
+ };
+ app.get('/balance/history',auth,wrap(async(req,res)=>{
+  const s=await readActor(req);const requested=req.query.child;
+  let childId=s.child_id||null;
+  if(requested!==undefined&&requested!=='all'){
+   const id=uid(requested);
+   if(s.child_id&&id!==s.child_id)fail(403,'This is not your profile.');
+   if(!await one(pool,'SELECT id FROM children WHERE family_id=$1 AND id=$2',[s.family_id,id]))fail(404,'Child not found.');
+   childId=id;
+  }
+  const before=req.query.before===undefined?null:uid(req.query.before);
+  res.json(await manualAdjustmentHistory(s,childId,before));
+ }));
  app.get('/dashboard',auth,wrap(async(req,res)=>{
-  const s=req.actor;
+  const s=await readActor(req);
+  const previewCanWrite=!!req.actor.parent_id&&req.query.previewChild!==undefined&&s.child_id===testPreviewChildId;
   const family=await one(pool,'SELECT id,name,timezone FROM families WHERE id=$1',[s.family_id]);
   const children=s.parent_id?await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id,c.login,coalesce(c.child_setup_pending,false) AS setup_pending FROM children ch JOIN child_settings cs ON cs.child_id=ch.id LEFT JOIN pip_credentials c ON c.child_id=ch.id WHERE ch.family_id=$1 AND ch.active ORDER BY ch.created_at',[s.family_id]):await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',[s.family_id,s.child_id]);
   const id=s.child_id||req.query.child||children[0]?.id;
@@ -151,16 +196,17 @@ export function createApi(options={}) {
   const balanceData=familyBalances?{familyBalances:familyBalances.map(x=>({...x,balance:Number(x.balance),lifetime:Number(x.lifetime),today:Number(x.today)}))}:{};
   if(!id)return res.json({...approvalData,...balanceData,...(s.parent_id?{familyAssignments:[],familyGoals:[],familyRedemptions:[]}:{}),user,family,children,currencies,currency:currencies[0],child:null,chores:[],choreLibrary,goals:[],pending:[],redemptions:[],balance:0,today:0,lifetime:0});
   const ch=await child(pool,req,id), cs=await settings(pool,s,ch.id), day=await dateFor(pool,s);
-  const [choreRows,goalRows,pending,redemptionRows,balances,today]=await Promise.all([
+  const [choreRows,goalRows,pending,redemptionRows,balances,today,adjustmentHistory]=await Promise.all([
    many(pool,"SELECT a.id,a.child_id,c.currency_id,c.id chore_id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,a.recurrence,a.starts_on::text,a.ends_on::text,coalesce(shared_done.status,x.status) status,coalesce(shared_done.id,x.id) completion_id,coalesce(rule.shared,false) shared,shared_done.child_id completed_by_child_id,shared_done.display_name completed_by_name,(a.starts_on<=$3::date AND (a.ends_on IS NULL OR a.ends_on>=$3::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$3::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $3::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $3::date)))) AS scheduled_today FROM chore_assignments a JOIN chores c ON c.id=a.chore_id JOIN children assigned_child ON assigned_child.id=a.child_id AND assigned_child.family_id=a.family_id AND assigned_child.active JOIN child_settings assigned_settings ON assigned_settings.child_id=a.child_id LEFT JOIN chore_completions x ON x.assignment_id=a.id AND x.occurrence_date=$3::date LEFT JOIN family_chore_rules rule ON rule.chore_id=c.id AND rule.family_id=c.family_id LEFT JOIN LATERAL (SELECT cc.id,cc.status,cc.child_id,ch.display_name FROM chore_completions cc JOIN children ch ON ch.id=cc.child_id AND ch.family_id=cc.family_id WHERE rule.shared AND cc.family_id=c.family_id AND cc.shared_chore_id=c.id AND cc.occurrence_date=$3::date AND cc.status IN ('pending','approved') LIMIT 1) shared_done ON true WHERE a.family_id=$1 AND ($5::boolean OR a.child_id=$2) AND a.active AND c.active AND c.currency_id=assigned_settings.currency_id AND ($5::boolean OR c.currency_id=$4) AND ($5::boolean OR (a.starts_on<=$3::date AND (a.ends_on IS NULL OR a.ends_on>=$3::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$3::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $3::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $3::date))))) ORDER BY a.created_at",[s.family_id,ch.id,day,cs.currency_id,!!s.parent_id]),
    many(pool,"SELECT g.id,g.child_id,p.currency_id,p.id prize_id,p.title name,p.emoji icon,p.color,p.media_id,p.cost::int points,g.status FROM goals g JOIN prizes p ON p.id=g.prize_id AND p.family_id=g.family_id JOIN children gc ON gc.id=g.child_id AND gc.family_id=g.family_id AND gc.active JOIN child_settings gs ON gs.child_id=g.child_id WHERE g.family_id=$1 AND ($4::boolean OR g.child_id=$2) AND g.status='active' AND p.active AND p.currency_id=gs.currency_id AND ($4::boolean OR p.currency_id=$3) ORDER BY g.created_at",[s.family_id,ch.id,cs.currency_id,!!s.parent_id]),
    many(pool,"SELECT x.id,c.title name,x.reward_amount::int points,x.occurrence_date::text AS day FROM chore_completions x JOIN chore_assignments a ON a.id=x.assignment_id JOIN chores c ON c.id=a.chore_id WHERE x.family_id=$1 AND x.child_id=$2 AND x.status='pending' ORDER BY x.created_at",[s.family_id,ch.id]),
    many(pool,"SELECT id,child_id,name,points,status,symbol,minor_units FROM (SELECT r.id,r.child_id,p.title name,r.cost::int points,r.status,c.symbol,c.minor_units,r.created_at,row_number() OVER(PARTITION BY r.child_id ORDER BY r.created_at DESC,r.id) rn FROM redemptions r JOIN prizes p ON p.id=r.prize_id AND p.family_id=r.family_id JOIN currencies c ON c.id=r.currency_id AND c.family_id=r.family_id JOIN children rc ON rc.id=r.child_id AND rc.family_id=r.family_id AND rc.active WHERE r.family_id=$1 AND ($3::boolean OR r.child_id=$2)) history WHERE rn<=50 ORDER BY created_at DESC,id",[s.family_id,ch.id,!!s.parent_id]),
    one(pool,'SELECT balance,lifetime_earned FROM reward_balances WHERE family_id=$1 AND child_id=$2 AND currency_id=$3',[s.family_id,ch.id,cs.currency_id]),
-   one(pool,"SELECT coalesce(sum(t.amount),0) total FROM reward_transactions t JOIN families f ON f.id=t.family_id WHERE t.family_id=$1 AND t.child_id=$2 AND t.currency_id=$3 AND (t.kind IN ('chore','bonus') OR t.chore_adjustment_completion_id IS NOT NULL) AND (t.created_at AT TIME ZONE f.timezone)::date=$4::date",[s.family_id,ch.id,cs.currency_id,day])
+   one(pool,"SELECT coalesce(sum(t.amount),0) total FROM reward_transactions t JOIN families f ON f.id=t.family_id WHERE t.family_id=$1 AND t.child_id=$2 AND t.currency_id=$3 AND (t.kind IN ('chore','bonus') OR t.chore_adjustment_completion_id IS NOT NULL) AND (t.created_at AT TIME ZONE f.timezone)::date=$4::date",[s.family_id,ch.id,cs.currency_id,day]),
+   s.child_id?manualAdjustmentHistory(s,s.child_id,null,1):Promise.resolve({entries:[],nextCursor:null})
   ]);
   const currency=await one(pool,'SELECT id,name,symbol,kind,minor_units FROM currencies WHERE id=$1 AND family_id=$2',[cs.currency_id,s.family_id]);
-  res.json({...approvalData,...balanceData,...(s.parent_id?{familyAssignments:choreRows,familyGoals:goalRows,familyRedemptions:redemptionRows}:{}),user,family,children,currencies,currency,child:children.find(x=>x.id===ch.id),chores:choreRows.filter(x=>x.child_id===ch.id),choreLibrary,goals:goalRows.filter(x=>x.child_id===ch.id),pending,redemptions:redemptionRows.filter(x=>x.child_id===ch.id),balance:Number(balances?.balance||0),today:Number(today.total),lifetime:Number(balances?.lifetime_earned||0)});
+  res.json({previewCanWrite,adjustmentHistory,...approvalData,...balanceData,...(s.parent_id?{familyAssignments:choreRows,familyGoals:goalRows,familyRedemptions:redemptionRows}:{}),user,family,children,currencies,currency,child:children.find(x=>x.id===ch.id),chores:choreRows.filter(x=>x.child_id===ch.id),choreLibrary,goals:goalRows.filter(x=>x.child_id===ch.id),pending,redemptions:redemptionRows.filter(x=>x.child_id===ch.id),balance:Number(balances?.balance||0),today:Number(today.total),lifetime:Number(balances?.lifetime_earned||0)});
  }));
  app.post('/children',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,name=str(req.body.name,80),pending=req.body.pictures===undefined;
@@ -292,6 +338,12 @@ export function createApi(options={}) {
   });
   res.json({ok:true});
  }));
+ app.post('/speaker-buttons',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,show=req.body.show;
+  if(typeof show!=='boolean')fail(400,'Invalid speaker preference.');
+  await tx(async db=>{await familyLock(db,s);await db.query('UPDATE parents SET show_speaker_buttons=$1 WHERE family_id=$2 AND id=$3',[show,s.family_id,s.parent_id]);});
+  res.json({ok:true});
+ }));
  app.post('/profile',auth,wrap(async(req,res)=>{
   const s=req.actor, b=req.body;
   await tx(async db=>{await familyLock(db,s);const id=s.parent_id||s.child_id,table=s.parent_id?'parents':'children';const p=await one(db,'SELECT display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume FROM '+table+' WHERE family_id=$1 AND id=$2',[s.family_id,id]);const name=b.name===undefined?p.display_name:str(b.name,80),emoji=b.emoji===undefined?p.emoji:str(b.emoji,32),theme=b.theme??p.theme;if(!themes.includes(theme))fail(400,'Unknown theme.');
@@ -346,6 +398,38 @@ export function createApi(options={}) {
    }
    return {id:goalIds[0],goalIds};
   });res.status(201).json(result);
+ }));
+ app.post('/chores/edit',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,b=req.body,id=uid(b.id);
+  const name=str(b.name,120),icon=str(b.icon||'⭐',32),points=amount(b.points);
+  if(typeof b.color!=='string'||!/^#[0-9a-f]{6}$/i.test(b.color))fail(400,'Invalid card color.');
+  const rec=b.recurrence;
+  if(!['daily','once','weekly','custom'].includes(rec))fail(400,'Invalid schedule.');
+  let days=[];
+  if(rec==='custom'){
+   if(!Array.isArray(b.days)||!b.days.length||b.days.some(d=>!Number.isInteger(d)||d<0||d>6))fail(400,'Choose schedule days.');
+   days=[...new Set(b.days)];
+  }
+  await tx(async db=>{
+   await familyLock(db,s);
+   const old=await one(db,'SELECT id,emoji FROM chores WHERE id=$1 AND family_id=$2 AND active FOR UPDATE',[id,s.family_id]);
+   if(!old)fail(404,'Chore not found.');
+   const day=await dateFor(db,s),starts=b.startsOn||day,ends=b.endsOn||null;
+   if(typeof starts!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(starts)||(ends&&(typeof ends!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(ends)||ends<starts)))fail(400,'Invalid schedule dates.');
+   // Update definitions in place, retaining assignment IDs and immutable completion/ledger records.
+   await db.query('UPDATE chores SET title=$1,emoji=$2,color=$3,reward_amount=$4,media_id=CASE WHEN emoji=$2 THEN media_id ELSE NULL END WHERE id=$5 AND family_id=$6',[name,icon,b.color,points,id,s.family_id]);
+   const rule=await one(db,'UPDATE family_chore_rules SET recurrence=$1,starts_on=$2,ends_on=$3 WHERE chore_id=$4 AND family_id=$5 RETURNING chore_id',[rec,starts,ends,id,s.family_id]);
+   if(rule){
+    await db.query('DELETE FROM family_chore_rule_days WHERE family_id=$1 AND chore_id=$2',[s.family_id,id]);
+    for(const d of days)await db.query('INSERT INTO family_chore_rule_days(family_id,chore_id,weekday) VALUES($1,$2,$3)',[s.family_id,id,d]);
+   }
+   const assignments=await many(db,'UPDATE chore_assignments SET recurrence=$1,starts_on=$2,ends_on=$3 WHERE family_id=$4 AND chore_id=$5 AND active RETURNING id',[rec,starts,ends,s.family_id,id]);
+   for(const assignment of assignments){
+    await db.query('DELETE FROM chore_schedule_days WHERE family_id=$1 AND assignment_id=$2',[s.family_id,assignment.id]);
+    for(const d of days)await db.query('INSERT INTO chore_schedule_days(family_id,assignment_id,weekday) VALUES($1,$2,$3)',[s.family_id,assignment.id,d]);
+   }
+   await audit(db,s,'edit','chore',id);
+  });res.json({ok:true});
  }));
  app.post('/chores/archive',auth,wrap(async(req,res)=>{
   parent(req);const s=req.actor,id=uid(req.body.id);

@@ -598,3 +598,145 @@ button[aria-haspopup="dialog"] .pip-action-outline,
 button[aria-haspopup="dialog"]:not(.pip-action-button)::after,
 [role="dialog"] button:not(.pip-action-button)::after,
 button.close-modal:not(.pip-action-button)::after{display:none!important;animation:none!important;}
+
+/* Use the same illustrated piggy bank in parent and child balance cards. */
+.piggy-bank-icon{display:inline-block;flex-shrink:0;vertical-align:middle;}
+.family-balance-values .balance-label{display:flex;align-items:center;gap:5px;}
+
+/* Parent-only child preview: the active session never changes. */
+.child-preview-bar{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 16px;padding:12px;border:1px solid color-mix(in srgb,var(--pip-primary) 35%,white);border-radius:16px;background:color-mix(in srgb,var(--pip-bg) 90%,white);box-shadow:0 3px 9px #25233c22;}
+.child-preview-bar>div{display:flex;flex-direction:column;min-width:0;gap:3px;}
+.child-preview-bar strong{overflow-wrap:anywhere;}
+.child-preview-bar small{font-size:12px;color:#625e74;}
+.child-preview-bar .preview-return{flex-shrink:0;font-size:13px;font-weight:750;padding:10px 12px;border-radius:12px;}
+.child-preview-picker{padding:12px;}
+.child-preview-picker label{display:flex;flex-direction:column;gap:7px;font-weight:650;}
+
+/* Identical chore footprints: fixed rows for emoji, fitted title, reward,
+   and footer. Neither face can increase the card's height. */
+.illustrated-chore-card{--chore-height:344px;height:var(--chore-height);min-height:var(--chore-height);max-height:var(--chore-height);}
+.illustrated-chore-card>.chore-flip-inner{height:100%;min-height:0;grid-template-rows:minmax(0,1fr);}
+.illustrated-chore-card .chore-flip-front,.illustrated-chore-card .chore-flip-back{min-height:0;min-width:0;height:100%;}
+.illustrated-chore-card .chore-flip-front>.chore-card-toggle:not(.pip-action-button){
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:86px minmax(0,1fr) 76px;
+ align-items:center;text-align:center;justify-items:center;
+ height:100%;min-height:0;padding:14px 10px 57px;gap:8px;
+ color:var(--chore-ink,#272339);
+ background-image:linear-gradient(160deg,#ffffff0c,transparent 65%,#00000006);
+}
+.illustrated-chore-card .chore-flip-front .task-icon{
+ display:grid;place-items:center;max-width:100%;font-size:clamp(56px,9vw,78px);line-height:1.12;
+ min-height:0;height:100%;flex-shrink:0;
+}
+.chore-fitted-text{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;}
+.chore-fitted-text>span{display:block;flex:none;width:100%;min-width:0;line-height:1.15;overflow-wrap:anywhere;white-space:normal;}
+.illustrated-chore-card .chore-flip-front .task-card strong.chore-front-title{
+ width:100%;height:100%;font-family:ui-rounded,"Segoe UI Rounded","Arial Rounded MT Bold",system-ui,sans-serif;
+ font-size:52px;line-height:1.12;font-weight:750;
+}
+.chore-reward-box{
+ width:100%;min-width:0;height:100%;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;
+ gap:8px;padding:8px 7px;margin:0;border-radius:17px;
+ background:color-mix(in srgb,var(--pip-control-color) 62%,white);color:#272339;
+}
+.chore-reward-star{width:min(38%,58px);height:auto;flex-shrink:0;}
+.chore-reward-symbol{font-size:clamp(24px,4vw,40px);height:100%;flex:0 1 38%;}
+.chore-reward-amount{font-size:48px;font-weight:750;height:100%;flex:1 1 0;}
+.chore-reward-amount>span{white-space:nowrap;text-align:center;}
+.illustrated-chore-card .chore-flip-front .chore-front-status{
+ position:absolute;bottom:9px;left:9px;height:44px;width:min(130px,calc(100% - 66px));
+ font-weight:800;padding:5px 8px;border-radius:12px;
+ background:var(--pip-primary,#8250b8);color:#fff;font-size:15px;line-height:1.2;text-align:center;
+}
+.illustrated-chore-card .chore-flip-front>.card-speaker{
+ top:auto;bottom:9px;right:9px;
+ background:color-mix(in srgb,var(--pip-control-color) 60%,white);
+ color:color-mix(in srgb,var(--pip-primary,#8250b8) 80%,#242035);border-color:#ffffff55;
+}
+/* The reverse face also fits within the reserved height; its controls stay usable. */
+.illustrated-chore-card .chore-flip-back>.chore-flip-surface:not(.pip-action-button){flex:1 1 0;min-height:0;padding:12px 9px 5px;gap:6px;}
+.illustrated-chore-card .chore-flip-top{height:54px;min-height:0;flex-shrink:0;}
+.illustrated-chore-card .chore-flip-top .chore-back-title{width:100%;height:100%;font-size:30px;line-height:1.2;}
+.illustrated-chore-card .chore-flip-back .chore-flip-info{flex:1 1 0;min-height:0;gap:5px;overflow:hidden;}
+.illustrated-chore-card .chore-flip-info .chore-back-amount{height:32px;max-width:100%;flex:0 0 32px;width:100%;text-align:center;}
+.illustrated-chore-card .chore-flip-info .chore-flip-status{width:100%;flex:1 1 0;max-height:54px;font-size:16px;justify-content:flex-start;}
+.illustrated-chore-card .chore-flip-info .chore-back-child{width:100%;height:26px;flex:0 0 26px;font-size:14px;}
+.illustrated-chore-card .chore-flip-info>small:not(.chore-fitted-text){font-size:12px;line-height:1.2;}
+.illustrated-chore-card .chore-flip-back>.chore-flip-actions{padding:0 7px 9px;gap:4px;}
+@media(max-width:480px){
+ .illustrated-chore-card{--chore-height:324px;}
+ .illustrated-chore-card .chore-flip-front .task-card strong.chore-front-title{font-size:46px;}
+ .chore-reward-amount{font-size:42px;}
+ .illustrated-chore-card .chore-flip-front>.chore-card-toggle:not(.pip-action-button){grid-template-rows:72px minmax(0,1fr) 68px;padding:12px 8px 57px;gap:7px;}
+ .chore-reward-box{gap:5px;padding:7px 5px;border-radius:13px;}
+}
+/* Parent-only daily chore management keeps scheduling text off the cards. */
+.chore-view-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;margin:14px 0;}
+.chore-view-tabs>button{min-height:44px;border-radius:12px;font-weight:800;padding:8px 10px;}
+.chore-view-tabs>button[aria-pressed=true]{background:var(--pip-primary,#8250b8);color:white;}
+.daily-chore-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;font-size:15px;}
+.daily-chore-rule>p{font-size:13px;margin:8px 0;}
+.daily-assignment{padding:10px 0;}
+.daily-remove,.daily-remove-all{font-size:13px;font-weight:750;color:#84374e;padding:7px 10px;border-radius:9px;}
+.daily-remove-all{margin-top:10px;}
+
+/* The child's read-page controls replace the old My Pip header badge. */
+.header-read-page{display:flex;align-items:center;gap:8px;}
+.header-read-page>.speak-button{color:var(--pip-primary,#8250b8);}
+.hide-read-aloud .read-aloud-control{display:none!important;}
+.hide-read-aloud .read-page-bar{display:none!important;}
+
+/* Parent-only edit action on the back, opposite the archive icon. */
+.illustrated-chore-card .chore-flip-back>button.card-edit:not(.pip-action-button){
+ display:grid;place-items:center;position:absolute;top:5px;left:5px;z-index:2;width:36px;height:36px;
+ padding:0;margin:0;border:0;border-radius:9px;background:#ffffff40;background-image:none;
+ color:#272339;box-shadow:none;translate:none;scale:none;
+}
+.illustrated-chore-card .chore-flip-back>button.card-edit:hover{background:#ffffff75;}
+.illustrated-chore-card .chore-flip-back:has(>button.card-edit)>.chore-flip-surface:not(.pip-action-button){padding-top:42px;}
+.illustrated-chore-card .chore-flip-back:has(>button.card-edit) .chore-flip-top{padding-right:0;height:44px;}
+.daily-chore-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;}
+.daily-chore-controls>button{padding:8px 12px;border-radius:10px;font-size:13px;font-weight:750;}
+.daily-chore-controls>.daily-remove-all{margin-top:0;}
+
+/* Manual balance updates and filterable history. */
+.adjustment-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
+.adjustment-heading>h2{margin:0;min-width:0;}
+.adjustment-history-button{border-radius:12px;padding:9px 14px;font-size:14px;font-weight:800;color:var(--pip-primary,#8250b8);background:color-mix(in srgb,var(--pip-bg) 80%,white);}
+.balance-update-panel h2,.balance-history-modal h2{margin:0 0 12px;}
+.balance-history-modal>h2{padding-right:36px;}
+.balance-history-modal>label{display:grid;gap:7px;margin-bottom:14px;font-weight:700;}
+.balance-change-row{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,auto);align-items:start;gap:10px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--pip-primary) 15%,transparent);}
+.balance-change-row:last-child{border-bottom:0;}
+.balance-change-icon{font-size:32px;text-align:center;line-height:1.15;}
+.balance-change-info{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:4px;}
+.balance-change-info>strong.balance-change-reason{font-size:20px;font-weight:800;line-height:1.25;}
+.balance-change-info small{font-size:12px;opacity:.8;}
+.balance-change-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0;max-width:130px;text-align:right;overflow-wrap:anywhere;}
+.balance-change-right>strong{font-size:17px;color:#167044;}
+.is-negative .balance-change-right>strong{color:#a32949;}
+.balance-history-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.balance-history-actions:empty{display:none;}
+.balance-history-list>.adjustment-history-button{margin-top:10px;}
+@media(max-width:480px){.balance-change-row{grid-template-columns:32px minmax(0,1fr) minmax(0,100px);gap:7px;}.balance-change-icon{font-size:29px;}.balance-change-right>strong{font-size:15px;}.balance-change-info>strong.balance-change-reason{font-size:18px;}}
+
+/* Stable layout anchors let the entire panel bounce without interrupting its own
+   viewport observer. Keep the original panel spacing and page geometry. */
+.pip-motion-anchor{display:flow-root;min-width:0;margin:18px 0;}
+.pip-motion-anchor>.panel{margin:0;}
+@keyframes pip-new-dialog-enter{
+ 0%{opacity:0;transform:translateY(42px) scale(.84);}
+ 62%{opacity:1;transform:translateY(-5px) scale(1.025);}
+ 83%{transform:translateY(2px) scale(.992);}
+ 100%{opacity:1;transform:none;}
+}
+@keyframes pip-new-form-enter{
+ 0%{opacity:0;transform:translateY(16px) scale(.94);}
+ 65%{opacity:1;transform:translateY(-3px) scale(1.012);}
+ 100%{opacity:1;transform:none;}
+}
+@media(prefers-reduced-motion:no-preference){
+ .balance-history-modal{animation:pip-new-dialog-enter .65s cubic-bezier(.16,.76,.32,1);}
+ .balance-adjustment-form{animation:pip-new-form-enter .55s cubic-bezier(.16,.76,.32,1);}
+ .child-preview-bar{animation:pip-new-form-enter .48s cubic-bezier(.16,.76,.32,1);}
+}

@@ -30,6 +30,10 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   assert.equal((await parent('/session')).user,null);
   await parent('/register',{email:parentEmail,password,name:'Test parent',family:'Test family'},201);
   assert.equal((await parent('/session')).user.role,'parent');
+  assert.equal((await parent('/session')).user.show_speaker_buttons,true);
+  await parent('/speaker-buttons',{show:false});
+  assert.equal((await parent('/session')).user.show_speaker_buttons,false);
+
   await other('/register',{email:randomUUID()+'@example.test',password,name:'Other parent',family:'Other family'},201);
   const allBefore=await parent('/items',{kind:'chore',scope:'all',name:'Family chore before children',points:5},201);
   assert.equal(allBefore.assignmentIds.length,0);
@@ -49,6 +53,9 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   await kid('/login',{role:'child',login:ch.login,pictures:seq});
   await kid2('/login',{role:'child',login:child2.login,pictures:replacement});
   assert.equal((await kid('/session')).user.id,ch.id);
+  await kid('/speaker-buttons',{show:false},403);
+  assert.equal((await kid('/session')).user.show_speaker_buttons,undefined);
+
   assert.equal((await kid('/dashboard?child='+child2.id)).child.id,ch.id);
   await kid('/items',{kind:'chore',childId:ch.id,name:'Not allowed',points:100},403);
   await kid('/settings',{childId:ch.id,requireChoreApproval:false},403);
@@ -85,6 +92,17 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   await parent('/chores/archive',{id:multi.choreId});
   const allAfter=await parent('/items',{kind:'chore',scope:'all',name:'All current children',points:4},201);
   assert.equal(allAfter.assignmentIds.length,2);
+  const edit={id:allAfter.choreId,name:'Updated daily task',points:9,color:'#aabbcc',icon:'🧹',recurrence:'custom',days:[0,1,2,3,4,5,6]};
+  await kid('/chores/edit',edit,403);
+  await other('/chores/edit',edit,404);
+  await parent('/chores/edit',{...edit,days:[]},400);
+  await parent('/chores/edit',edit);
+  const editedRule=(await parent('/dashboard')).choreLibrary.find(x=>x.id===allAfter.choreId);
+  assert.equal(editedRule.name,edit.name);assert.equal(editedRule.points,9);assert.equal(editedRule.recurrence,'custom');assert.deepEqual(editedRule.days,[0,1,2,3,4,5,6]);
+  for(const account of [kid,kid2]){
+   const row=(await account('/dashboard')).chores.find(x=>x.chore_id===allAfter.choreId);
+   assert.equal(row.name,edit.name);assert.equal(row.points,9);assert.ok(allAfter.assignmentIds.includes(row.id));
+  }
   await parent('/chores/archive',{id:allAfter.choreId});
   await parent('/items',{kind:'chore',childId:ch.id,name:'Blocked upload',points:100,image},400);
   const parentTask=await parent('/items',{kind:'chore',childId:child2.id,name:'Parent-completed chore',points:7},201);
@@ -97,6 +115,11 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   const summary=(await parent('/dashboard?child='+ch.id)).familyBalances.find(x=>x.child_id===child2.id);
   assert.equal(summary.balance,7);assert.equal(summary.today,7);assert.equal(summary.lifetime,7);
   assert.equal((await kid2('/dashboard')).chores.find(x=>x.id===parentTask.id).status,'approved');
+  await parent('/chores/edit',{id:parentTask.choreId,name:'Renamed completed chore',points:99,color:'#aabbcc',icon:'🧹',recurrence:'daily'});
+  const editedDone=await kid2('/dashboard');
+  assert.equal(editedDone.balance,7);assert.equal(editedDone.chores.find(x=>x.id===parentTask.id).status,'approved');
+  assert.equal(editedDone.chores.find(x=>x.id===parentTask.id).name,'Renamed completed chore');
+
   const pendingTask=await parent('/items',{kind:'chore',childId:child2.id,name:'Parent confirms pending chore',points:3},201);
   await kid2('/complete',{id:pendingTask.id});
   assert.equal((await kid2('/dashboard')).balance,7);
@@ -262,6 +285,28 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   const thirdToken=new URLSearchParams(new URL(delivered[2].link).hash.slice(1)).get('reset');
   await secondParent('/password',{currentPassword:password+'-reset',newPassword:password+'-final'});
   await recovery('/reset-password',{token:thirdToken,password:password+'-again'},400);
+  const adjustKey=randomUUID();
+  await secondParent('/balance',{childId:ch.id,amount:20,note:'Extra help',bonus:true,requestKey:adjustKey});
+  await secondParent('/balance',{childId:ch.id,amount:20,note:'Extra help',bonus:true,requestKey:adjustKey});
+  await secondParent('/balance',{childId:child2.id,amount:5,note:'Other child bonus',requestKey:randomUUID()});
+  await secondParent('/balance',{childId:ch.id,amount:-3,note:'Manual deduction',requestKey:randomUUID()});
+  await kid('/login',{role:'child',login:ch.login,pictures:replacement});
+  const updates=(await kid('/dashboard')).adjustmentHistory;
+  assert.equal(updates.entries.length,1);assert.equal(updates.entries[0].note,'Manual deduction');assert.ok(updates.nextCursor);
+  const previous=await kid('/balance/history?before='+updates.nextCursor);
+  assert.equal(previous.entries.length,1);assert.equal(previous.entries[0].kind,'bonus');assert.equal(previous.entries[0].amount,20);
+  const allChanges=await secondParent('/balance/history');
+  assert.equal(allChanges.entries.length,3);
+  const filtered=await secondParent('/balance/history?child='+child2.id);
+  assert.equal(filtered.entries.length,1);assert.equal(filtered.entries[0].note,'Other child bonus');
+  assert.equal((await kid('/balance/history')).entries.length,2);
+  await kid('/balance/history?child='+child2.id,undefined,403);
+  await other('/balance/history?child='+ch.id,undefined,404);
+  assert.equal((await other('/balance/history')).entries.length,0);
+  const preview=await secondParent('/dashboard?previewChild='+ch.id);
+  assert.equal(preview.adjustmentHistory.entries[0].id,updates.entries[0].id);
+  assert.equal((await secondParent('/balance/history?previewChild='+ch.id)).entries.length,2);
+
 
  }finally{await new Promise(resolve=>server.close(resolve));await api.locals.close();}
 });
