@@ -32,6 +32,7 @@ export function createApi(options={}) {
  const app=express();
  app.disable('x-powered-by');
  const pool=options.databaseUrl ? new pg.Pool({connectionString:options.databaseUrl,max:8,connectionTimeoutMillis:10000,idleTimeoutMillis:30000}) : null;
+ app.locals.close=()=>pool?.end();
  const secure=options.secure===true;
  const cookieOptions={httpOnly:true,secure,sameSite:'strict',path:'/',maxAge:30*24*60*60*1000};
  const one=async(db,sql,args=[]) => (await db.query(sql,args)).rows[0];

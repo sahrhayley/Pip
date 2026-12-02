@@ -1,0 +1,82 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import {createApi} from './api.mjs';
+import {randomUUID} from 'node:crypto';
+
+test('parent and child accounts, isolation, rewards, images and sessions', {skip:!process.env.PIP_TEST_DATABASE_URL,timeout:120000}, async()=>{
+ const api=createApi({databaseUrl:process.env.PIP_TEST_DATABASE_URL,secure:false});
+ const root=express();root.use('/api',api);
+ const server=await new Promise(resolve=>{const s=root.listen(0,'127.0.0.1',()=>resolve(s));});
+ const origin='http://127.0.0.1:'+server.address().port;
+ function client(){
+  let cookie='';
+  return async function call(path,body,status=200){
+   const response=await fetch(origin+'/api'+path,{method:body===undefined?'GET':'POST',headers:{Origin:origin,...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});
+   const set=response.headers.get('set-cookie');if(set)cookie=set.split(';')[0];
+   const data=await (path.startsWith('/media/')&&response.ok?response.arrayBuffer():response.json());
+   assert.equal(response.status,status,path+': '+JSON.stringify(data));
+   return data;
+  };
+ }
+ const parent=client(),other=client(),kid=client(),kid2=client(),secondParent=client();
+ const seq=['🐱','🦊','🐸','🦄','🐙','🐼'];
+ const replacement=['🐝','🐢','🍉','🚀','⭐','🌈'];
+ const parentEmail=randomUUID()+'@example.test';
+ const password='test-password-only-12345';
+ const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2sAAAAASUVORK5CYII=';
+ try{
+  assert.equal((await parent('/session')).user,null);
+  await parent('/register',{email:parentEmail,password,name:'Test parent',family:'Test family'},201);
+  assert.equal((await parent('/session')).user.role,'parent');
+  await other('/register',{email:randomUUID()+'@example.test',password,name:'Other parent',family:'Other family'},201);
+  const ch=await parent('/children',{name:'Test child',pictures:seq,emoji:'🐱'},201);
+  const child2=await parent('/children',{name:'Other child',pictures:seq,emoji:'🐢'},201);
+  await other('/dashboard?child='+ch.id,undefined,404);
+  await other('/items',{kind:'chore',childId:ch.id,name:'Not allowed',points:100},404);
+  await kid('/login',{role:'child',login:ch.login,pictures:seq});
+  await kid2('/login',{role:'child',login:child2.login,pictures:seq});
+  assert.equal((await kid('/session')).user.id,ch.id);
+  assert.equal((await kid('/dashboard?child='+child2.id)).child.id,ch.id);
+  await kid('/items',{kind:'chore',childId:ch.id,name:'Not allowed',points:100},403);
+  await kid('/settings',{childId:ch.id,requireChoreApproval:false},403);
+  const task=await parent('/items',{kind:'chore',childId:ch.id,name:'Test chore',points:100,icon:'⭐',color:'#b6ffcc',image},201);
+  const goal=await parent('/items',{kind:'goal',childId:ch.id,name:'Test reward',points:60,icon:'🎁'},201);
+  let d=await kid('/dashboard');assert.equal(d.chores[0].id,task.id);assert.equal(d.goals[0].id,goal.id);
+  assert.equal((await kid('/media/'+d.chores[0].media_id)).byteLength>0,true);
+  await other('/media/'+d.chores[0].media_id,undefined,404);
+  await kid2('/media/'+d.chores[0].media_id,undefined,404);
+  await kid2('/complete',{id:task.id},404);
+  await kid('/complete',{id:task.id});await kid('/complete',{id:task.id});
+  d=await kid('/dashboard');assert.equal(d.pending.length,1);assert.equal(d.balance,0);
+  const completion=d.pending[0].id;
+  await kid('/review',{id:completion,approve:true},403);
+  await other('/review',{id:completion,approve:true},409);
+  await parent('/review',{id:completion,approve:true});await parent('/review',{id:completion,approve:true},409);
+  d=await kid('/dashboard');assert.equal(d.balance,100);assert.equal(d.lifetime,100);
+  await parent('/items/archive',{kind:'chore',id:task.id,childId:ch.id});
+  d=await kid('/dashboard');assert.equal(d.chores.length,0);assert.equal(d.balance,100);
+  const key=randomUUID();await kid('/redeem',{id:goal.id,requestKey:key});await kid('/redeem',{id:goal.id,requestKey:key});
+  d=await kid('/dashboard');assert.equal(d.balance,40);assert.equal(d.redemptions.length,1);
+  await parent('/redemptions/review',{id:d.redemptions[0].id,action:'reject'});
+  d=await kid('/dashboard');assert.equal(d.balance,100);
+  await kid('/redeem',{id:goal.id,requestKey:randomUUID()});
+  d=await kid('/dashboard');const redemption=d.redemptions.find(x=>x.status==='pending');
+  await parent('/redemptions/review',{id:redemption.id,action:'approve'});
+  await parent('/redemptions/review',{id:redemption.id,action:'fulfill'});
+  d=await kid('/dashboard');assert.equal(d.balance,40);assert.equal(d.goals.length,0);assert.equal(d.lifetime,100);
+  await kid('/profile',{theme:'ocean',emoji:'🐸',image});
+  const profile=(await kid('/session')).user;assert.equal(profile.theme,'ocean');assert.equal(profile.emoji,'🐸');assert.ok(profile.avatar_media_id);
+  await kid2('/media/'+profile.avatar_media_id,undefined,404);
+  await parent('/children/reset',{childId:ch.id,pictures:replacement});
+  await kid('/dashboard',undefined,401);
+  await kid('/login',{role:'child',login:ch.login,pictures:seq},401);
+  await kid('/login',{role:'child',login:ch.login,pictures:replacement});
+  assert.equal((await kid('/dashboard')).user.theme,'ocean');
+  await secondParent('/login',{role:'parent',login:parentEmail,password});
+  await parent('/password',{currentPassword:password,newPassword:password+'-new'});
+  await secondParent('/dashboard',undefined,401);
+  assert.equal((await parent('/session')).user.role,'parent');
+  await kid('/logout',{});assert.equal((await kid('/session')).user,null);
+ }finally{await new Promise(resolve=>server.close(resolve));await api.locals.close();}
+});
