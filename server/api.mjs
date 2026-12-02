@@ -1,0 +1,226 @@
+import express from 'express';
+import pg from 'pg';
+import { randomBytes, randomUUID, createHash, scrypt as derive, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+
+const scrypt = promisify(derive);
+const pictures = ['🐱','🦊','🐸','🦄','🐙','🐼','🦋','🌈','🐉','⭐','🍓','🐝','🚀','🍉','🐢','🎈'];
+const themes = ['lavender','bubblegum','ocean','mint','sunshine','midnight','peach','rose'];
+const hash = v => createHash('sha256').update(v).digest('hex');
+const fail = (status, message) => { throw Object.assign(new Error(message), {status}); };
+const str = (v, max=100) => { if(typeof v !== 'string' || !v.trim() || v.length>max) fail(400,'Invalid or missing text.'); return v.trim(); };
+const uid = v => { if(typeof v!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)) fail(400,'Invalid ID.'); return v; };
+const amount = v => { if(!Number.isSafeInteger(v)||v<1||v>100000000) fail(400,'Enter a positive whole number.'); return v; };
+const email = v => { const x=str(v,254).toLowerCase(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)) fail(400,'Enter a valid email.'); return x; };
+const password = v => { if(typeof v!=='string'||v.length<12||v.length>256) fail(400,'Use a password of 12–256 characters.'); return v; };
+const picturePassword = v => { if(!Array.isArray(v)||v.length!==6||v.some(x=>!pictures.includes(x))) fail(400,'Choose six pictures in order.'); return JSON.stringify(v); };
+async function encode(secret) {
+ const salt=randomBytes(16).toString('hex');
+ const key=await scrypt(secret,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024});
+ return salt+':'+key.toString('hex');
+}
+async function verify(secret,encoded) {
+ const [salt, expected]=encoded.split(':');
+ const key=await scrypt(secret,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024});
+ const bytes=Buffer.from(expected,'hex');
+ return bytes.length===key.length && timingSafeEqual(bytes,key);
+}
+const dummy='00000000000000000000000000000000:'+ '00'.repeat(64);
+const cookieName='pip_session';
+
+export function createApi(options={}) {
+ const app=express();
+ app.disable('x-powered-by');
+ const pool=options.databaseUrl ? new pg.Pool({connectionString:options.databaseUrl,max:8,connectionTimeoutMillis:10000,idleTimeoutMillis:30000}) : null;
+ const secure=options.secure===true;
+ const cookieOptions={httpOnly:true,secure,sameSite:'strict',path:'/',maxAge:30*24*60*60*1000};
+ const one=async(db,sql,args=[]) => (await db.query(sql,args)).rows[0];
+ const many=async(db,sql,args=[]) => (await db.query(sql,args)).rows;
+ const tx=async fn=>{const db=await pool.connect(); try{await db.query('BEGIN'); const result=await fn(db); await db.query('COMMIT'); return result;}catch(e){await db.query('ROLLBACK');throw e;}finally{db.release();}};
+ const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next);
+ const token=req=>{const match=(req.headers.cookie||'').match(/(?:^|;\s*)pip_session=([a-f0-9]{64})(?:;|$)/);return match?.[1];};
+ const session=async(req)=>{const t=token(req);if(!t)return null;return one(pool,
+  'SELECT c.id credential_id,c.family_id,c.parent_id,c.child_id,p.display_name parent_name FROM pip_sessions s JOIN pip_credentials c ON c.id=s.credential_id LEFT JOIN parents p ON p.id=c.parent_id LEFT JOIN children ch ON ch.id=c.child_id WHERE s.token_hash=$1 AND s.expires_at>now() AND (c.parent_id IS NOT NULL OR ch.active)',[hash(t)]);};
+ const loginSession=async(db,res,credentialId,previous)=>{const t=randomBytes(32).toString('hex');if(previous)await db.query('DELETE FROM pip_sessions WHERE token_hash=$1',[hash(previous)]);await db.query("INSERT INTO pip_sessions(token_hash,credential_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[hash(t),credentialId]);return t;};
+ // Middleware needs next() explicitly; endpoint wrappers terminate responses.
+ const auth= (req,res,next)=>session(req).then(s=>{if(!s)fail(401,'Please sign in.');req.actor=s;next();}).catch(next);
+ const parent=req=>{if(!req.actor.parent_id)fail(403,'Parent access required.');};
+ const child=async(db,req,requested)=>{const s=req.actor;const id=s.child_id||uid(requested);if(s.child_id&&requested&&requested!==s.child_id)fail(403,'This is not your profile.');const row=await one(db,'SELECT * FROM children WHERE family_id=$1 AND id=$2 AND active',[s.family_id,id]);if(!row)fail(404,'Child not found.');return row;};
+ const familyLock=async(db,s)=>{await db.query('SELECT id FROM families WHERE id=$1 FOR UPDATE',[s.family_id]);};
+ const settings=async(db,s,id)=>{const r=await one(db,'SELECT * FROM child_settings WHERE family_id=$1 AND child_id=$2',[s.family_id,id]);if(!r)fail(409,'Child settings are missing.');return r;};
+ const dateFor=async(db,s)=> (await one(db,"SELECT (now() AT TIME ZONE timezone)::date::text day FROM families WHERE id=$1",[s.family_id])).day;
+ const audit=(db,s,action,type,id,childId=null)=>db.query('INSERT INTO audit_log(family_id,parent_id,child_id,action,entity_type,entity_id) VALUES($1,$2,$3,$4,$5,$6)',[s.family_id,s.parent_id,childId||s.child_id,action,type,id]);
+ const rate=async(db,bucket,limit)=>{const r=await one(db,"INSERT INTO pip_login_attempts(bucket,attempts,reset_at) VALUES($1,1,now()+interval '15 minutes') ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN pip_login_attempts.reset_at<=now() THEN 1 ELSE pip_login_attempts.attempts+1 END,reset_at=CASE WHEN pip_login_attempts.reset_at<=now() THEN excluded.reset_at ELSE pip_login_attempts.reset_at END RETURNING attempts",[hash(bucket)]);return r.attempts<=limit;};
+ const actorInfo=async(s)=>{if(!s)return null;const profile=await one(pool,s.parent_id?'SELECT id,display_name,emoji,theme,avatar_media_id FROM parents WHERE id=$1 AND family_id=$2':'SELECT id,display_name,emoji,theme,avatar_media_id FROM children WHERE id=$1 AND family_id=$2',[s.parent_id||s.child_id,s.family_id]);return {...profile,role:s.parent_id?'parent':'child',family_id:s.family_id};};
+
+ app.use((req,res,next)=>{res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');if(!pool)return res.status(503).json({error:'DATABASE_URL is not configured on the server.'});if(!['GET','HEAD','OPTIONS'].includes(req.method)){const origin=req.get('origin');const host=req.get('host');const allowed=options.origin?[options.origin]:secure?['https://'+host]:['http://'+host,'https://'+host];if(!origin||!allowed.includes(origin)||!req.is('application/json'))return res.status(403).json({error:'Request origin or content type not allowed.'});}next();});
+ app.use(express.json({limit:'4mb'}));
+ app.get('/session',wrap(async(req,res)=>res.json({user:await actorInfo(await session(req))})));
+ app.post('/register',wrap(async(req,res)=>{
+  const login=email(req.body.email), secret=password(req.body.password), name=str(req.body.name,80), family=str(req.body.family,80);
+  if(!await rate(pool,'signup:'+req.ip,5))fail(429,'Too many attempts. Try again in 15 minutes.');
+  const encoded=await encode(secret);
+  const result=await tx(async db=>{
+   if(await one(db,'SELECT id FROM pip_credentials WHERE login=$1',[login]))fail(409,'Unable to create this account. Try signing in.');
+   const f=await one(db,'INSERT INTO families(name) VALUES($1) RETURNING id',[family]);
+   const p=await one(db,'INSERT INTO parents(family_id,auth_subject,display_name,email) VALUES($1,$2,$3,$4) RETURNING id',[f.id,'pip:'+randomUUID(),name,login]);
+   await db.query("INSERT INTO currencies(family_id,name,symbol,kind) VALUES($1,'Points','pts','token')",[f.id]);
+   const c=await one(db,'INSERT INTO pip_credentials(family_id,parent_id,login,password_hash) VALUES($1,$2,$3,$4) RETURNING id',[f.id,p.id,login,encoded]);
+   return loginSession(db,res,c.id,token(req));
+  });
+  res.cookie(cookieName,result,cookieOptions).status(201).json({ok:true});
+ }));
+ app.post('/login',wrap(async(req,res)=>{
+  const isChild=req.body.role==='child';
+  const login=isChild?str(req.body.login,64).toLowerCase():email(req.body.login);
+  const secret=isChild?picturePassword(req.body.pictures):str(req.body.password,256);
+  if(!await rate(pool,'ip:'+req.ip,60)||!await rate(pool,'login:'+login,8))fail(429,'Too many attempts. Try again in 15 minutes.');
+  const c=await one(pool,'SELECT c.*,ch.active FROM pip_credentials c LEFT JOIN children ch ON ch.id=c.child_id WHERE c.login=$1',[login]);
+  const ok=await verify(secret,c?.password_hash||dummy);
+  if(!ok||!c||(isChild?!c.child_id||!c.active:!c.parent_id))fail(401,'Login details do not match.');
+  const t=await tx(db=>loginSession(db,res,c.id,token(req)));
+  await pool.query('DELETE FROM pip_login_attempts WHERE bucket=$1',[hash('login:'+login)]);
+  res.cookie(cookieName,t,cookieOptions).json({ok:true});
+ }));
+ app.post('/logout',wrap(async(req,res)=>{const t=token(req);if(t)await pool.query('DELETE FROM pip_sessions WHERE token_hash=$1',[hash(t)]);res.clearCookie(cookieName,{httpOnly:true,secure,sameSite:'strict',path:'/'}).json({ok:true});}));
+
+ app.get('/dashboard',auth,wrap(async(req,res)=>{
+  const s=req.actor;
+  const family=await one(pool,'SELECT id,name,timezone FROM families WHERE id=$1',[s.family_id]);
+  const children=s.parent_id?await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id,c.login FROM children ch JOIN child_settings cs ON cs.child_id=ch.id LEFT JOIN pip_credentials c ON c.child_id=ch.id WHERE ch.family_id=$1 AND ch.active ORDER BY ch.created_at',[s.family_id]):await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',[s.family_id,s.child_id]);
+  const id=s.child_id||req.query.child||children[0]?.id;
+  const user=await actorInfo(s);
+  const currencies=s.parent_id?await many(pool,'SELECT id,name,symbol,kind,minor_units FROM currencies WHERE family_id=$1 ORDER BY created_at',[s.family_id]):[];
+  if(!id)return res.json({user,family,children,currencies,child:null,chores:[],goals:[],pending:[],redemptions:[],balance:0,today:0,lifetime:0});
+  const ch=await child(pool,req,id), cs=await settings(pool,s,ch.id), day=await dateFor(pool,s);
+  const [chores,goals,pending,redemptions,balances,today]=await Promise.all([
+   many(pool,"SELECT a.id,c.id chore_id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,a.recurrence,a.starts_on::text,a.ends_on::text,x.status FROM chore_assignments a JOIN chores c ON c.id=a.chore_id LEFT JOIN chore_completions x ON x.assignment_id=a.id AND x.occurrence_date=$3::date WHERE a.family_id=$1 AND a.child_id=$2 AND a.active AND c.active AND c.currency_id=$4 AND ($5::boolean OR (a.starts_on<=$3::date AND (a.ends_on IS NULL OR a.ends_on>=$3::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$3::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $3::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $3::date))))) ORDER BY a.created_at",[s.family_id,ch.id,day,cs.currency_id,!!s.parent_id]),
+   many(pool,"SELECT g.id,p.id prize_id,p.title name,p.emoji icon,p.color,p.media_id,p.cost::int points,g.status FROM goals g JOIN prizes p ON p.id=g.prize_id WHERE g.family_id=$1 AND g.child_id=$2 AND g.status='active' AND p.active AND p.currency_id=$3 ORDER BY g.created_at",[s.family_id,ch.id,cs.currency_id]),
+   many(pool,"SELECT x.id,c.title name,x.reward_amount::int points,x.occurrence_date::text day FROM chore_completions x JOIN chore_assignments a ON a.id=x.assignment_id JOIN chores c ON c.id=a.chore_id WHERE x.family_id=$1 AND x.child_id=$2 AND x.status='pending' ORDER BY x.created_at",[s.family_id,ch.id]),
+   many(pool,"SELECT r.id,p.title name,r.cost::int points,r.status FROM redemptions r JOIN prizes p ON p.id=r.prize_id WHERE r.family_id=$1 AND r.child_id=$2 ORDER BY r.created_at DESC LIMIT 50",[s.family_id,ch.id]),
+   one(pool,'SELECT balance,lifetime_earned FROM reward_balances WHERE family_id=$1 AND child_id=$2 AND currency_id=$3',[s.family_id,ch.id,cs.currency_id]),
+   one(pool,"SELECT coalesce(sum(t.amount),0) total FROM reward_transactions t JOIN families f ON f.id=t.family_id WHERE t.family_id=$1 AND t.child_id=$2 AND t.currency_id=$3 AND t.kind IN ('chore','bonus') AND (t.created_at AT TIME ZONE f.timezone)::date=$4::date",[s.family_id,ch.id,cs.currency_id,day])
+  ]);
+  const currency=await one(pool,'SELECT id,name,symbol,kind,minor_units FROM currencies WHERE id=$1 AND family_id=$2',[cs.currency_id,s.family_id]);
+  res.json({user,family,children,currencies,currency,child:children.find(x=>x.id===ch.id),chores,goals,pending,redemptions,balance:Number(balances?.balance||0),today:Number(today.total),lifetime:Number(balances?.lifetime_earned||0)});
+ }));
+ app.post('/children',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,name=str(req.body.name,80),secret=picturePassword(req.body.pictures),encoded=await encode(secret);
+  const result=await tx(async db=>{
+   await familyLock(db,s);
+   const c=await one(db,'INSERT INTO children(family_id,display_name,auth_subject,emoji) VALUES($1,$2,$3,$4) RETURNING id',[s.family_id,name,'pip:'+randomUUID(),str(req.body.emoji||'🌱',32)]);
+   const cur=await one(db,'SELECT id FROM currencies WHERE family_id=$1 ORDER BY created_at LIMIT 1',[s.family_id]);
+   if(!cur)fail(409,'Create a currency first.');
+   await db.query('INSERT INTO child_settings(family_id,child_id,currency_id) VALUES($1,$2,$3)',[s.family_id,c.id,cur.id]);
+   const login=randomBytes(6).toString('hex');
+   await db.query('INSERT INTO pip_credentials(family_id,child_id,login,password_hash) VALUES($1,$2,$3,$4)',[s.family_id,c.id,login,encoded]);
+   await audit(db,s,'create','child',c.id,c.id);
+   return {id:c.id,login};
+  });res.status(201).json(result);
+ }));
+ app.post('/children/reset',auth,wrap(async(req,res)=>{
+  parent(req);const encoded=await encode(picturePassword(req.body.pictures)),s=req.actor;
+  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,req.body.childId);const c=await one(db,'UPDATE pip_credentials SET password_hash=$1 WHERE family_id=$2 AND child_id=$3 RETURNING id',[encoded,s.family_id,ch.id]);if(!c)fail(404,'Child login not found.');await db.query('DELETE FROM pip_sessions WHERE credential_id=$1',[c.id]);await audit(db,s,'reset_picture_password','child',ch.id,ch.id);});res.json({ok:true});
+ }));
+ app.post('/settings',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor;
+  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,req.body.childId);const current=await settings(db,s,ch.id);const ca=req.body.requireChoreApproval??current.require_chore_approval,ra=req.body.requireRedemptionApproval??current.require_redemption_approval,cur=req.body.currencyId??current.currency_id;
+   if(typeof ca!=='boolean'||typeof ra!=='boolean')fail(400,'Invalid settings.');
+   if(!await one(db,'SELECT id FROM currencies WHERE id=$1 AND family_id=$2',[uid(cur),s.family_id]))fail(404,'Currency not found.');
+   if(cur!==current.currency_id && await one(db,"SELECT id FROM chore_assignments WHERE child_id=$1 AND active UNION ALL SELECT id FROM goals WHERE child_id=$1 AND status='active' LIMIT 1",[ch.id]))fail(409,'Archive active chores and goals before switching currency.');
+   await db.query('UPDATE child_settings SET require_chore_approval=$1,require_redemption_approval=$2,currency_id=$3 WHERE family_id=$4 AND child_id=$5',[ca,ra,cur,s.family_id,ch.id]);await audit(db,s,'update','settings',ch.id,ch.id);
+  });res.json({ok:true});
+ }));
+ app.post('/currencies',auth,wrap(async(req,res)=>{parent(req);const s=req.actor;const kind=req.body.kind;if(!['token','money'].includes(kind))fail(400,'Invalid currency type.');const minor=kind==='money'?2:0;const result=await one(pool,'INSERT INTO currencies(family_id,name,symbol,kind,minor_units) VALUES($1,$2,$3,$4,$5) RETURNING id',[s.family_id,str(req.body.name,40),str(req.body.symbol,8),kind,minor]);res.status(201).json(result);}));
+ app.post('/profile',auth,wrap(async(req,res)=>{
+  const s=req.actor, b=req.body;
+  await tx(async db=>{await familyLock(db,s);const id=s.parent_id||s.child_id,table=s.parent_id?'parents':'children';const p=await one(db,'SELECT display_name,emoji,theme,avatar_media_id FROM '+table+' WHERE family_id=$1 AND id=$2',[s.family_id,id]);const name=b.name===undefined?p.display_name:str(b.name,80),emoji=b.emoji===undefined?p.emoji:str(b.emoji,32),theme=b.theme??p.theme;if(!themes.includes(theme))fail(400,'Unknown theme.');
+   let media=p.avatar_media_id;if(b.image!==undefined)media=b.image===null?null:await saveImage(db,s,b.image);
+   await db.query('UPDATE '+table+' SET display_name=$1,emoji=$2,theme=$3,avatar_media_id=$4 WHERE family_id=$5 AND id=$6',[name,emoji,theme,media,s.family_id,id]);
+  });res.json({ok:true});
+ }));
+ async function saveImage(db,s,image){
+  if(typeof image!=='string'||image.length>2800000)fail(400,'Image must be under 2 MB.');
+  const m=image.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);if(!m)fail(400,'Choose a PNG, JPEG or WebP image.');
+  const bytes=Buffer.from(m[2],'base64');if(!bytes.length||bytes.length>2*1024*1024)fail(400,'Image must be under 2 MB.');
+  const valid=m[1]==='image/png'?bytes.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')):m[1]==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
+  if(!valid)fail(400,'Image format does not match.');
+  return (await one(db,'INSERT INTO media(family_id,object_key,mime_type,size_bytes,data) VALUES($1,$2,$3,$4,$5) RETURNING id',[s.family_id,'pip:'+randomUUID(),m[1],bytes.length,bytes])).id;
+ }
+ app.get('/media/:id',auth,wrap(async(req,res)=>{
+  const s=req.actor,id=uid(req.params.id);
+  const row=await one(pool,"SELECT m.mime_type,m.data FROM media m WHERE m.family_id=$1 AND m.id=$2 AND ($3::uuid IS NOT NULL OR EXISTS(SELECT 1 FROM children ch WHERE ch.id=$4 AND ch.avatar_media_id=m.id) OR EXISTS(SELECT 1 FROM chores c JOIN chore_assignments a ON a.chore_id=c.id WHERE c.media_id=m.id AND a.child_id=$4 AND a.active AND c.active) OR EXISTS(SELECT 1 FROM prizes p JOIN goals g ON g.prize_id=p.id WHERE p.media_id=m.id AND g.child_id=$4 AND g.status='active' AND p.active))",[s.family_id,id,s.parent_id,s.child_id]);
+  if(!row?.data)fail(404,'Image not found.');res.set('Content-Type',row.mime_type).set('Content-Security-Policy',"default-src 'none'").send(row.data);
+ }));
+ app.post('/items',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,b=req.body;const kind=b.kind;if(!['chore','goal'].includes(kind))fail(400,'Invalid item type.');
+  const name=str(b.name,120),icon=str(b.icon||'⭐',32),points=amount(b.points),color=/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#b6ffcc';
+  const result=await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,b.childId),cs=await settings(db,s,ch.id),day=await dateFor(db,s),media=b.image?await saveImage(db,s,b.image):null;
+   if(kind==='chore'){
+    const rec=b.recurrence||'daily';if(!['daily','once','weekly','custom'].includes(rec))fail(400,'Invalid schedule.');
+    const starts=b.startsOn||day;if(!/^\d{4}-\d{2}-\d{2}$/.test(starts))fail(400,'Invalid start date.');
+    const c=await one(db,'INSERT INTO chores(family_id,title,emoji,color,currency_id,reward_amount,media_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[s.family_id,name,icon,color,cs.currency_id,points,media]);
+    const a=await one(db,'INSERT INTO chore_assignments(family_id,chore_id,child_id,recurrence,starts_on,ends_on) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',[s.family_id,c.id,ch.id,rec,starts,b.endsOn||null]);
+    if(rec==='custom'){if(!Array.isArray(b.days)||!b.days.length||b.days.some(d=>!Number.isInteger(d)||d<0||d>6))fail(400,'Choose schedule days.');for(const d of new Set(b.days))await db.query('INSERT INTO chore_schedule_days(family_id,assignment_id,weekday) VALUES($1,$2,$3)',[s.family_id,a.id,d]);}
+    await audit(db,s,'create','chore',a.id,ch.id);return a;
+   }
+   const p=await one(db,'INSERT INTO prizes(family_id,title,emoji,color,currency_id,cost,media_id) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[s.family_id,name,icon,color,cs.currency_id,points,media]);
+   const g=await one(db,'INSERT INTO goals(family_id,child_id,prize_id) VALUES($1,$2,$3) RETURNING id',[s.family_id,ch.id,p.id]);await audit(db,s,'create','goal',g.id,ch.id);return g;
+  });res.status(201).json(result);
+ }));
+ app.post('/items/archive',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,b=req.body,id=uid(b.id);await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,b.childId);let result;
+   if(b.kind==='chore')result=await one(db,'UPDATE chore_assignments SET active=false WHERE id=$1 AND family_id=$2 AND child_id=$3 AND active RETURNING id',[id,s.family_id,ch.id]);
+   else if(b.kind==='goal')result=await one(db,"UPDATE goals SET status='archived' WHERE id=$1 AND family_id=$2 AND child_id=$3 AND status='active' RETURNING id",[id,s.family_id,ch.id]);else fail(400,'Invalid item.');
+   if(!result)fail(404,'Item not found.');await audit(db,s,'archive',b.kind,id,ch.id);
+  });res.json({ok:true});
+ }));
+ async function credit(db,s,row){if(Number(row.reward_amount)>0)await db.query("INSERT INTO reward_transactions(family_id,child_id,currency_id,amount,kind,completion_id,parent_id,request_key) VALUES($1,$2,$3,$4,'chore',$5,$6,$5) ON CONFLICT(completion_id) DO NOTHING",[s.family_id,row.child_id,row.currency_id,row.reward_amount,row.id,s.parent_id]);}
+ app.post('/complete',auth,wrap(async(req,res)=>{
+  const s=req.actor;if(!s.child_id)fail(403,'Sign in as the child to complete chores.');const id=uid(req.body.id);
+  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req),cs=await settings(db,s,ch.id),day=await dateFor(db,s);
+   const a=await one(db,"SELECT a.id,c.currency_id,c.reward_amount FROM chore_assignments a JOIN chores c ON c.id=a.chore_id WHERE a.family_id=$1 AND a.child_id=$2 AND a.id=$3 AND a.active AND c.active AND c.currency_id=$5 AND a.starts_on<=$4::date AND (a.ends_on IS NULL OR a.ends_on>=$4::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$4::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $4::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $4::date)))",[s.family_id,ch.id,id,day,cs.currency_id]);if(!a)fail(404,'Chore is not scheduled today.');
+   const status=cs.require_chore_approval?'pending':'approved';
+   const x=await one(db,"INSERT INTO chore_completions(family_id,assignment_id,child_id,occurrence_date,currency_id,reward_amount,status,reviewed_at) VALUES($1,$2,$3,$4,$5,$6,$7,CASE WHEN $7='approved' THEN now() ELSE NULL END) ON CONFLICT(assignment_id,occurrence_date) DO UPDATE SET status=excluded.status,reviewed_at=excluded.reviewed_at,approved_by=NULL WHERE chore_completions.status='rejected' RETURNING *",[s.family_id,id,ch.id,day,a.currency_id,a.reward_amount,status]);
+   if(x&&x.status==='approved')await credit(db,s,x);
+   if(x)await audit(db,s,'complete','chore',x.id,ch.id);
+  });res.json({ok:true});
+ }));
+ app.post('/review',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,b=req.body,id=uid(b.id);if(typeof b.approve!=='boolean')fail(400,'Invalid review.');
+  await tx(async db=>{await familyLock(db,s);const row=await one(db,"UPDATE chore_completions SET status=$1,approved_by=$2,reviewed_at=now() WHERE id=$3 AND family_id=$4 AND status='pending' RETURNING *",[b.approve?'approved':'rejected',s.parent_id,id,s.family_id]);if(!row)fail(409,'Already reviewed or not found.');if(b.approve)await credit(db,s,row);await audit(db,s,b.approve?'approve':'reject','completion',id,row.child_id);});res.json({ok:true});
+ }));
+ app.post('/redeem',auth,wrap(async(req,res)=>{
+  const s=req.actor;if(!s.child_id)fail(403,'Sign in as the child to request a reward.');const id=uid(req.body.id),key=uid(req.body.requestKey);
+  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req),cs=await settings(db,s,ch.id);
+   const previous=await one(db,'SELECT id FROM redemptions WHERE request_key=$1 AND family_id=$2 AND child_id=$3',[key,s.family_id,ch.id]);if(previous)return;
+   const g=await one(db,"SELECT g.id,p.id prize_id,p.currency_id,p.cost FROM goals g JOIN prizes p ON p.id=g.prize_id WHERE g.id=$1 AND g.family_id=$2 AND g.child_id=$3 AND g.status='active' AND p.active AND p.currency_id=$4",[id,s.family_id,ch.id,cs.currency_id]);if(!g)fail(404,'Goal not found.');
+   const existing=await one(db,"SELECT id FROM redemptions WHERE family_id=$1 AND child_id=$2 AND prize_id=$3 AND status IN ('pending','approved','fulfilled')",[s.family_id,ch.id,g.prize_id]);if(existing)fail(409,'Reward already requested.');
+   const bal=await one(db,'SELECT balance FROM reward_balances WHERE family_id=$1 AND child_id=$2 AND currency_id=$3',[s.family_id,ch.id,g.currency_id]);if(BigInt(bal?.balance||0)<BigInt(g.cost))fail(409,'Not enough points.');
+   const r=await one(db,'INSERT INTO redemptions(family_id,child_id,prize_id,currency_id,cost,status,request_key) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[s.family_id,ch.id,g.prize_id,g.currency_id,g.cost,cs.require_redemption_approval?'pending':'approved',key]);
+   // Reserve funds immediately, including pending requests; rejected requests refund atomically.
+   await db.query("INSERT INTO reward_transactions(family_id,child_id,currency_id,amount,kind,redemption_id,request_key) VALUES($1,$2,$3,-$4::bigint,'redemption',$5,$6)",[s.family_id,ch.id,g.currency_id,g.cost,r.id,randomUUID()]);
+   if(!cs.require_redemption_approval)await db.query("UPDATE goals SET status='achieved' WHERE id=$1",[g.id]);
+   await audit(db,s,'request','redemption',r.id,ch.id);
+  });res.json({ok:true});
+ }));
+ app.post('/redemptions/review',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,b=req.body,id=uid(b.id);if(!['approve','reject','fulfill'].includes(b.action))fail(400,'Invalid action.');
+  await tx(async db=>{await familyLock(db,s);const from=b.action==='fulfill'?'approved':'pending',to=b.action==='approve'?'approved':b.action==='reject'?'rejected':'fulfilled';
+   const r=await one(db,"UPDATE redemptions SET status=$1,reviewed_by=$2,reviewed_at=now(),fulfilled_at=CASE WHEN $1='fulfilled' THEN now() ELSE fulfilled_at END WHERE id=$3 AND family_id=$4 AND status=$5 RETURNING *",[to,s.parent_id,id,s.family_id,from]);if(!r)fail(409,'Already reviewed or not found.');
+   if(to==='rejected')await db.query("INSERT INTO reward_transactions(family_id,child_id,currency_id,amount,kind,redemption_id,parent_id,request_key) VALUES($1,$2,$3,$4,'refund',$5,$6,$7)",[s.family_id,r.child_id,r.currency_id,r.cost,r.id,s.parent_id,randomUUID()]);
+   if(to==='approved')await db.query("UPDATE goals SET status='achieved' WHERE family_id=$1 AND child_id=$2 AND prize_id=$3 AND status='active'",[s.family_id,r.child_id,r.prize_id]);await audit(db,s,b.action,'redemption',id,r.child_id);
+  });res.json({ok:true});
+ }));
+ app.post('/balance',auth,wrap(async(req,res)=>{
+  parent(req);const s=req.actor,b=req.body,key=uid(b.requestKey);if(!Number.isSafeInteger(b.amount)||!b.amount||Math.abs(b.amount)>100000000)fail(400,'Invalid adjustment.');
+  await tx(async db=>{await familyLock(db,s);const ch=await child(db,req,b.childId),cs=await settings(db,s,ch.id);
+   if(await one(db,'SELECT id FROM reward_transactions WHERE family_id=$1 AND request_key=$2',[s.family_id,key]))return;
+   const bal=await one(db,'SELECT balance FROM reward_balances WHERE family_id=$1 AND child_id=$2 AND currency_id=$3',[s.family_id,ch.id,cs.currency_id]);if(BigInt(bal?.balance||0)+BigInt(b.amount)<0n)fail(409,'Balance cannot go below zero.');
+   const r=await one(db,"INSERT INTO reward_transactions(family_id,child_id,currency_id,amount,kind,parent_id,note,request_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",[s.family_id,ch.id,cs.currency_id,b.amount,b.amount>0&&b.bonus===true?'bonus':'adjustment',s.parent_id,str(b.note||'Parent adjustment',200),key]);await audit(db,s,'adjust','balance',r.id,ch.id);
+  });res.json({ok:true});
+ }));
+ app.use((req,res)=>res.status(404).json({error:'API route not found.'}));
+ app.use((err,req,res,next)=>{if(res.headersSent)return next(err);const status=err.status|| (err.code==='23505'?409:err.code==='22007'||err.code==='22008'||err.code==='23514'?400:500);if(status===500)console.error('Pip API error:',err.code||err.name);res.status(status).json({error:status===500?'Server error. Check the server configuration.':err.status?err.message:status===409?'This record already exists.':'Invalid data.'});});
+ return app;
+}
