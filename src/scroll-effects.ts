@@ -7,35 +7,41 @@ let installed=false;
 
 function entrance(el:HTMLElement,direction:number,index:number):{frames:Keyframe[];duration:number}{
  const side=index%2===0?-1:1;
+ const easeOut='cubic-bezier(.16,.76,.32,1)';
+ const settle='cubic-bezier(.4,0,.25,1)';
  if(el.matches('.chore-card-shell')){
-  return {duration:690,frames:[
-   {opacity:.28,transform:'translate3d('+side*7+'px,'+direction*29+'px,0) rotate('+side*2.4+'deg) scale(.94)',offset:0},
-   {opacity:1,transform:'translate3d(0,'+direction*-3+'px,0) rotate('+side*-.4+'deg) scale(1.012)',offset:.73},
+  return {duration:840,frames:[
+   {opacity:.16,transform:'translate3d('+side*12+'px,'+direction*49+'px,0) rotate('+side*5+'deg) scale(.85)',offset:0,easing:easeOut},
+   {opacity:1,transform:'translate3d(0,'+direction*-9+'px,0) rotate('+side*-1.4+'deg) scale(1.055)',offset:.58,easing:settle},
+   {opacity:1,transform:'translate3d(0,'+direction*3+'px,0) rotate('+side*.4+'deg) scale(.988)',offset:.81,easing:settle},
    {opacity:1,transform:'none',offset:1}
   ]};
  }
  if(el.matches('.family-balance-card,.balance-grid>div,.family-balance-values>div,.theme-option,.hero-avatar,.profile-art,.child-group-avatar')){
-  return {duration:580,frames:[
-   {opacity:.35,transform:'translate3d(0,'+direction*16+'px,0) scale(.91)',offset:0},
-   {opacity:1,transform:'translate3d(0,'+direction*-2+'px,0) scale(1.025)',offset:.72},
+  return {duration:740,frames:[
+   {opacity:.2,transform:'translate3d(0,'+direction*28+'px,0) scale(.79)',offset:0,easing:easeOut},
+   {opacity:1,transform:'translate3d(0,'+direction*-5+'px,0) scale(1.075)',offset:.56,easing:settle},
+   {opacity:1,transform:'scale(.985)',offset:.81,easing:settle},
    {opacity:1,transform:'none',offset:1}
   ]};
  }
  if(el.matches('.manage-row,.approval-group')){
-  return {duration:480,frames:[
-   {opacity:.35,transform:'translate3d('+side*8+'px,'+direction*12+'px,0)'},
-   {opacity:1,transform:'none'}
+  return {duration:660,frames:[
+   {opacity:.18,transform:'translate3d('+side*24+'px,'+direction*20+'px,0)',offset:0,easing:easeOut},
+   {opacity:1,transform:'translate3d('+side*-4+'px,0,0)',offset:.72,easing:settle},
+   {opacity:1,transform:'none',offset:1}
   ]};
  }
  if(el.matches('progress')){
-  return {duration:650,frames:[
-   {opacity:.5,transform:'scaleX(.72)',transformOrigin:'left center'},
-   {opacity:1,transform:'scaleX(1)',transformOrigin:'left center'}
+  return {duration:810,frames:[
+   {opacity:.3,transform:'scaleX(.36)',transformOrigin:'left center',offset:0,easing:easeOut},
+   {opacity:1,transform:'scaleX(.96)',transformOrigin:'left center',offset:.7,easing:settle},
+   {opacity:1,transform:'scaleX(1)',transformOrigin:'left center',offset:1}
   ]};
  }
- return {duration:610,frames:[
-  {opacity:.45,transform:'translate3d(0,'+direction*20+'px,0) scale(.985)',offset:0},
-  {opacity:1,transform:'translate3d(0,'+direction*-2+'px,0) scale(1)',offset:.75},
+ return {duration:770,frames:[
+  {opacity:.24,transform:'translate3d(0,'+direction*38+'px,0) scale(.955)',offset:0,easing:easeOut},
+  {opacity:1,transform:'translate3d(0,'+direction*-6+'px,0) scale(1.012)',offset:.65,easing:settle},
   {opacity:1,transform:'none',offset:1}
  ]};
 }
@@ -53,8 +59,8 @@ export function installScrollEffects(){
   cancel(state);
   const {frames,duration}=entrance(el,direction,index);
   // Small, bounded delays so no matter how many cards enter they stay responsive.
-  const delay=Math.min(index*48,144);
-  const animation=el.animate(frames,{duration,delay,easing:'cubic-bezier(.2,.72,.22,1)',fill:'backwards'});
+  const delay=Math.min(index*75,225);
+  const animation=el.animate(frames,{duration,delay,easing:'linear',fill:'backwards'});
   state.animation=animation;
   animation.onfinish=()=>{if(state.animation===animation){state.animation=undefined;animation.cancel();}};
  }
