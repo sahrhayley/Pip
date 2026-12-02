@@ -11,7 +11,7 @@ const tabs:[Page,string][]=[['Home','🏠'],['Chores','🧹'],['Goals','🎁'],[
 const pictures=['🐱','🦊','🐸','🦄','🐙','🐼','🦋','🌈','🐉','⭐','🍓','🐝','🚀','🍉','🐢','🎈'];
 const emojis=['🌱',...pictures];
 const themes = {
-  lavender: { name: 'Lavender', primary: '#6266f1', secondary: '#885df5', bg: '#f5f4fa' },
+  lavender: { name: 'Lavender', primary: '#8250b8', secondary: '#9857b9', bg: '#faf3ff' },
   bubblegum: { name: 'Bubblegum', primary: '#db2777', secondary: '#ec4899', bg: '#fff0f6' },
   ocean: { name: 'Ocean', primary: '#0369a1', secondary: '#0891b2', bg: '#edf8ff' },
   mint: { name: 'Mint', primary: '#047857', secondary: '#0d9488', bg: '#edfdf4' },
