@@ -146,6 +146,10 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   const reward1=(await kid('/dashboard')).goals.find(x=>x.name==='Both children reward');
   const reward2=(await kid2('/dashboard')).goals.find(x=>x.name==='Both children reward');
   assert.ok(reward1&&reward2);assert.notEqual(reward1.id,reward2.id);
+  const allRewards=(await parent('/dashboard?child='+child2.id)).familyGoals;
+  assert.ok(allRewards.some(x=>x.id===reward1.id&&x.child_id===ch.id));assert.ok(allRewards.some(x=>x.id===reward2.id&&x.child_id===child2.id));
+  assert.equal((await kid('/dashboard')).familyGoals,undefined);
+  assert.equal((await other('/dashboard')).familyGoals.length,0);
   await other('/items',{kind:'goal',childIds:[ch.id,child2.id],name:'Forbidden',points:5},404);
   await parent('/items',{kind:'goal',childIds:[],name:'Nobody',points:5},400);
   await kid('/redeem',{id:reward2.id,requestKey:randomUUID()},404);
@@ -175,6 +179,10 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   d=await kid('/dashboard');assert.equal(d.balance,40);assert.equal(d.redemptions.length,1);
   const familyReward=(await parent('/dashboard?child='+child2.id)).familyApprovals.rewards.find(x=>x.id===d.redemptions[0].id);
   assert.equal(familyReward.child_id,ch.id);assert.equal(familyReward.status,'pending');
+  const history=(await parent('/dashboard?child='+child2.id)).familyRedemptions;
+  assert.ok(history.some(x=>x.id===d.redemptions[0].id&&x.child_id===ch.id));
+  assert.equal((await other('/dashboard')).familyRedemptions.length,0);
+  assert.equal((await kid('/dashboard')).familyRedemptions,undefined);
   assert.equal((await other('/dashboard')).familyApprovals.rewards.length,0);
   assert.equal((await kid('/dashboard')).familyApprovals,undefined);
   await kid('/complete/undo',{completionId:doneTask.completion_id},409);

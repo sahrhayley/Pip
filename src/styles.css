@@ -529,3 +529,6 @@ button.pip-select-trigger:not(.pip-action-button)::after,
    rather than reversing across it while another child card lights up. */
 @keyframes pip-balance-glint{0%{opacity:1;transform:translateX(-105%);}90%{opacity:1;}100%{opacity:0;transform:translateX(105%);}}
 @media(prefers-reduced-motion:reduce){.family-balance-card::after{animation:none!important;}}
+
+.reward-child-group .goal-intro{font-size:16px;font-weight:700;}.reward-grid .task-card strong{font-size:20px;overflow-wrap:anywhere;}.reward-grid .point-pill{font-size:15px;white-space:normal;overflow-wrap:anywhere;max-width:100%;}.reward-history .manage-row{flex-wrap:wrap;}.reward-history h2{font-size:19px;}
+@media(min-width:680px){.reward-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
