@@ -1,0 +1,17 @@
+{
+  "name": "Pip",
+  "short_name": "Pip",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf3ff",
+  "theme_color": "#8250b8",
+  "icons": [
+    {
+      "src": "/pip-icon.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
