@@ -602,3 +602,12 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 /* Use the same illustrated piggy bank in parent and child balance cards. */
 .piggy-bank-icon{display:inline-block;flex-shrink:0;vertical-align:middle;}
 .family-balance-values .balance-label{display:flex;align-items:center;gap:5px;}
+
+/* Parent-only child preview: the active session never changes. */
+.child-preview-bar{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 16px;padding:12px;border:1px solid color-mix(in srgb,var(--pip-primary) 35%,white);border-radius:16px;background:color-mix(in srgb,var(--pip-bg) 90%,white);box-shadow:0 3px 9px #25233c22;}
+.child-preview-bar>div{display:flex;flex-direction:column;min-width:0;gap:3px;}
+.child-preview-bar strong{overflow-wrap:anywhere;}
+.child-preview-bar small{font-size:12px;color:#625e74;}
+.child-preview-bar .preview-return{flex-shrink:0;font-size:13px;font-weight:750;padding:10px 12px;border-radius:12px;}
+.child-preview-picker{padding:12px;}
+.child-preview-picker label{display:flex;flex-direction:column;gap:7px;font-weight:650;}

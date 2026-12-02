@@ -184,6 +184,8 @@ export default function App(){
 
  const [user,setUser]=useState<Profile|null>(null),[checking,setChecking]=useState(true),[startupError,setStartupError]=useState('');
  const [data,setData]=useState<Dashboard|null>(null),[page,setPage]=useState<Page>('Home'),[selectedChild,setSelectedChild]=useState('');
+ const [previewChildId,setPreviewChildId]=useState('');
+ const previewing=user?.role==='parent'&&!!previewChildId;
  const [settingsTab,setSettingsTab]=useState<SettingsTab>('display');
  useEffect(()=>{setSettingsTab('display');},[user?.id]);
  const [choreFilter,setChoreFilter]=useState('all');
@@ -208,10 +210,10 @@ export default function App(){
  const [celebration,setCelebration]=useState<string|null>(null);
  function celebrate(){if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setCelebration(requestKey());}
  useEffect(()=>{setCelebration(null);},[user?.id]);
- const isParent=user?.role==='parent';
+ const isParent=user?.role==='parent'&&!previewing;
  const settingsTabs:{id:SettingsTab;label:string;icon:string}[]=[{id:'display',label:'Display',icon:'🎨'},{id:'sound',label:'Sound',icon:'🔊'},...(isParent?[{id:'children' as const,label:'Children',icon:'👥'},{id:'rewards' as const,label:'Rewards',icon:'⭐'}]:[]),{id:'account',label:'Account',icon:'🔐'}];
  const activeSettings=settingsTabs.some(t=>t.id===settingsTab)?settingsTab:'display';
- const current=data?.user||user;
+ const current=data?.user||(previewing?null:user);
  useEffect(()=>{setButtonVolume(current?.button_volume??50);return()=>setButtonVolume(50);},[current?.id,current?.button_volume]);
  useEffect(()=>{activeVoice=voiceChoice(current);return()=>{activeVoice=defaults;};},[current?.id,current?.speech_voice,current?.speech_rate,current?.speech_pitch]);
  const theme=current?.theme||'lavender';
@@ -242,13 +244,13 @@ export default function App(){
   if(page==='Games')return 'Games. Coming later!';
   return 'My profile. '+(current?.display_name||'')+'. '+(settingsTabs.find(t=>t.id===activeSettings)?.label||'Display')+' settings. '+(activeSettings==='display'?'Change your name, emoji and dashboard theme.':activeSettings==='sound'?'Adjust button sound and read aloud voice.':activeSettings==='children'?'Manage child profiles and picture passwords.':activeSettings==='rewards'?'Manage approvals, balances and reward currencies.':'Manage account security or sign out.');
  };
- useEffect(()=>{stopSpeaking();return stopSpeaking;},[page,user?.id]);
+ useEffect(()=>{stopSpeaking();return stopSpeaking;},[page,user?.id,previewChildId]);
  const now=new Date();
  const greeting=now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening';
  const fmt=(v:number)=>format(v,currency);
 
  async function checkSession(){
-  try{setStartupError('');const s=await request<{user:Profile|null}>('/session');setUser(s.user);setData(null);setSelectedChild('');setPage('Home');}
+  try{setStartupError('');const s=await request<{user:Profile|null}>('/session');setUser(s.user);setPreviewChildId('');setData(null);setSelectedChild('');setPage('Home');}
   catch(e){setStartupError(msg(e));throw e;}finally{setChecking(false);}
  }
  useEffect(()=>{void checkSession().catch(()=>{});},[]);
@@ -258,24 +260,29 @@ export default function App(){
   async function refresh(){
    if(running||controller.signal.aborted||locked.current)return;
    running=true;
-   try{const next=await request<Dashboard>('/dashboard'+(selectedChild?'?child='+encodeURIComponent(selectedChild):''),undefined,controller.signal);if(!controller.signal.aborted){setData(next);}}
-   catch(e){if(!controller.signal.aborted){if((e as {status?:number}).status===401){setUser(null);setData(null);}else setError(msg(e));}}
+   try{const next=await request<Dashboard>('/dashboard'+(previewing?'?previewChild='+encodeURIComponent(previewChildId):selectedChild?'?child='+encodeURIComponent(selectedChild):''),undefined,controller.signal);if(!controller.signal.aborted){setData(next);}}
+   catch(e){if(!controller.signal.aborted){if((e as {status?:number}).status===401){setUser(null);setPreviewChildId('');setData(null);}else setError(msg(e));}}
    finally{running=false;}
   }
   void refresh();const timer=window.setInterval(refresh,5000);
   const focus=()=>{if(document.visibilityState==='visible')void refresh();};
   window.addEventListener('focus',focus);document.addEventListener('visibilitychange',focus);
   return()=>{controller.abort();window.clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',focus);};
- },[user?.id,selectedChild,revision]);
+ },[user?.id,selectedChild,revision,previewChildId]);
  useEffect(()=>{setProfileName(current?.display_name||'');},[current?.id,current?.display_name]);
+ function switchPreview(id:string){
+  if(user?.role!=='parent'||locked.current)return;
+  stopSpeaking();setPreviewChildId(id);setData(null);setPage('Home');setSettingsTab('display');setFlippedCards(new Set());setAdding(null);setChildMode(null);setResetChildId(null);setCelebration(null);setNotice('');setError('');window.scrollTo(0,0);
+ }
  async function mutate(path:string,body:object,success?:string):Promise<boolean>{
+  if(previewing){setNotice('Child preview only. No changes were saved.');return false;}
   if(locked.current)return false;
   locked.current=true;setBusy(true);setError('');setNotice('');
   try{const result=await request<{id?:string}>(path,body);if(path==='/children'&&result.id){setSelectedChild(result.id);setData(null);}if(success){setNotice(success);if(!isParent)speak(success);}return true;}
-  catch(e){if((e as {status?:number}).status===401){setUser(null);setData(null);}setError(msg(e));return false;}
+  catch(e){if((e as {status?:number}).status===401){setUser(null);setPreviewChildId('');setData(null);}setError(msg(e));return false;}
   finally{locked.current=false;setBusy(false);setRevision(x=>x+1);}
  }
- async function logout(){if(await mutate('/logout',{})){setUser(null);setData(null);setPage('Home');setSelectedChild('');setFlippedCards(new Set());setAdding(null);setChildMode(null);setNotice('');}}
+ async function logout(){if(await mutate('/logout',{})){setUser(null);setPreviewChildId('');setData(null);setPage('Home');setSelectedChild('');setFlippedCards(new Set());setAdding(null);setChildMode(null);setNotice('');}}
  async function applyAllChildren(path:string,body:object,description:string){if(!data?.children.length||!confirm(description+' for all '+data.children.length+' children?'))return false;return mutate(path,{...body,allChildren:true},'Updated all children.');}
  async function archive(kind:ItemKind,id:string,targetId=child?.id){if(!targetId||!confirm('Remove this '+(kind==='goal'?'reward':kind)+'? Earned rewards and history will be preserved.'))return;await mutate('/items/archive',{kind,id,childId:targetId},'Removed.');}
  async function undoChore(c:Item,cardKey:string){if(!canUndo(c))return;if(!confirm(c.status==='approved'?'Undo this chore and remove its earned rewards?':'Undo this chore submission?'))return;if(await mutate('/complete/undo',{completionId:c.completion_id},'Chore reopened.'))setCardFlipped(cardKey,false);}
@@ -397,11 +404,13 @@ export default function App(){
  useEffect(()=>{const root=document.documentElement;root.style.setProperty('--pip-primary',colors.primary);root.style.setProperty('--pip-secondary',colors.secondary);root.style.setProperty('--pip-bg',colors.bg);return()=>{root.style.removeProperty('--pip-primary');root.style.removeProperty('--pip-secondary');root.style.removeProperty('--pip-bg');};},[colors.primary,colors.secondary,colors.bg]);
  const vars={'--pip-primary':colors.primary,'--pip-secondary':colors.secondary,'--pip-bg':colors.bg} as CSSProperties;
  if(checking||startupError)return <main className="pip-shell"><h1>Pip.</h1><section className="panel">{startupError?<><p role="alert">{startupError}</p><AnimatedButton className="add-item" onClick={()=>{setChecking(true);void checkSession().catch(()=>{});}}>Retry connection</AnimatedButton></>:<p>Connecting to Pip…</p>}</section></main>;
- if(resetToken||forgot)return <Recovery resetToken={resetToken} onClose={()=>{setResetToken(null);setForgot(false);setUser(null);setData(null);void checkSession().catch(()=>{});}}/>;
+ if(resetToken||forgot)return <Recovery resetToken={resetToken} onClose={()=>{setResetToken(null);setForgot(false);setUser(null);setPreviewChildId('');setData(null);void checkSession().catch(()=>{});}}/>;
  if(!user)return <Login onLogin={checkSession} onForgot={()=>setForgot(true)}/>;
  return <main className="pip-shell themed-shell" style={vars}>
  {celebration&&<BreakReturnConfetti key={celebration} onFinished={()=>setCelebration(current=>current===celebration?null:current)}/>}
  <header className="pip-header"><h1>Pip<span>.</span></h1><span className="parent-indicator">{isParent?'Parent':'My Pip'}</span></header>
+ {previewing&&<section className="child-preview-bar" role="region" aria-label="Child account preview"><div><strong>Previewing {current?.display_name||'child account'}</strong><small>Read-only preview</small></div><button type="button" className="preview-return" onClick={()=>switchPreview('')}>Back to parent</button></section>}
+ {isParent&&page==='Home'&&!!data?.children.length&&<section className="panel child-preview-picker"><label>Preview child account<ThemedSelect label="Preview child account" value="" disabled={busy} onChange={id=>{if(id)switchPreview(id);}} options={[{value:'',label:'Choose child'},...data.children.map(c=>({value:c.id,label:c.emoji+' '+c.display_name}))]}/></label></section>}
  {isParent&&(page==='Home'||page==='Chores'||page==='Rewards')&&<section className="panel child-selector"><label>{page==='Chores'?'View chores for':page==='Rewards'?'View rewards for':'View dashboard for'} <ThemedSelect label={page==='Chores'?'View chores for':page==='Rewards'?'View rewards for':'View dashboard for'} value={page==='Chores'?choreFilter:page==='Rewards'?rewardFilter:homeFilter} disabled={busy||!data} onChange={value=>{if(page==='Chores')setChoreFilter(value);else if(page==='Rewards')setRewardFilter(value);else setHomeFilter(value);setFlippedCards(new Set());}} options={[{value:'all',label:'All children'},...(data?.children||[]).map(c=>({value:c.id,label:c.emoji+' '+c.display_name}))]}/></label><AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={()=>setChildMode('create')}>＋ Add child</AnimatedButton></section>}
  {error&&<div className="pip-error" role="alert">{error} <button aria-label="Dismiss error" onClick={()=>setError('')}>×</button></div>}
  {notice&&<div className="pip-notice" role="status">{notice}<button aria-label="Dismiss" onClick={()=>setNotice('')}>×</button></div>}
@@ -449,7 +458,7 @@ export default function App(){
   </>}
  </section>}
  {isParent&&activeSettings==='rewards'&&<section className="panel settings-section"><h2>Reward currencies</h2><CurrencyForm busy={busy} onSave={(name,symbol,kind)=>mutate('/currencies',{name,symbol,kind},'Currency created.')}/></section>}
- {activeSettings==='account'&&<>{isParent&&<section className="panel settings-section"><h2>Account security</h2><PasswordForm busy={busy} onSave={(currentPassword,newPassword)=>mutate('/password',{currentPassword,newPassword},'Password changed. Other sessions signed out.')}/></section>}<section className="panel settings-section"><h2>Account</h2><p>Profile, chores and rewards are synced to your Pip account.</p><AnimatedButton className="add-item" disabled={busy} onClick={()=>void logout()}>Sign out / switch account</AnimatedButton></section></>}
+ {activeSettings==='account'&&<>{isParent&&<section className="panel settings-section"><h2>Account security</h2><PasswordForm busy={busy} onSave={(currentPassword,newPassword)=>mutate('/password',{currentPassword,newPassword},'Password changed. Other sessions signed out.')}/></section>}<section className="panel settings-section"><h2>Account</h2><p>Profile, chores and rewards are synced to your Pip account.</p><AnimatedButton className="add-item" disabled={busy} onClick={()=>previewing?switchPreview(''):void logout()}>{previewing?'Back to parent':'Sign out / switch account'}</AnimatedButton></section></>}
  </div>
  </>}
  {adding&&isParent&&data&&(adding==='chore'||data.children.length>0)&&<ItemForm key={adding+(adding==='goal'?rewardFilter:'family')} kind={adding} busy={busy} currency={adding==='goal'?data.currencies.find(c=>c.id===rewardChildren[0]?.currency_id)||currency:currency} selectedChildId={adding==='goal'?(rewardFilter==='all'?undefined:rewardFilter):(choreFilter==='all'?undefined:choreFilter)} children={data.children} currencies={data.currencies} close={()=>setAdding(null)} onSave={async body=>{const ok=await mutate('/items',{...body,kind:adding},'Saved!');if(ok)setAdding(null);return ok;}}/>}

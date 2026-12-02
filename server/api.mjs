@@ -135,7 +135,14 @@ export function createApi(options={}) {
  app.post('/logout',wrap(async(req,res)=>{const t=token(req);if(t)await pool.query('DELETE FROM pip_sessions WHERE token_hash=$1',[hash(t)]);res.clearCookie(cookieName,{httpOnly:true,secure,sameSite:'strict',path:'/'}).json({ok:true});}));
 
  app.get('/dashboard',auth,wrap(async(req,res)=>{
-  const s=req.actor;
+  // A preview is a read-only dashboard query, never a child session.
+  // Authorize against the actual parent and require an active child in that family.
+  let s=req.actor;
+  if(req.query.previewChild!==undefined){
+   parent(req);
+   const previewChild=await child(pool,req,req.query.previewChild);
+   s={...s,parent_id:null,child_id:previewChild.id};
+  }
   const family=await one(pool,'SELECT id,name,timezone FROM families WHERE id=$1',[s.family_id]);
   const children=s.parent_id?await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id,c.login,coalesce(c.child_setup_pending,false) AS setup_pending FROM children ch JOIN child_settings cs ON cs.child_id=ch.id LEFT JOIN pip_credentials c ON c.child_id=ch.id WHERE ch.family_id=$1 AND ch.active ORDER BY ch.created_at',[s.family_id]):await many(pool,'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',[s.family_id,s.child_id]);
   const id=s.child_id||req.query.child||children[0]?.id;
