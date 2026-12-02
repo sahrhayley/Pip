@@ -201,6 +201,7 @@ export default function App(){
  const [settingsTab,setSettingsTab]=useState<SettingsTab>('display');
  useEffect(()=>{setSettingsTab('display');},[user?.id]);
  const [choreFilter,setChoreFilter]=useState('all');
+ const [choreView,setChoreView]=useState<'cards'|'daily'>('cards');
  const [familyCompleters,setFamilyCompleters]=useState<Record<string,string>>({});
  const [homeFilter,setHomeFilter]=useState('all');
  const [rewardFilter,setRewardFilter]=useState('all');
@@ -211,7 +212,7 @@ export default function App(){
  const [hoveredBalance,setHoveredBalance]=useState<string|null>(null);
  useEffect(()=>{setHoveredBalance(null);},[page,homeFilter,user?.id]);
  useEffect(()=>{setHomeFilter('all');},[user?.id]);
- useEffect(()=>{setChoreFilter('all');},[user?.id]);
+ useEffect(()=>{setChoreFilter('all');setChoreView('cards');},[user?.id]);
  const [approvalFilter,setApprovalFilter]=useState('all');
  useEffect(()=>{setApprovalFilter('all');},[user?.id]);
  const [revision,setRevision]=useState(0),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
@@ -250,6 +251,7 @@ export default function App(){
  const goalSpeech=(g:Item,cur=currency,balance=data?.balance||0)=>g.name+'. Costs '+format(g.points,cur)+'. '+(balance>=g.points?'You have enough to request this reward.':'Keep earning rewards to unlock it.');
  const pageSpeech=()=>{if(!data)return 'Pip. Loading your family.';
   const sayChores=(items:Item[])=>items.length?items.map(c=>choreSpeech(c,data.currencies.find(x=>x.id===c.currency_id)||currency)).join(' '):'No chores yet.';
+  if(page==='Chores'&&isParent&&choreView==='daily')return 'Manage daily chores. '+sayChores(choreLibrary.filter(c=>c.recurrence==='daily'&&(c.shared||choreFilter==='all'||personalAssignments.some(x=>x.chore_id===c.id&&x.child_id===choreFilter))));
   if((page==='Home'||page==='Chores')&&isParent){const visible=page==='Home'?homeChildren:data.children.filter(c=>choreFilter==='all'||c.id===choreFilter);return (page==='Home'?greeting+', '+(current?.display_name||'')+'. ':'Chores. ')+visible.map(c=>{const b=homeBalances.find(x=>x.child_id===c.id),cur=data.currencies.find(x=>x.id===c.currency_id);return c.display_name+'. '+(page==='Home'?'Today earned '+format(b?.today||0,cur)+'. Balance '+format(b?.balance||0,cur)+'. Lifetime earned '+format(b?.lifetime||0,cur)+'. ':'')+'Individual chores. '+sayChores(personalAssignments.filter(x=>x.child_id===c.id));}).join(' ')+' Family chores. '+sayChores(familyRules.map(rule=>familyAssignments.find(x=>x.chore_id===rule.id&&x.child_id===x.completed_by_child_id)||familyAssignments.find(x=>x.chore_id===rule.id)||rule));}
   if(page==='Home'||page==='Chores')return (page==='Home'?greeting+', '+(current?.display_name||'')+'. Today you earned '+fmt(data.today)+'. Your balance is '+fmt(data.balance)+'. Lifetime earned '+fmt(data.lifetime)+'. ':'')+'Your chores. '+sayChores(personalChores)+' Family chores. '+sayChores(sharedChores);
   if(page==='Rewards'&&isParent)return 'Rewards. '+rewardChildren.map(c=>{const cur=data.currencies.find(x=>x.id===c.currency_id),balance=homeBalances.find(x=>x.child_id===c.id)?.balance||0,list=(data.familyGoals||[]).filter(g=>g.child_id===c.id);return c.display_name+'. Available balance '+format(balance,cur)+'. '+(list.length?list.map(g=>goalSpeech(g,cur,balance)).join(' '):'No rewards yet.');}).join(' ');
@@ -285,7 +287,7 @@ export default function App(){
  useEffect(()=>{setProfileName(current?.display_name||'');},[current?.id,current?.display_name]);
  function switchPreview(id:string){
   if(user?.role!=='parent'||locked.current)return;
-  stopSpeaking();setPreviewChildId(id);setData(null);setPage('Home');setSettingsTab('display');setFlippedCards(new Set());setAdding(null);setChildMode(null);setResetChildId(null);setCelebration(null);setNotice('');setError('');window.scrollTo(0,0);
+  stopSpeaking();setPreviewChildId(id);setData(null);setPage('Home');setChoreView('cards');setSettingsTab('display');setFlippedCards(new Set());setAdding(null);setChildMode(null);setResetChildId(null);setCelebration(null);setNotice('');setError('');window.scrollTo(0,0);
  }
  async function mutate(path:string,body:object,success?:string):Promise<boolean>{
   if(previewing&&!interactivePreview){setNotice('Child preview only. No changes were saved.');return false;}
@@ -339,11 +341,32 @@ export default function App(){
    const actions=<>{!claimed&&eligible.length>0&&<ThemedSelect label="Who completed this family chore?" value={chosenId} disabled={busy} onChange={value=>setFamilyCompleters(old=>({...old,[c.id]:value}))} options={options}/>}
     {((!claimed&&eligible.length>0)||(claimed?.status==='pending'&&target))&&<AnimatedButton type="button" className="complete-btn" disabled={busy||!target||target.scheduled_today===false} onClick={async()=>{if(!target?.child_id)return;const audio=prepareCompletionAudio();if(await mutate('/complete',{id:target.id,childId:target.child_id},'Family chore completed!')){setCardFlipped(cardKey,false);celebrate();playPipCompletionSound(audio);}}}>{claimed?.status==='pending'?'✓ Approve':'✓ Complete'}</AnimatedButton>}
     {claimed&&canUndo(claimed)&&<button type="button" className="speak-button undo-chore" disabled={busy} onClick={()=>void undoChore(claimed,cardKey)}>Undo completion</button>}</>;
-   return detailCard(c,cardKey,'family chore',<><Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong><ChoreReward points={c.points} currency={cur}/>{claimed&&<small className="chore-front-status">{claimed.status==='pending'?'⏳ Waiting':'✓ Done'} · {claimed.completed_by_name||'another child'}</small>}{!claimed&&(!rows.length||!eligible.length)&&<small className="chore-front-status">{status}</small>}<small className="chore-front-schedule">{c.recurrence} · {c.starts_on}</small></>,<><span className="point-pill">+{format(c.points,cur)}</span><span className="chore-flip-status">{status}</span><small>{c.recurrence} · {c.starts_on}</small></>,choreSpeech(claimed||c,cur),actions,()=>void archiveFamilyChore(c.id),'Remove '+c.name+' for everyone');
+   return detailCard(c,cardKey,'family chore',<><Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong><ChoreReward points={c.points} currency={cur}/>{claimed&&<small className="chore-front-status">{claimed.status==='pending'?'⏳ Waiting':'✓ Done'} · {claimed.completed_by_name||'another child'}</small>}{!claimed&&(!rows.length||!eligible.length)&&<small className="chore-front-status">{status}</small>}</>,<><span className="point-pill">+{format(c.points,cur)}</span><span className="chore-flip-status">{status}</span></>,choreSpeech(claimed||c,cur),actions,()=>void archiveFamilyChore(c.id),'Remove '+c.name+' for everyone');
   })}</div>:<p className="chore-empty">No family chores yet.</p>;
  }
  function individualChoreGroups(visible:Child[]){return visible.length?visible.map(c=>{const assigned=personalAssignments.filter(a=>a.child_id===c.id);return <section className="child-chore-group" key={c.id}><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3>{assigned.length?taskGrid(assigned,c):<p>No individual chores assigned yet.</p>}</section>;}):<p className="chore-empty">Add a child to assign chores.</p>;}
- function choreSections(visible:Child[]){return <><section className="task-section personal-chore-section"><div className={isParent?'chore-page-heading':'section-heading'}><h2>{isParent?(page==='Home'?(homeAll?'All children’s chores':'Chores for '+(visible[0]?.display_name||'selected child')):(choreFilter==='all'?'All children’s chores':'Chores for '+(visible[0]?.display_name||'selected child'))):'Your chores'}</h2>{page==='Chores'&&isParent?<AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={()=>setAdding('chore')}>＋ Add chore</AnimatedButton>:page==='Home'?<button onClick={()=>{setChoreFilter(isParent?homeFilter:'all');setFlippedCards(new Set());setPage('Chores');}}>View all →</button>:null}</div>{isParent?individualChoreGroups(visible):personalChores.length?taskGrid(personalChores):<p className="chore-empty">No chores assigned yet.</p>}</section><section className="task-section shared-chore-section"><h2>Family chores</h2>{isParent?familyChoreGrid():sharedChores.length?taskGrid(sharedChores):<p className="chore-empty">No family chores yet.</p>}</section></>;}
+ function choreSections(visible:Child[]){return <><section className="task-section personal-chore-section"><div className={isParent?'chore-page-heading':'section-heading'}><h2>{isParent?(page==='Home'?(homeAll?'All children’s chores':'Chores for '+(visible[0]?.display_name||'selected child')):(choreFilter==='all'?'All children’s chores':'Chores for '+(visible[0]?.display_name||'selected child'))):'Your chores'}</h2>{page==='Chores'&&isParent?<AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={()=>setAdding('chore')}>＋ Add chore</AnimatedButton>:page==='Home'?<button onClick={()=>{setChoreFilter(isParent?homeFilter:'all');setChoreView('cards');setFlippedCards(new Set());setPage('Chores');}}>View all →</button>:null}</div>{isParent?individualChoreGroups(visible):personalChores.length?taskGrid(personalChores):<p className="chore-empty">No chores assigned yet.</p>}</section><section className="task-section shared-chore-section"><h2>Family chores</h2>{isParent?familyChoreGrid():sharedChores.length?taskGrid(sharedChores):<p className="chore-empty">No family chores yet.</p>}</section></>;}
+ function dailyChoreManager(){
+  if(!data||!isParent)return null;
+  const daily=choreLibrary.filter(rule=>rule.recurrence==='daily').filter(rule=>rule.shared||choreFilter==='all'||personalAssignments.some(x=>x.chore_id===rule.id&&x.child_id===choreFilter));
+  return <section className="task-section daily-chore-manager">
+   <div className="chore-page-heading"><h2>Manage daily chores</h2><AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={()=>setAdding('chore')}>＋ Add chore</AnimatedButton></div>
+   {!daily.length&&<p className="chore-empty">No daily chores yet.</p>}
+   {daily.map(rule=>{
+    const assigned=(data.familyAssignments||[]).filter(x=>x.chore_id===rule.id);
+    const rows=assigned.filter(x=>choreFilter==='all'||x.child_id===choreFilter);
+    const claim=assigned.find(x=>x.completed_by_child_id&&['pending','approved'].includes(x.status||''));
+    const cur=data.currencies.find(x=>x.id===rule.currency_id);
+    return <section className="child-settings-card daily-chore-rule" key={rule.id}>
+     <h3><span className="child-group-avatar" aria-hidden="true">{rule.icon||'⭐'}</span>{rule.name}</h3>
+     <div className="daily-chore-summary"><strong>{rule.shared?'Family chore':rule.all_children?'All children':'Individual assignment'}</strong><span>+{format(rule.points,cur)}</span></div>
+     <p>Daily · Starts {rule.starts_on}{rule.ends_on?' · Ends '+rule.ends_on:''}</p>
+     {rule.shared?<p>{claim?(claim.status==='pending'?'Waiting for approval: ':'Completed by ')+(claim.completed_by_name||'a child'):assigned.some(x=>x.scheduled_today)?'Available to complete today':'Not scheduled today'}</p>:rows.map(row=>{const kid=data.children.find(c=>c.id===row.child_id);return <div className="manage-row daily-assignment" key={row.id}><div><strong>{kid?.emoji} {kid?.display_name||'Child'}</strong><p>{row.scheduled_today===false?'Not scheduled today':row.status==='approved'?'Done':row.status==='pending'?'Waiting for approval':'Not completed'}</p></div><button type="button" className="daily-remove" disabled={busy} aria-label={'Remove '+rule.name+' for '+(kid?.display_name||'child')} onClick={()=>void archive('chore',row.id,row.child_id)}>Remove</button></div>;})}
+     <button type="button" className="daily-remove-all" disabled={busy} onClick={()=>void archiveFamilyChore(rule.id)}>{rule.shared?'Remove family chore':'Remove for everyone'}</button>
+    </section>;
+   })}
+  </section>;
+ }
  function taskGrid(items:Item[]=chores,target:Child|null|undefined=child){return <div className="task-grid chore-grid">{items.map(c=>{
   const taskChild=target,taskCurrency=isParent?data?.currencies.find(x=>x.id===c.currency_id)||currency:currency;
   const taskAmount=(v:number)=>format(v,taskCurrency);
@@ -361,7 +384,6 @@ export default function App(){
       <Art className="task-icon" emoji={c.icon||'⭐'}/><strong>{c.name}</strong>
       <ChoreReward points={c.points} currency={taskCurrency}/>
       {(takenByOther(c)||c.status==='approved'||c.status==='pending'||c.status==='rejected'||c.scheduled_today===false)&&<small className="chore-front-status">{takenByOther(c)?'✓ Done by '+(c.completed_by_name||'another child'):c.status==='approved'?'✓ Done':c.status==='pending'?'⏳ Waiting':c.status==='rejected'?'Try again':'Not due today'}</small>}
-      {isParent&&<small className="chore-front-schedule">{c.recurrence} · {c.starts_on}</small>}
       
      </button>
      <SpeakButton className="card-speaker" compact label={'Read '+c.name+' aloud'} text={choreSpeech(c,taskCurrency)}/>
@@ -437,7 +459,7 @@ export default function App(){
  {choreSections(homeChildren)}
 </>}
  </>}
- {data&&page==='Chores'&&choreSections(data.children.filter(c=>choreFilter==='all'||c.id===choreFilter))}
+ {data&&page==='Chores'&&<>{isParent&&<div className="panel chore-view-tabs" role="group" aria-label="Chore views"><button type="button" aria-pressed={choreView==='cards'} onClick={()=>setChoreView('cards')}>Chores</button><button type="button" aria-pressed={choreView==='daily'} onClick={()=>setChoreView('daily')}>Daily chores</button></div>}{isParent&&choreView==='daily'?dailyChoreManager():choreSections(data.children.filter(c=>choreFilter==='all'||c.id===choreFilter))}</>}
  {data&&page==='Rewards'&&<section className="task-section"><h2>{isParent?(rewardFilter==='all'?'All children’s rewards':'Rewards for '+(rewardChildren[0]?.display_name||'selected child')):'My rewards'}</h2>
  {isParent&&<AnimatedButton aria-haspopup="dialog" className="add-item" disabled={!data.children.length||busy} onClick={()=>setAdding('goal')}>＋ Add reward</AnimatedButton>}
  {isParent?rewardChildren.map(c=>{const cur=data.currencies.find(x=>x.id===c.currency_id),balance=homeBalances.find(x=>x.child_id===c.id)?.balance||0;return <section className="child-chore-group reward-child-group" key={c.id}><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3><p className="goal-intro">Available: {format(balance,cur)}</p>{rewardGrid((data.familyGoals||[]).filter(g=>g.child_id===c.id),balance,cur,c.id)}{rewardHistory((data.familyRedemptions||[]).filter(r=>r.child_id===c.id))}</section>;}):<><p className="goal-intro">Available: {fmt(data.balance)}</p>{rewardGrid(goals,data.balance,currency,child?.id)}{rewardHistory(data.redemptions)}</>}

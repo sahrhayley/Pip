@@ -638,7 +638,6 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .chore-reward-symbol{font-size:clamp(24px,4vw,40px);line-height:1.2;overflow-wrap:anywhere;}
 .chore-reward-amount{font-size:clamp(26px,4.4vw,40px);font-weight:750;line-height:1.15;overflow-wrap:anywhere;min-width:0;}
 .illustrated-chore-card .chore-flip-front .chore-front-status{font-weight:800;padding:4px 8px;border-radius:10px;background:#ffffffc9;color:#272339;font-size:13px;max-width:100%;}
-.illustrated-chore-card .chore-flip-front .chore-front-schedule{font-size:11px;color:inherit;line-height:1.2;opacity:.9;}
 .illustrated-chore-card .chore-flip-front>.card-speaker{
  top:auto;bottom:9px;right:9px;
  background:color-mix(in srgb,var(--pip-control-color) 60%,white);
@@ -649,3 +648,13 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
  .illustrated-chore-card .chore-flip-front>.chore-card-toggle:not(.pip-action-button){min-height:280px;padding:13px 8px 58px;gap:10px;}
  .chore-reward-box{gap:5px;min-height:68px;padding:9px 5px;border-radius:13px;}
 }
+
+/* Parent-only daily chore management keeps scheduling text off the cards. */
+.chore-view-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;margin:14px 0;}
+.chore-view-tabs>button{min-height:44px;border-radius:12px;font-weight:800;padding:8px 10px;}
+.chore-view-tabs>button[aria-pressed=true]{background:var(--pip-primary,#8250b8);color:white;}
+.daily-chore-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;font-size:15px;}
+.daily-chore-rule>p{font-size:13px;margin:8px 0;}
+.daily-assignment{padding:10px 0;}
+.daily-remove,.daily-remove-all{font-size:13px;font-weight:750;color:#84374e;padding:7px 10px;border-radius:9px;}
+.daily-remove-all{margin-top:10px;}
