@@ -598,3 +598,7 @@ button[aria-haspopup="dialog"] .pip-action-outline,
 button[aria-haspopup="dialog"]:not(.pip-action-button)::after,
 [role="dialog"] button:not(.pip-action-button)::after,
 button.close-modal:not(.pip-action-button)::after{display:none!important;animation:none!important;}
+
+/* Use the same illustrated piggy bank in parent and child balance cards. */
+.piggy-bank-icon{display:inline-block;flex-shrink:0;vertical-align:middle;}
+.family-balance-values .balance-label{display:flex;align-items:center;gap:5px;}
