@@ -552,3 +552,16 @@ button.pip-select-trigger:not(.pip-action-button)::after,
 .chore-flip-actions>button.card-delete:not(.pip-action-button):focus-visible{outline:2px solid currentColor;outline-offset:-2px;}
 .chore-flip-info progress{flex-shrink:0;}
 @media(max-width:350px){.reward-grid{grid-template-columns:1fr;}}
+
+/* Give each child's assigned chores a distinct, theme-matched panel. */
+.child-chore-group:not(.reward-child-group){
+ min-width:0;margin:14px 0 20px;padding:18px;
+ border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 23%,var(--pip-bg,#faf3ff));
+ border-radius:24px;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--pip-bg,#faf3ff) 88%,white),color-mix(in srgb,var(--pip-primary,#8250b8) 9%,var(--pip-bg,#faf3ff)));
+ box-shadow:0 4px 0 color-mix(in srgb,var(--pip-primary,#8250b8) 12%,transparent),0 8px 18px #30255b12,inset 0 1px 0 #ffffff80;
+}
+.child-chore-group:not(.reward-child-group)>h3{margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 16%,transparent);}
+.child-chore-group:not(.reward-child-group)>.task-grid{margin-top:12px;}
+.child-chore-group:not(.reward-child-group)>p{margin:0;padding:8px 2px;color:color-mix(in srgb,var(--pip-primary,#8250b8) 25%,#625e74);font-size:15px;}
+@media(max-width:550px){.child-chore-group:not(.reward-child-group){padding:12px;border-radius:20px;margin:12px 0 16px;}}
