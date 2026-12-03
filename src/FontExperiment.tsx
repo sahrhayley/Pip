@@ -11,8 +11,32 @@ const fonts=[
     "label": "Gouttes",
     "file": "Gouttes.ttf",
     "format": "truetype"
+  },
+  {
+    "id": "bungee-shade",
+    "label": "Bungee Shade",
+    "file": "BungeeShade-Regular.ttf",
+    "format": "truetype"
+  },
+  {
+    "id": "rubik-bubbles",
+    "label": "Rubik Bubbles",
+    "file": "RubikBubbles-Regular.ttf",
+    "format": "truetype"
+  },
+  {
+    "id": "londrina-shadow",
+    "label": "Londrina Shadow",
+    "file": "LondrinaShadow-Regular.ttf",
+    "format": "truetype"
   }
 ] as const;
+// Resolve bundled files through Vite, including non-root deployments.
+const bundledFonts:Record<string,string>={
+ 'bungee-shade':new URL('./fonts/BungeeShade-Regular.ttf',import.meta.url).href,
+ 'rubik-bubbles':new URL('./fonts/RubikBubbles-Regular.ttf',import.meta.url).href,
+ 'londrina-shadow':new URL('./fonts/LondrinaShadow-Regular.ttf',import.meta.url).href,
+};
 type Target='display'|'body'|'both';
 const loaded=new Map<string,Promise<string>>();
 function loadFont(id:string){
@@ -21,7 +45,8 @@ function loadFont(id:string){
  if(!loaded.has(id)){
   const family='PipTest_'+id.replace(/-/g,'_');
   const promise=(async()=>{
-   const face=new FontFace(family,'url("/__pip-fonts/'+encodeURIComponent(font.file)+'") format("'+font.format+'")',{weight:'100 900'});
+   const url=bundledFonts[id]??'/__pip-fonts/'+encodeURIComponent(font.file);
+   const face=new FontFace(family,'url("'+url+'") format("'+font.format+'")',{weight:'100 900'});
    await face.load();document.fonts.add(face);return family;
   })().catch(error=>{loaded.delete(id);throw error;});
   loaded.set(id,promise);
@@ -30,7 +55,7 @@ function loadFont(id:string){
 }
 export default function FontExperiment(){
  const [open,setOpen]=useState(false);
- const [selected,setSelected]=useState('original');
+ const [selected,setSelected]=useState('rubik-bubbles');
  const [target,setTarget]=useState<Target>('display');
  const [status,setStatus]=useState('');
  const [sample,setSample]=useState('');
@@ -45,7 +70,7 @@ export default function FontExperiment(){
    if(target==='body'||target==='both')root.style.setProperty('--pip-test-body',family);
    setSample(family);
    setStatus('Loaded locally. Unsupported characters use the original font.');
-  }).catch(()=>{if(current)setStatus('Font unavailable locally. Run npm run fonts:setup, then refresh.');});
+  }).catch(()=>{if(current)setStatus(bundledFonts[selected]?'Bundled font failed to load. Refresh the preview.':'Font unavailable locally. Run npm run fonts:setup, then refresh.');});
   return()=>{current=false;};
  },[selected,target]);
  useEffect(()=>()=>{document.documentElement.style.removeProperty('--pip-test-display');document.documentElement.style.removeProperty('--pip-test-body');},[]);
