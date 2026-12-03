@@ -97,7 +97,7 @@ function installMobileChoreMotion(){
   const moving=now-lastMovement<100;
   amplitude+=((moving?1:0)-amplitude)*(1-Math.exp(-dt/(moving?45:35)));
   if(!moving&&amplitude<.025){amplitude=0;phase=0;}
-  if(amplitude)phase=(phase+dt*2*Math.PI/360)%(2*Math.PI);
+  if(amplitude)phase=(phase+dt*2*Math.PI/650)%(2*Math.PI);
   for(let index=0;index<cards.length;index++){
    const card=cards[index];
    const angle=phase+(index%3)*.48;
