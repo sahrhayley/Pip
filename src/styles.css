@@ -866,9 +866,11 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
  background:radial-gradient(ellipse at 25% 15%,#ffffff68,#ffffff12 70%),linear-gradient(145deg,#ffffff29,#ffffff0b);
  box-shadow:4px 7px 12px #1d0b2d43,1px 3px 5px #1d0b2d32,inset 1px 2px 5px #ffffff40;
 }
+/* Today and Balance are convex, raised tiles, not inset wells. */
 .experiment-3d .hero :is(.balance-grid,.family-balance-values)>div{
- border:0;background:linear-gradient(145deg,#25133634,#ffffff0b);
- box-shadow:inset 4px 5px 11px #20112c44,inset -3px -4px 8px #ffffff16;
+ border:0;
+ background:radial-gradient(ellipse at 15% 0%,#ffffff35,transparent 75%),linear-gradient(145deg,#ffffff24,#ffffff10 55%,#25133618);
+ box-shadow:5px 9px 16px -2px #1b0b2b66,2px 3px 5px #1b0b2b38,inset 1px 2px 5px #ffffff45;
 }
 .experiment-3d .hero .balance-metric-amount{text-shadow:1px 3px 5px #26133350;}
 .experiment-3d .hero .balance-currency-icon{filter:drop-shadow(2px 4px 3px #25133345);}
