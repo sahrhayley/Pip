@@ -814,3 +814,10 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .hero .balance-grid>div>.speak-button{justify-self:end;}
 @media(max-width:420px){.hero .balance-grid>div,.hero .family-balance-values>div{padding:11px 8px;gap:7px;}.hero .balance-grid .balance-metric-label,.hero .family-balance-values .balance-metric-label{font-size:19px;gap:5px;}}
 @media(max-width:340px){.hero .balance-grid>div{grid-template-columns:minmax(0,1fr) auto;}.hero .balance-grid>div>.speak-button{grid-column:1/-1;justify-self:end;}}
+
+/* Chore sections share a clear, theme-aware heading hierarchy without a backing panel. */
+.task-section.shared-chore-section{margin-top:34px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;}
+.personal-chore-section>.section-heading,.personal-chore-section>.chore-page-heading{margin-bottom:16px;padding:0 0 10px;border-bottom:2px solid color-mix(in srgb,var(--pip-primary,#8250b8) 40%,transparent);}
+.personal-chore-section>.section-heading>h2,.personal-chore-section>.chore-page-heading>h2,.task-section.shared-chore-section>h2{font-size:clamp(26px,4.8vw,34px);line-height:1.2;font-weight:900;letter-spacing:-.025em;color:color-mix(in srgb,var(--pip-primary,#8250b8) 72%,#242035);margin:0;}
+.task-section.shared-chore-section>h2{margin-bottom:16px;padding:0 0 10px;border-bottom:2px solid color-mix(in srgb,var(--pip-primary,#8250b8) 40%,transparent);}
+@media(prefers-reduced-motion:no-preference){.personal-chore-section>.section-heading,.personal-chore-section>.chore-page-heading,.shared-chore-section>h2{animation:pip-new-form-enter .45s cubic-bezier(.16,.76,.32,1);}}
