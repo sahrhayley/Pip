@@ -35,6 +35,8 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   await parent('/register',{email:parentEmail,password,name:'Test parent',family:'Test family'},201);
   assert.equal((await parent('/session')).user.role,'parent');
   await parent('/speech',{text:'Hello Pip'});assert.equal(spoken.at(-1),'Hello Pip');
+  await parent('/speech',{text:'Hello Pip'});assert.equal(spoken.filter(t=>t==='Hello Pip').length,1);
+  await Promise.all([parent('/speech',{text:'Concurrent speech'}),parent('/speech',{text:'Concurrent speech'})]);assert.equal(spoken.filter(t=>t==='Concurrent speech').length,1);
   await parent('/speech',{text:'x'.repeat(241)},400);
   assert.equal((await parent('/session')).user.show_speaker_buttons,true);
   await parent('/speaker-buttons',{show:false});

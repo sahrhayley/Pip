@@ -168,25 +168,29 @@ export function createApi(options={}) {
   return {entries,nextCursor:rows.length>limit?entries[entries.length-1].id:null};
  };
  // Only fixed login prompts are accessible without signing in. Bound inference concurrency.
- let voiceQueue=Promise.resolve(),voiceJobs=0;
- const publicAudio=new Map();
+ // Cache by exact text and family; never persist private speech on disk.
+ let voiceQueue=Promise.resolve(),voiceJobs=0,voiceCacheBytes=0;
+ const voiceCache=new Map(),voicePending=new Map();
+ const cachedVoice=key=>{const bytes=voiceCache.get(key);if(bytes){voiceCache.delete(key);voiceCache.set(key,bytes);}return bytes;};
+ function rememberVoice(key,bytes){
+  const size=bytes.byteLength;if(size>48*1024*1024)return;
+  while(voiceCache.size&&(voiceCacheBytes+size>48*1024*1024||voiceCache.size>=256)){const oldest=voiceCache.keys().next().value;voiceCacheBytes-=voiceCache.get(oldest).byteLength;voiceCache.delete(oldest);}
+  voiceCache.set(key,bytes);voiceCacheBytes+=size;
+ }
  app.post('/speech',wrap(async(req,res)=>{
-  const text=str(req.body?.text,240),isPublic=publicSpeech.has(text);
-  if(!isPublic&&!await session(req))fail(401,'Please sign in.');
-  if(isPublic&&publicAudio.has(text)){res.type('audio/wav').send(publicAudio.get(text));return;}
-  if(voiceJobs>=6)fail(503,'Pip’s voice is busy. Try again.');
-  voiceJobs++;
-  const job=voiceQueue.then(async()=>{
-   if(isPublic&&publicAudio.has(text))return publicAudio.get(text);
-   if(res.destroyed)return null;
-   const bytes=await (options.generateVoice||generatePipVoice)(text);
-   if(isPublic)publicAudio.set(text,bytes);
-   return bytes;
-  });
-  voiceQueue=job.then(()=>{},()=>{});
-  try{const bytes=await job;if(bytes&&!res.destroyed)res.type('audio/wav').send(bytes);}
+  const text=str(req.body?.text,240),isPublic=publicSpeech.has(text),actor=isPublic?null:await session(req);
+  if(!isPublic&&!actor)fail(401,'Please sign in.');
+  const key=(isPublic?'public':actor.family_id)+':'+text;
+  const cached=cachedVoice(key);if(cached){res.type('audio/wav').send(cached);return;}
+  let job=voicePending.get(key);
+  if(!job){
+   if(voiceJobs>=6)fail(503,'Pip’s voice is busy. Try again.');
+   voiceJobs++;
+   job=voiceQueue.then(async()=>{const bytes=await (options.generateVoice||generatePipVoice)(text);rememberVoice(key,bytes);return bytes;}).finally(()=>{voicePending.delete(key);voiceJobs--;});
+   voicePending.set(key,job);voiceQueue=job.then(()=>{},()=>{});
+  }
+  try{const bytes=await job;if(!res.destroyed)res.type('audio/wav').send(bytes);}
   catch(error){console.error('Pip voice generation failed:',error instanceof Error?error.stack||error.message:error);if(!res.destroyed)fail(503,'Pip’s voice could not load. Check the server terminal for details.');}
-  finally{voiceJobs--;}
  }));
  app.get('/balance/history',auth,wrap(async(req,res)=>{
   const s=await readActor(req);const requested=req.query.child;

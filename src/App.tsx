@@ -4,7 +4,7 @@ import AnimatedButton from './AnimatedButton';
 import ThemedSelect from './ThemedSelect';
 import {prepareCompletionAudio,playPipCompletionSound} from './completion-sounds';
 import {setButtonVolume,previewButtonSound,buttonGain} from './button-sounds';
-import {speak,stopSpeaking} from './pip-voice';
+import {speak,stopSpeaking,preloadSpeech,clearSpeechCache} from './pip-voice';
 
 // Temporarily hide the preview picker; keep the feature available for re-enabling.
 const featureFlags={childAccountPreview:false};
@@ -86,8 +86,10 @@ function EmojiChooser({label,value,onChange,maxLength=32,initialGroup='Favorites
 
 function SpeakButton({text,label='Read aloud',compact=false,className=''}:{text:string;label?:string;compact?:boolean;className?:string}){
  const [voiceState,setVoiceState]=useState<'idle'|'loading'|'playing'|'error'>('idle');
+ const speechButton=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{const node=speechButton.current;if(!node||node.closest('.hide-read-aloud'))return;return preloadSpeech(text);},[text]);
  const actualLabel=voiceState==='loading'?'Preparing Pip’s voice':voiceState==='error'?'Voice unavailable. Tap to retry':label;
- return <button type="button" className={'speak-button read-aloud-control '+(compact?'is-compact ':'')+className+' voice-'+voiceState} title={actualLabel} aria-label={actualLabel} aria-busy={voiceState==='loading'} onClick={e=>{e.stopPropagation();void speak(text,setVoiceState);}}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>{!compact&&<span>{actualLabel}</span>}{compact&&voiceState==='error'&&<span className="voice-retry-mark" aria-hidden="true">!</span>}</button>;
+ return <button ref={speechButton} type="button" className={'speak-button read-aloud-control '+(compact?'is-compact ':'')+className+' voice-'+voiceState} title={actualLabel} aria-label={actualLabel} aria-busy={voiceState==='loading'} onClick={e=>{e.stopPropagation();void speak(text,setVoiceState);}}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>{!compact&&<span>{actualLabel}</span>}{compact&&voiceState==='error'&&<span className="voice-retry-mark" aria-hidden="true">!</span>}</button>;
 }
 
 /** Temporary, self-contained toy for Games; no collection or persistence yet. */
@@ -393,6 +395,7 @@ export default function App(){
   return 'My profile. '+(current?.display_name||'')+'. '+(settingsTabs.find(t=>t.id===activeSettings)?.label||'Display')+' settings. '+(activeSettings==='display'?'Change your name, emoji and dashboard theme.':activeSettings==='sound'?'Adjust button sound and read aloud voice.':activeSettings==='children'?'Manage child profiles and picture passwords.':activeSettings==='rewards'?'Manage approvals, balances and reward currencies.':'Manage account security or sign out.');
  };
  useEffect(()=>{stopSpeaking();return stopSpeaking;},[page,user?.id,previewChildId]);
+ useEffect(()=>()=>clearSpeechCache(),[user?.id,previewChildId]);
  const now=new Date();
  const greeting=now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening';
  const fmt=(v:number)=>format(v,currency);

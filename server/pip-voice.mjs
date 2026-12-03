@@ -4,6 +4,7 @@ async function model(){
  if(!modelPromise){modelPromise=(async()=>{const {KokoroTTS}=await import('kokoro-js');return KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'cpu'});})().catch(error=>{modelPromise=undefined;throw error;});}
  return modelPromise;
 }
+export function warmPipVoice(){return model();}
 export async function generatePipVoice(text){
  const tts=await model();
  const audio=await tts.generate(text,{voice:'af_heart',speed:0.95});
