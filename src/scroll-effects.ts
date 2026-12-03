@@ -1,7 +1,7 @@
 // Viewport entrances for Pip's boxes. Animate the outer shell, never the
 // rotating chore faces or button internals. No hidden-until-JS CSS or dependencies.
-const targets='.pip-shell :is(.hero,.panel,.progress-card,.child-chore-group,.shared-chore-section,.chore-card-shell,.family-balance-card,.balance-grid>div,.family-balance-values>div,.approval-group,.manage-row,.balance-change-row,.child-settings-card,.bulk-child-settings,.voice-settings,.theme-option,.emoji-chooser,.assignment-options,.profile-settings-tabs,.read-page-bar,.hero-avatar,.profile-art,.child-group-avatar,progress)';
-const quickPanels='.balance-adjustment-panel,.approval-panel,.balance-update-panel,.bonus-opportunities-panel';
+const targets='.pip-shell :is(.hero,.panel,.progress-card,.child-chore-group,.shared-chore-section,.chore-group-motion-anchor>.completed-chore-section,.chore-card-shell,.family-balance-card,.balance-grid>div,.family-balance-values>div,.approval-group,.manage-row,.balance-change-row,.child-settings-card,.bulk-child-settings,.voice-settings,.theme-option,.emoji-chooser,.assignment-options,.profile-settings-tabs,.read-page-bar,.hero-avatar,.profile-art,.child-group-avatar,progress)';
+const quickPanels='.balance-adjustment-panel,.approval-panel,.balance-update-panel,.bonus-opportunities-panel,.chore-group-motion-anchor>.child-chore-group,.chore-group-motion-anchor>.completed-chore-section';
 const quickAnchors='.pip-shell .pip-motion-anchor';
 const excluded='.modal-shade,.emoji-chooser-panel,.picture-picker,.pip-select-menu';
 type MotionState={armed:boolean;near:boolean;animation?:Animation};
@@ -146,7 +146,7 @@ export function installScrollEffects(){
  function play(el:HTMLElement,state:MotionState,index:number){
   // On touch devices these experimental chore cards use scroll-linked motion
   // rather than competing entry animations on the measured outer shell.
-  if(el.matches('.experiment-3d[data-page="Chores"] :is(.chore-card-shell,.child-chore-group,.shared-chore-section)')&&window.matchMedia('(any-pointer: coarse), (max-width: 600px)').matches)return;
+  if(el.matches('.experiment-3d[data-page="Chores"] :is(.chore-card-shell,.shared-chore-section,.completed-chore-section .child-chore-group)')&&window.matchMedia('(any-pointer: coarse), (max-width: 600px)').matches&&!el.matches('.chore-group-motion-anchor>.child-chore-group'))return;
   const focused=document.activeElement;
   if(reduced.matches||document.hidden||(focused&&el.contains(focused)&&focused.matches(':focus-visible,input,textarea,[contenteditable="true"]')))return;
   cancel(state);

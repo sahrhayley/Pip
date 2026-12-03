@@ -542,7 +542,7 @@ export default function App(){
  }
  function individualChoreGroups(visible:Child[],completed=false){
   const groups=visible.map(c=>({child:c,all:personalAssignments.filter(a=>a.child_id===c.id)})).map(g=>({...g,assigned:g.all.filter(a=>(choreState(a)==='completed')===completed)})).filter(g=>!completed||g.assigned.length>0);
-  return groups.length?groups.map(({child:c,all,assigned})=><section className="child-chore-group" key={c.id}><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3>{assigned.length?taskGrid(assigned,c):<p>{all.length?'All individual chores completed!':'No individual chores assigned yet.'}</p>}</section>):completed?null:<p className="chore-empty">Add a child to assign chores.</p>;
+  return groups.length?groups.map(({child:c,all,assigned})=><div className={completed?'completed-child-group-wrap':'pip-motion-anchor chore-group-motion-anchor'} key={c.id}><section className="child-chore-group"><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3>{assigned.length?taskGrid(assigned,c):<p>{all.length?'All individual chores completed!':'No individual chores assigned yet.'}</p>}</section></div>):completed?null:<p className="chore-empty">Add a child to assign chores.</p>;
  }
  function choreSections(visible:Child[]){
   const openPersonal=personalChores.filter(c=>choreState(c)!=='completed'),completedPersonal=personalChores.filter(c=>choreState(c)==='completed');
@@ -554,10 +554,10 @@ export default function App(){
   return <>
    <section className="task-section personal-chore-section"><div className={isParent?'chore-page-heading':'section-heading'}><h2>{isParent?(page==='Home'?(homeAll?'All children’s chores':'Chores for '+(visible[0]?.display_name||'selected child')):(choreFilter==='all'?'All children’s chores':'Chores for '+(visible[0]?.display_name||'selected child'))):'Your Chores:'}</h2>{page==='Chores'&&isParent?<AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={()=>setAdding('chore')}>＋ Add chore</AnimatedButton>:page==='Home'?<button onClick={()=>{setChoreFilter(isParent?homeFilter:'all');setChoreView('cards');setFlippedCards(new Set());setPage('Chores');}}>View all →</button>:null}</div>{isParent?individualChoreGroups(visible):openPersonal.length?taskGrid(openPersonal):<p className="chore-empty">{completedPersonal.length?'All your individual chores are completed!':'No chores assigned yet.'}</p>}</section>
    <section className="task-section shared-chore-section"><h2>Family Chores:</h2>{isParent?(openRules.length?familyChoreGrid(openRules):<p className="chore-empty">{completedRules.length?'All family chores are completed!':'No family chores yet.'}</p>):openShared.length?taskGrid(openShared):<p className="chore-empty">{completedShared.length?'All family chores are completed!':'No family chores yet.'}</p>}</section>
-   {completedCount>0&&<section className="task-section completed-chore-section" aria-label="Completed chores"><div className="completed-chore-heading"><h2><span aria-hidden="true">✓ </span>Completed chores</h2><span>{completedCount} done</span></div>
+   {completedCount>0&&<div className={isParent?'pip-motion-anchor chore-group-motion-anchor':'child-completed-wrap'}><section className="task-section completed-chore-section" aria-label="Completed chores"><div className="completed-chore-heading"><h2><span aria-hidden="true">✓ </span>Completed chores</h2><span>{completedCount} done</span></div>
     {completedIndividualCount>0&&(isParent?individualChoreGroups(visible,true):<><h3>Your chores</h3>{taskGrid(completedPersonal)}</>)}
     {completedFamilyCount>0&&<div className="completed-family-chores"><h3>Family chores</h3>{isParent?familyChoreGrid(completedRules):taskGrid(completedShared)}</div>}
-   </section>}
+   </section></div>}
   </>;
  }
  function dailyChoreManager(){

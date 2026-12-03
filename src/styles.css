@@ -931,3 +931,10 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
  }
  .experiment-3d[data-page="Chores"] .chore-card-shell.is-flipped>.chore-flip-inner{translate:none;scale:none;rotate:none;}
 }
+
+/* Stationary anchors let parent chore background boxes reuse the exact
+   homepage panel entrance without their transforms disturbing observation. */
+.experiment-3d .chore-group-motion-anchor{margin:18px 0 26px;}
+.experiment-3d .chore-group-motion-anchor>:is(.child-chore-group,.completed-chore-section){margin:0;}
+.experiment-3d :is(.completed-child-group-wrap,.child-completed-wrap){display:contents;}
+@media(max-width:550px){.experiment-3d .chore-group-motion-anchor{margin:14px 0 20px;}}
