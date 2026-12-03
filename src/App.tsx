@@ -3,7 +3,7 @@ import BreakReturnConfetti from './BreakReturnConfetti';
 import AnimatedButton from './AnimatedButton';
 import ThemedSelect from './ThemedSelect';
 import {prepareCompletionAudio,playPipCompletionSound} from './completion-sounds';
-import {setButtonVolume,previewButtonSound} from './button-sounds';
+import {setButtonVolume,previewButtonSound,buttonGain} from './button-sounds';
 
 // Temporarily hide the preview picker; keep the feature available for re-enabling.
 const featureFlags={childAccountPreview:false};
@@ -109,6 +109,90 @@ function speak(text:string,settings:VoiceChoice=activeVoice){
 function SpeakButton({text,label='Read aloud',compact=false,className=''}:{text:string;label?:string;compact?:boolean;className?:string}){
  return <button type="button" className={'speak-button read-aloud-control '+(compact?'is-compact ':'')+className} title={label} aria-label={label} onClick={e=>{e.stopPropagation();speak(text);}}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>{!compact&&<span>{label}</span>}</button>;
 }
+
+/** Temporary, self-contained toy for Games; no collection or persistence yet. */
+function RainbowDumpling({volume}:{volume:number}){
+ const body=useRef<SVGGElement>(null);
+ const motion=useRef<Animation|null>(null);
+ const audio=useRef<AudioContext|null>(null);
+ const lastSound=useRef(0);
+ useEffect(()=>()=>{motion.current?.cancel();const ctx=audio.current;audio.current=null;if(ctx&&ctx.state!=='closed')void ctx.close().catch(()=>{});},[]);
+ function squish(){
+  const el=body.current;
+  if(el&&typeof el.animate==='function'){
+   motion.current?.cancel();
+   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+   motion.current=el.animate(reduced?[
+    {transform:'scale(1)'},{transform:'scale(1.06,.90)'},{transform:'scale(1)'}
+   ]:[
+    {transform:'scale(1,1)',offset:0},
+    {transform:'scale(1.27,.61) rotate(-4deg)',offset:.22},
+    {transform:'scale(.91,1.15) rotate(3deg)',offset:.48},
+    {transform:'scale(1.08,.92) rotate(-2deg)',offset:.65},
+    {transform:'scale(.98,1.03)',offset:.84},
+    {transform:'scale(1,1)',offset:1}
+   ],{duration:reduced?180:580,easing:'ease-out'});
+  }
+  const level=buttonGain(volume);
+  if(level===0||(lastSound.current&&performance.now()-lastSound.current<90))return;
+  lastSound.current=performance.now();
+  try{
+   const Ctor=window.AudioContext??(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
+   if(!Ctor)return;
+   const ctx=audio.current??(audio.current=new Ctor());
+   const ready=ctx.state==='running'?Promise.resolve():ctx.resume();
+   const started=performance.now();
+   void ready.then(()=>{
+    if(audio.current!==ctx||ctx.state!=='running'||performance.now()-started>300)return;
+    const t=ctx.currentTime,duration=.29;
+    const sample=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate);
+    const data=sample.getChannelData(0);
+    let smooth=0;
+    for(let i=0;i<data.length;i++){smooth=.74*smooth+.26*(Math.random()*2-1);data[i]=smooth;}
+    const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),tone=ctx.createOscillator(),toneGain=ctx.createGain(),gain=ctx.createGain();
+    noise.buffer=sample;filter.type='bandpass';filter.Q.value=.9;
+    filter.frequency.setValueAtTime(1100,t);filter.frequency.exponentialRampToValueAtTime(260,t+.13);filter.frequency.exponentialRampToValueAtTime(720,t+.24);
+    tone.type='sine';tone.frequency.setValueAtTime(310,t);tone.frequency.exponentialRampToValueAtTime(105,t+.12);tone.frequency.exponentialRampToValueAtTime(190,t+.25);
+    toneGain.gain.value=.42;
+    gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(level*.72,t+.018);gain.gain.exponentialRampToValueAtTime(.001,t+duration);
+    noise.connect(filter);filter.connect(gain);tone.connect(toneGain);toneGain.connect(gain);gain.connect(ctx.destination);
+    tone.onended=()=>{noise.disconnect();filter.disconnect();tone.disconnect();toneGain.disconnect();gain.disconnect();};
+    noise.start(t);tone.start(t);tone.stop(t+duration);
+   }).catch(()=>{});
+  }catch{/* The visual toy still works if the browser blocks audio. */}
+ }
+ return <div style={{display:'grid',placeItems:'center',padding:'12px 0'}}>
+  <style>{`.pip-rainbow-dumpling.pip-rainbow-dumpling{display:block;width:min(100%,300px);padding:0;background:transparent!important;border:0!important;box-shadow:none!important;translate:none!important;scale:none!important;transform:none!important;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}.pip-rainbow-dumpling.pip-rainbow-dumpling::after{display:none!important}.pip-rainbow-dumpling svg{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}`}</style>
+  <button type="button" className="pip-rainbow-dumpling" data-silent-click aria-label="Squish the rainbow dumpling"
+   onPointerDown={e=>{if(e.isPrimary&&e.button===0)squish();}} onClick={e=>{if(e.detail===0)squish();}}>
+   <svg viewBox="0 0 300 240" aria-hidden="true">
+    <defs>
+     <linearGradient id="pip-dumpling-rainbow" x1="0%" y1="15%" x2="100%" y2="85%">
+      <stop offset="0%" stopColor="#ff77a7"/><stop offset="19%" stopColor="#ffad87"/><stop offset="35%" stopColor="#ffe88a"/><stop offset="51%" stopColor="#a9ebad"/><stop offset="68%" stopColor="#87dcf8"/><stop offset="85%" stopColor="#b7a2ff"/><stop offset="100%" stopColor="#f2a0e6"/>
+     </linearGradient>
+     <radialGradient id="pip-dumpling-glaze" cx="33%" cy="22%" r="85%">
+      <stop offset="0%" stopColor="white" stopOpacity=".62"/><stop offset="55%" stopColor="white" stopOpacity=".05"/><stop offset="100%" stopColor="#65438e" stopOpacity=".22"/>
+     </radialGradient>
+     <radialGradient id="pip-dumpling-shadow"><stop offset="0%" stopColor="#48305e" stopOpacity=".26"/><stop offset="100%" stopColor="#48305e" stopOpacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="150" cy="210" rx="116" ry="17" fill="url(#pip-dumpling-shadow)"/>
+    <g ref={body} style={{transformBox:'fill-box',transformOrigin:'center bottom'}}>
+     <path d="M150 24 C134 37 112 33 91 50 C75 49 64 64 53 80 C27 103 20 134 30 159 C42 193 88 207 150 207 C212 207 258 193 270 159 C280 134 273 103 247 80 C236 64 225 49 209 50 C188 33 166 37 150 24Z" fill="url(#pip-dumpling-rainbow)" stroke="#8e72b0" strokeOpacity=".42" strokeWidth="2"/>
+     <path d="M150 24 C134 37 112 33 91 50 C75 49 64 64 53 80 C27 103 20 134 30 159 C42 193 88 207 150 207 C212 207 258 193 270 159 C280 134 273 103 247 80 C236 64 225 49 209 50 C188 33 166 37 150 24Z" fill="url(#pip-dumpling-glaze)"/>
+     <g fill="none" stroke="#76608d" strokeOpacity=".25" strokeWidth="3" strokeLinecap="round">
+      <path d="M150 30Q126 46 117 72"/><path d="M150 30Q148 49 154 67"/><path d="M150 30Q179 46 188 73"/><path d="M99 47Q80 59 74 82"/><path d="M205 47Q226 59 232 82"/>
+     </g>
+     <path d="M54 110Q64 88 83 78" stroke="white" strokeOpacity=".65" strokeWidth="7" strokeLinecap="round" fill="none"/>
+     <ellipse cx="111" cy="129" rx="9" ry="13" fill="#3b294c"/><ellipse cx="189" cy="129" rx="9" ry="13" fill="#3b294c"/>
+     <circle cx="108" cy="125" r="3" fill="white"/><circle cx="186" cy="125" r="3" fill="white"/>
+     <ellipse cx="91" cy="149" rx="14" ry="7" fill="#ff79a8" opacity=".65"/><ellipse cx="209" cy="149" rx="14" ry="7" fill="#ff79a8" opacity=".65"/>
+     <path d="M139 148 Q150 162 161 148" stroke="#3b294c" strokeWidth="3.6" strokeLinecap="round" fill="none"/>
+    </g>
+   </svg>
+  </button>
+ </div>;
+}
+
 function ButtonVolumeSettings({profile,busy,onSave,live=false}:{profile:VoicePreferences;busy:boolean;onSave:(volume:number)=>Promise<boolean>;live?:boolean}){
  const saved=profile.button_volume??50;
  const [value,setValue]=useState(saved),[message,setMessage]=useState('');
@@ -325,7 +409,7 @@ export default function App(){
   if(page==='Chores')return 'Your chores. '+sayChores(personalChores)+' Family chores. '+sayChores(sharedChores);
   if(page==='Rewards'&&isParent)return 'Rewards. '+rewardChildren.map(c=>{const cur=data.currencies.find(x=>x.id===c.currency_id),balance=homeBalances.find(x=>x.child_id===c.id)?.balance||0,list=(data.familyGoals||[]).filter(g=>g.child_id===c.id);return c.display_name+'. Available balance '+format(balance,cur)+'. '+(list.length?list.map(g=>goalSpeech(g,cur,balance)).join(' '):'No rewards yet.');}).join(' ');
   if(page==='Rewards')return 'Rewards. Available balance '+fmt(data.balance)+'. '+(goals.length?goals.map(g=>goalSpeech(g)).join(' '):'No rewards yet.');
-  if(page==='Games')return 'Games. Coming later!';
+  if(page==='Games')return 'Games. Touch the rainbow dumpling to squish it.';
   return 'My profile. '+(current?.display_name||'')+'. '+(settingsTabs.find(t=>t.id===activeSettings)?.label||'Display')+' settings. '+(activeSettings==='display'?'Change your name, emoji and dashboard theme.':activeSettings==='sound'?'Adjust button sound and read aloud voice.':activeSettings==='children'?'Manage child profiles and picture passwords.':activeSettings==='rewards'?'Manage approvals, balances and reward currencies.':'Manage account security or sign out.');
  };
  useEffect(()=>{stopSpeaking();return stopSpeaking;},[page,user?.id,previewChildId]);
@@ -578,7 +662,7 @@ export default function App(){
  {isParent?rewardChildren.map(c=>{const cur=data.currencies.find(x=>x.id===c.currency_id),balance=homeBalances.find(x=>x.child_id===c.id)?.balance||0;return <section className="child-chore-group reward-child-group" key={c.id}><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3><p className="goal-intro">Available: {format(balance,cur)}</p>{rewardGrid((data.familyGoals||[]).filter(g=>g.child_id===c.id),balance,cur,c.id)}{rewardHistory((data.familyRedemptions||[]).filter(r=>r.child_id===c.id))}</section>;}):<><p className="goal-intro">Available: {fmt(data.balance)}</p>{rewardGrid(goals,data.balance,currency,child?.id)}{rewardHistory(data.redemptions)}</>}
  {isParent&&!data.children.length&&<p>Add a child to create rewards.</p>}
  {isParent&&approvals()}</section>}
- {page==='Games'&&<section className="panel"><h2>🎮 Games</h2><p>Coming later!</p><SpeakButton text="Games. Coming later!"/></section>}
+ {page==='Games'&&<section className="panel"><h2>🎮 Games</h2><RainbowDumpling volume={current?.button_volume??50}/><SpeakButton text="Games. Touch the rainbow dumpling to squish it."/></section>}
  {data&&page==='Profile'&&<>
  <section className="panel settings-header"><div className="greeting"><Art className="profile-art" emoji={current?.emoji||'🌱'}/><div><h2>My profile</h2><p>{current?.display_name}</p></div><SpeakButton compact label="Read profile" text={'My profile. '+(current?.display_name||'')}/></div>
   <div className="profile-settings-tabs" role="tablist" aria-label="Profile settings" onKeyDown={e=>{
