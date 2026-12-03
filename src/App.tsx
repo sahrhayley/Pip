@@ -269,7 +269,27 @@ function ChoreReward({points,currency,completed=false}:{points:number;currency?:
  const number=(points/10**(currency?.minor_units||0)).toLocaleString(undefined,{minimumFractionDigits:currency?.minor_units||0,maximumFractionDigits:currency?.minor_units||0});
  return <span className="chore-reward-box" aria-label={(completed?'Completed chore reward: ':'Earn ')+format(points,currency)}>{stars?<svg className="chore-reward-star" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 30.5 16.8 47 18.2 34.5 29 38.4 45 24 36.4 9.6 45 13.5 29 1 18.2 17.5 16.8Z" fill="#ffca63" stroke="#e8a536" strokeWidth="1.4" strokeLinejoin="round"/></svg>:<FittedChoreText className="chore-reward-symbol" text={currencyLabel(currency)}/>}<FittedChoreText className="chore-reward-amount" text={'+'+number}/></span>;
 }
-function Art({emoji,className=''}:{emoji:string;className?:string}){return <span className={className}>{emoji}</span>;}
+function bounceProfileEmoji(container:HTMLElement){
+ const emoji=container.querySelector<HTMLElement>('[data-profile-emoji-motion]');
+ if(!emoji||typeof emoji.animate!=='function'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ emoji.getAnimations().forEach(animation=>animation.cancel());
+ emoji.animate([
+  {transform:'translateY(0) scale(1) rotate(0deg)',offset:0},
+  {transform:'translateY(3px) scale(1.17,.82) rotate(-5deg)',offset:.16},
+  {transform:'translateY(-13px) scale(.94,1.12) rotate(13deg)',offset:.39},
+  {transform:'translateY(-4px) scale(1.04) rotate(-12deg)',offset:.62},
+  {transform:'translateY(0) scale(1.09,.94) rotate(5deg)',offset:.79},
+  {transform:'translateY(0) scale(1) rotate(0deg)',offset:1}
+ ],{duration:640,easing:'ease-in-out'});
+}
+function Art({emoji,className=''}:{emoji:string;className?:string}){
+ const profile=className==='hero-avatar'||className==='profile-art';
+ const nav=className==='nav-art';
+ if(!profile&&!nav)return <span className={className}>{emoji}</span>;
+ const icon=<span data-profile-emoji-motion style={{display:'inline-block',transformOrigin:'center bottom'}}>{emoji}</span>;
+ if(nav)return <span className={className}>{icon}</span>;
+ return <span className={className} role="button" tabIndex={0} aria-label={'Animate profile emoji '+emoji} style={{cursor:'pointer',touchAction:'manipulation',userSelect:'none'}} onClick={e=>bounceProfileEmoji(e.currentTarget)} onKeyDown={e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();e.currentTarget.click();}}}>{icon}</span>;
+}
 function PicturePicker({value,onChange,length=3,showPictures=false}:{value:string[];onChange:(v:string[])=>void;length?:3|6;showPictures?:boolean}){
  return <div className="picture-picker"><p>Tap {length===3?'three':'six'} pictures in order. <SpeakButton compact label="Read picture instructions" text={'Tap '+(length===3?'three':'six')+' pictures in order.'}/></p><div className="picture-slots" aria-label={value.length+' of '+length+' pictures selected'}>{Array.from({length},(_,i)=><span className={value[i]?'filled':''} key={i}>{value[i]?(showPictures?value[i]:'✓'):i+1}</span>)}</div><div className="emoji-grid">{pictures.map(p=><button type="button" key={p} aria-label={'Choose '+p} disabled={value.length>=length} onClick={()=>onChange([...value,p])}>{p}</button>)}</div><div className="form-actions"><button type="button" disabled={!value.length} onClick={()=>onChange(value.slice(0,-1))}>Undo</button><button type="button" disabled={!value.length} onClick={()=>onChange([])}>Clear</button></div></div>;
 }
@@ -703,7 +723,7 @@ export default function App(){
  {adding&&isParent&&data&&(adding==='chore'||data.children.length>0)&&<ItemForm key={adding+(adding==='goal'?rewardFilter:'family')} kind={adding==='bonus'?'chore':adding} bonus={adding==='bonus'} busy={busy} currency={adding==='goal'?data.currencies.find(c=>c.id===rewardChildren[0]?.currency_id)||currency:currency} selectedChildId={adding==='goal'?(rewardFilter==='all'?undefined:rewardFilter):adding==='bonus'&&page==='Home'?(homeFilter==='all'?undefined:homeFilter):(choreFilter==='all'?undefined:choreFilter)} children={data.children} currencies={data.currencies} close={()=>setAdding(null)} onSave={async body=>{const ok=await mutate('/items',{...body,kind:adding==='bonus'?'chore':adding},'Saved!');if(ok)setAdding(null);return ok;}}/>}
  {childMode&&isParent&&(childMode==='create'||resetChild)&&<ChildForm key={childMode+(resetChildId||'')} mode={childMode} targetName={resetChild?.display_name} busy={busy} close={()=>{setChildMode(null);setResetChildId(null);}} onSave={async(name,emoji,pictures)=>{const ok=childMode==='create'?await mutate('/children',{name,emoji},'Child created. Generate their setup code in Profile.'):await mutate('/children/reset',{childId:resetChild?.id,pictures},'Picture password reset for '+resetChild?.display_name+'. Previous child sessions signed out.');if(ok){setChildMode(null);setResetChildId(null);setSettingsTab('children');setProfileChildFilter('all');setPage('Profile');}return ok;}}/>}
  {isParent&&showSpeakers&&<div className="read-page-bar"><SpeakButton text={pageSpeech()} label={'Read '+page+' aloud'}/><button type="button" className="speak-button read-aloud-control" onClick={stopSpeaking} aria-label="Stop reading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Stop</span></button></div>}
- <nav aria-label="Main navigation">{tabs.map(([name,icon])=><button key={name} aria-current={page===name?'page':undefined} onClick={()=>{if(page===name){window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;}setPage(name);setFlippedCards(new Set());setAdding(null);setEditingChore(null);setBalanceHistoryOpen(false);}}>{name==='Profile'?<Art className="nav-art" emoji={current?.emoji||'🌱'}/>:<span>{icon}</span>}{name}</button>)}</nav>
+ <nav aria-label="Main navigation">{tabs.map(([name,icon])=><button key={name} aria-current={page===name?'page':undefined} onClick={e=>{if(name==='Profile')bounceProfileEmoji(e.currentTarget);if(page===name){window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;}setPage(name);setFlippedCards(new Set());setAdding(null);setEditingChore(null);setBalanceHistoryOpen(false);}}>{name==='Profile'?<Art className="nav-art" emoji={current?.emoji||'🌱'}/>:<span>{icon}</span>}{name}</button>)}</nav>
  </main>;
 }
 
