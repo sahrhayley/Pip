@@ -93,12 +93,26 @@ function SpeakButton({text,label='Read aloud',compact=false,className=''}:{text:
 }
 
 /** Temporary, self-contained toy for Games; no collection or persistence yet. */
-const dumplingSoundUrl=new URL('./assets/dumpling-squish.mp3',import.meta.url).href;
+const dumplingSoundUrls={
+ squish:new URL('./assets/dumpling-squish.mp3',import.meta.url).href,
+ fart:new URL('./assets/dumpling-fart.mp3',import.meta.url).href
+};
+type DumplingSound=keyof typeof dumplingSoundUrls;
+function savedDumplingSound(profileId:string):DumplingSound{
+ try{return localStorage.getItem('pip.dumplingSound.'+profileId)==='fart'?'fart':'squish';}catch{return 'squish';}
+}
 function savedDumplingClicks(key:string){
  try{const n=Number(localStorage.getItem(key));return Number.isSafeInteger(n)&&n>=0?n:0;}catch{return 0;}
 }
 function RainbowDumpling({volume,profileId}:{volume:number;profileId:string}){
  const storageKey='pip.dumplingClicks.'+profileId;
+ const [sound,setSound]=useState<DumplingSound>(()=>savedDumplingSound(profileId));
+ const [soundsOpen,setSoundsOpen]=useState(false);
+ const chosenSound=useRef(sound);
+ function chooseSound(choice:DumplingSound){
+  chosenSound.current=choice;setSound(choice);setSoundsOpen(false);
+  try{localStorage.setItem('pip.dumplingSound.'+profileId,choice);}catch{}
+ }
  const [clickCount,setClickCount]=useState(()=>savedDumplingClicks(storageKey));
  const countRef=useRef(clickCount);
  useEffect(()=>{
@@ -108,13 +122,13 @@ function RainbowDumpling({volume,profileId}:{volume:number;profileId:string}){
  const body=useRef<SVGGElement>(null);
  const motion=useRef<Animation|null>(null);
  const audio=useRef<AudioContext|null>(null);
- const bytes=useRef<Promise<ArrayBuffer|null>|null>(null);
- const decoded=useRef<Promise<AudioBuffer|null>|null>(null);
+ const bytes=useRef<Partial<Record<DumplingSound,Promise<ArrayBuffer|null>>>>({});
+ const decoded=useRef<Partial<Record<DumplingSound,Promise<AudioBuffer|null>>>>({});
  const lastSound=useRef(0);
- const loadBytes=()=>bytes.current??(bytes.current=fetch(dumplingSoundUrl).then(r=>{if(!r.ok)throw Error('Sound unavailable');return r.arrayBuffer();}).catch(()=>{bytes.current=null;return null;}));
+ const loadBytes=(choice:DumplingSound)=>bytes.current[choice]??(bytes.current[choice]=fetch(dumplingSoundUrls[choice]).then(r=>{if(!r.ok)throw Error('Sound unavailable');return r.arrayBuffer();}).catch(()=>{delete bytes.current[choice];return null;}));
  useEffect(()=>{
-  void loadBytes();
-  return()=>{motion.current?.cancel();const ctx=audio.current;audio.current=null;decoded.current=null;if(ctx&&ctx.state!=='closed')void ctx.close().catch(()=>{});};
+  void loadBytes('squish');void loadBytes('fart');
+  return()=>{motion.current?.cancel();const ctx=audio.current;audio.current=null;decoded.current={};if(ctx&&ctx.state!=='closed')void ctx.close().catch(()=>{});};
  },[]);
  function squish(){
   const next=Math.max(countRef.current,savedDumplingClicks(storageKey))+1;
@@ -145,9 +159,10 @@ function RainbowDumpling({volume,profileId}:{volume:number;profileId:string}){
    const ctx=audio.current??(audio.current=new Ctor());
    const ready=ctx.state==='running'?Promise.resolve():ctx.resume();
    const started=performance.now();
-   if(!decoded.current)decoded.current=loadBytes().then(data=>data?ctx.decodeAudioData(data.slice(0)):null).catch(()=>null).then(sample=>{if(!sample)decoded.current=null;return sample;});
-   void Promise.all([ready,decoded.current]).then(([,sample])=>{
-    if(!sample||audio.current!==ctx||ctx.state!=='running'||performance.now()-started>400)return;
+   const choice=chosenSound.current;
+   const samplePromise=decoded.current[choice]??(decoded.current[choice]=loadBytes(choice).then(data=>data?ctx.decodeAudioData(data.slice(0)):null).catch(()=>null).then(sample=>{if(!sample&&audio.current===ctx)delete decoded.current[choice];return sample;}));
+   void Promise.all([ready,samplePromise]).then(([,sample])=>{
+    if(!sample||chosenSound.current!==choice||audio.current!==ctx||ctx.state!=='running'||performance.now()-started>400)return;
     const source=ctx.createBufferSource(),gain=ctx.createGain();
     source.buffer=sample;gain.gain.value=level;
     source.connect(gain);gain.connect(ctx.destination);
@@ -186,6 +201,12 @@ function RainbowDumpling({volume,profileId}:{volume:number;profileId:string}){
    </svg>
   </button>
   <p style={{margin:'0',fontSize:20,fontWeight:800,textAlign:'center',color:'var(--pip-primary,#8250b8)'}}>Clicks: {clickCount.toLocaleString()}</p>
+  <div style={{position:'fixed',bottom:'calc(88px + env(safe-area-inset-bottom,0px))',left:'50%',transform:'translateX(-50%)',zIndex:12,display:'grid',justifyItems:'center',gap:10,width:'max-content',maxWidth:'calc(100% - 28px)'}}>
+   {soundsOpen&&<div role="group" aria-label="Dumpling sounds" id="pip-dumpling-sounds" style={{display:'flex',gap:10,padding:12,borderRadius:18,background:'var(--pip-bg,#faf3ff)',boxShadow:'0 4px 20px #0003',border:'1px solid var(--pip-primary,#8250b8)'}}>
+    {(['squish','fart'] as const).map(choice=><AnimatedButton key={choice} type="button" aria-pressed={sound===choice} onClick={()=>chooseSound(choice)}>{(sound===choice?'✓ ':'')+(choice==='squish'?'🫧 Squish':'💨 Fart')}</AnimatedButton>)}
+   </div>}
+   <AnimatedButton type="button" aria-expanded={soundsOpen} aria-controls={soundsOpen?'pip-dumpling-sounds':undefined} onClick={()=>setSoundsOpen(open=>!open)}>🔊 Sounds</AnimatedButton>
+  </div>
  </div>;
 }
 
