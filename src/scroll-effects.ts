@@ -63,7 +63,7 @@ function installMobileChoreMotion(){
  const touch=window.matchMedia('(any-pointer: coarse), (max-width: 600px)');
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const selector='.experiment-3d[data-page="Chores"] .chore-card-shell';
- let frame=0,lastY=window.scrollY,lastFrame=0,trail=0,offset=0,sway=0,phase=0;
+ let frame=0,lastY=window.scrollY,lastFrame=0,lastMovement=-Infinity,amplitude=0,phase=0;
  let trackingTouch=false,until=0,keyboard=false;
  let cards:HTMLElement[]=[];
  const clear=(card:HTMLElement)=>{
@@ -76,7 +76,7 @@ function installMobileChoreMotion(){
   const active=new Set(next);
   for(const card of cards)if(!active.has(card))clear(card);
   if(next[0]!==cards[0]||!next.length){
-   lastY=window.scrollY;trail=0;offset=0;sway=0;phase=0;lastFrame=0;
+   lastY=window.scrollY;lastMovement=-Infinity;amplitude=0;phase=0;lastFrame=0;
    for(const card of next)clear(card);
   }
   cards=next;
@@ -89,32 +89,26 @@ function installMobileChoreMotion(){
   const dt=Math.max(8,Math.min(50,lastFrame?now-lastFrame:16));
   const delta=y-lastY;
   lastY=y;lastFrame=now;
-  if(Math.abs(delta)>.1)until=now+250;
-  // A bounded, critically damped-looking vertical trail. Two smoothing
-  // stages absorb large or irregular native scroll updates without jumps.
-  // No card geometry, tilt, scale, or tap impulse. Vertical motion unchanged.
-  trail=Math.max(-36,Math.min(36,trail*Math.exp(-dt/105)+delta));
-  offset+=(trail-offset)*(1-Math.exp(-dt/65));
-  if(Math.abs(trail)<.15&&Math.abs(delta)<.01)trail=0;
-  if(!trail&&Math.abs(offset)<.2)offset=0;
-  // Advance the horizontal sway only by actual scroll travel, relative
-  // to the current gesture. Bound phase steps so fast swipes cannot jump.
-  phase=(phase+Math.min(Math.abs(delta)/65,dt*.014))%(2*Math.PI);
-  const swayTarget=Math.sin(phase)*Math.min(1,Math.abs(offset)/14)*16;
-  sway+=(swayTarget-sway)*(1-Math.exp(-dt/85));
-  if(!trail&&!offset&&Math.abs(sway)<.2){sway=0;phase=0;}
+  if(Math.abs(delta)>.1){lastMovement=now;until=now+250;}
+  // A tiny, centered oscillation, not a trailing translation. The envelope
+  // follows actual scrolling and rapidly decays to zero at rest.
+  // A short hold absorbs irregular mobile scroll events; taps have no effect.
+  const moving=now-lastMovement<55;
+  amplitude+=((moving?1:0)-amplitude)*(1-Math.exp(-dt/(moving?48:40)));
+  if(!moving&&amplitude<.025){amplitude=0;phase=0;}
+  if(amplitude)phase=(phase+dt*2*Math.PI/280)%(2*Math.PI);
   for(let index=0;index<cards.length;index++){
    const card=cards[index];
-   // Small differences in follow-through keep the cards from moving
-   // as one rigid sheet, while preserving the gap between neighboring rows.
-   const y=(offset*(index%2===0?1:.82)).toFixed(2)+'px';
-   // Neighboring cards travel together horizontally to avoid collisions.
-   const x=sway.toFixed(2)+'px';
+   const angle=phase+(index%3)*.48;
+   // Independent little jiggles around the original position, maximum
+   // three pixels horizontally and two vertically, regardless of speed.
+   const x=(Math.sin(angle)*3*amplitude).toFixed(2)+'px';
+   const y=(Math.cos(angle)*2*amplitude).toFixed(2)+'px';
    if(card.style.getPropertyValue('--pip-mobile-scroll-x')!==x)card.style.setProperty('--pip-mobile-scroll-x',x);
    if(card.style.getPropertyValue('--pip-mobile-scroll-y')!==y)card.style.setProperty('--pip-mobile-scroll-y',y);
    card.classList.toggle('pip-scroll-keyboard-focus',keyboard&&card.contains(document.activeElement));
   }
-  if(trackingTouch||now<until||trail!==0||offset!==0||sway!==0)schedule();else lastFrame=0;
+  if(trackingTouch||now<until||amplitude!==0)schedule();else lastFrame=0;
  }
  function schedule(){if(!frame&&cards.length)frame=requestAnimationFrame(update);}
  function activity(){until=performance.now()+300;schedule();}

@@ -911,8 +911,8 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 @media(max-width:550px){.experiment-3d .family-balance-list{gap:20px;}.experiment-3d .task-grid{row-gap:24px;}}
 @media(prefers-reduced-motion:reduce){.experiment-3d .family-balance-card.is-hovered:hover{translate:none;transition:none;}}
 
-/* Experimental mobile chore motion: smooth vertical follow-through and horizontal sway
-   driven by scrolling. Keep flip transforms and input focus independent. */
+/* Experimental mobile chore motion: a tiny centered jiggle during scrolling.
+   Keep flip transforms and input focus independent. */
 @media (prefers-reduced-motion:no-preference) and (any-pointer:coarse), (prefers-reduced-motion:no-preference) and (max-width:600px){
  .experiment-3d[data-page="Chores"] .chore-card-shell:not(.is-flipped):not(.pip-scroll-keyboard-focus)>.chore-flip-inner{
   translate:var(--pip-mobile-scroll-x,0px) var(--pip-mobile-scroll-y,0px);
