@@ -821,3 +821,7 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .personal-chore-section>.section-heading>h2,.personal-chore-section>.chore-page-heading>h2,.task-section.shared-chore-section>h2{font-size:clamp(26px,4.8vw,34px);line-height:1.2;font-weight:900;letter-spacing:-.025em;color:color-mix(in srgb,var(--pip-primary,#8250b8) 72%,#242035);margin:0;}
 .task-section.shared-chore-section>h2{margin-bottom:16px;padding:0 0 10px;border-bottom:2px solid color-mix(in srgb,var(--pip-primary,#8250b8) 40%,transparent);}
 @media(prefers-reduced-motion:no-preference){.personal-chore-section>.section-heading,.personal-chore-section>.chore-page-heading,.shared-chore-section>h2{animation:pip-new-form-enter .45s cubic-bezier(.16,.76,.32,1);}}
+
+/* Use the exact Save name animated 3D button for the bonus disclosure. */
+.bonus-heading-main{flex:1;min-width:0;}.bonus-heading-main h2{margin:0;}.bonus-heading-main .pip-action-button.bonus-toggle-action{width:100%;margin:4px 0 8px;font-size:clamp(19px,3.5vw,26px);min-height:56px;}.bonus-toggle-action .pip-action-content{padding:13px 12px;}.bonus-toggle-action .pip-action-arrow{transform:rotate(90deg);transition:transform .25s ease;}.bonus-toggle-action[aria-expanded=true] .pip-action-arrow{transform:rotate(-90deg);}.bonus-heading-main .bonus-toggle-status{font-size:17px;font-weight:650;line-height:1.35;margin:4px 0 0;text-align:center;}
+@media(max-width:420px){.bonus-toggle-action .pip-action-content{padding:11px 7px;gap:6px;}.bonus-heading-main .pip-action-button.bonus-toggle-action{font-size:19px;}}
