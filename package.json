@@ -10,7 +10,8 @@
     "start": "node --env-file-if-exists=.env.local server/start.mjs",
     "check:server": "node --check server/api.mjs && node --check server/start.mjs && node --check server/pip-voice.mjs",
     "voice:setup": "node scripts/setup-voice.mjs",
-    "voice:check": "node scripts/check-voice.mjs"
+    "voice:check": "node scripts/check-voice.mjs",
+    "fonts:setup": "node scripts/setup-fonts.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

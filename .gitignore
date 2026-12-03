@@ -4,3 +4,6 @@ dist/
 .env.*
 !.env.example
 *.local
+
+# Personal-use font files: local preview only; never publish.
+/local-fonts/
