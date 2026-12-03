@@ -17,26 +17,6 @@ const fonts=[
     "zip": "gouttes.zip",
     "source": "Gouttes.ttf",
     "file": "Gouttes.ttf"
-  },
-  {
-    "zip": "bowly-bubble.zip",
-    "source": "BowlyBubble.otf",
-    "file": "BowlyBubble.otf"
-  },
-  {
-    "zip": "amore-valentine.zip",
-    "source": "Amore Valentine-SVG.ttf",
-    "file": "Amore Valentine-SVG.ttf"
-  },
-  {
-    "zip": "bubble-bobble.zip",
-    "source": "Bubble Bobble.ttf",
-    "file": "Bubble Bobble.ttf"
-  },
-  {
-    "zip": "guby-bambam.zip",
-    "source": "GubyBambam-3D-SVG.otf",
-    "file": "GubyBambam-3D-SVG.otf"
   }
 ];
 function extractExact(zip,wanted){
@@ -82,4 +62,4 @@ for(const font of fonts){
 }
 console.log('Local fonts folder: '+target);
 if(missing){console.error('Missing '+missing+' font(s). Put the original ZIPs in '+sourceDir+' or specify their folder: npm run fonts:setup -- "C:/path/to/fonts"');process.exitCode=1;}
-else console.log('All six fonts imported. Open Pip in development mode and select Font test.');
+else console.log('Both fonts imported. Open Pip in development mode and select Font test.');

@@ -11,32 +11,6 @@ const fonts=[
     "label": "Gouttes",
     "file": "Gouttes.ttf",
     "format": "truetype"
-  },
-  {
-    "id": "bowly-bubble",
-    "label": "Bowly Bubble",
-    "file": "BowlyBubble.otf",
-    "format": "opentype"
-  },
-  {
-    "id": "amore-valentine",
-    "label": "Amore Valentine",
-    "file": "Amore Valentine-SVG.ttf",
-    "format": "truetype",
-    "svg": true
-  },
-  {
-    "id": "bubble-bobble",
-    "label": "Bubble Bobble",
-    "file": "Bubble Bobble.ttf",
-    "format": "truetype"
-  },
-  {
-    "id": "guby-bambam",
-    "label": "Guby Bambam",
-    "file": "GubyBambam-3D-SVG.otf",
-    "format": "opentype",
-    "svg": true
   }
 ] as const;
 type Target='display'|'body'|'both';
@@ -70,7 +44,7 @@ export default function FontExperiment(){
    if(target==='display'||target==='both')root.style.setProperty('--pip-test-display',family);
    if(target==='body'||target==='both')root.style.setProperty('--pip-test-body',family);
    setSample(family);
-   setStatus(selected==='amore-valentine'||selected==='guby-bambam'?'Loaded locally. SVG color effects depend on browser support.':'Loaded locally. Unsupported characters use the original font.');
+   setStatus('Loaded locally. Unsupported characters use the original font.');
   }).catch(()=>{if(current)setStatus('Font unavailable locally. Run npm run fonts:setup, then refresh.');});
   return()=>{current=false;};
  },[selected,target]);
