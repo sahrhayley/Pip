@@ -956,14 +956,13 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
  border-bottom:3px solid color-mix(in srgb,var(--pip-primary,#8250b8) 55%,transparent);
 }
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-child-name{
- --name-edge:color-mix(in srgb,var(--pip-primary,#8250b8) 60%,#342041);
- --name-fill:color-mix(in srgb,var(--pip-primary,#8250b8) 20%,#fffafc);
- color:var(--name-fill);
+ /* Solid lettering stays readable on the darkest end of every theme gradient. */
+ color:color-mix(in srgb,var(--pip-primary,#8250b8) 52%,#201428);
  font-weight:700;
- -webkit-text-stroke:1.35px var(--name-edge);
- paint-order:stroke fill;
- text-shadow:0 2px 0 var(--name-edge),0 3px 0 var(--name-edge),0 5px 7px #33204755;
+ -webkit-text-stroke:0;
+ text-shadow:0 1px 1px #ffffff80,1px 4px 6px #20142830;
  overflow-wrap:anywhere;
+ opacity:1;
 }
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .child-chore-group:not(.reward-child-group)>h3 .child-group-avatar{
  display:inline-flex;
