@@ -56,7 +56,59 @@ function entrance(el:HTMLElement,direction:number,index:number):{frames:Keyframe
  ]};
 }
 
+// A separate scroll-linked effect for the experimental mobile chore page.
+// Measure the stationary outer card; move its inner layer so the card's
+// existing flip transform and pointer targets stay intact.
+function installMobileChoreMotion(){
+ const touch=window.matchMedia('(any-pointer: coarse), (max-width: 600px)');
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='.experiment-3d[data-page="Chores"] .chore-card-shell';
+ let frame=0;
+ let previous=new Set<HTMLElement>();
+ function update(){
+  frame=0;
+  const enabled=touch.matches&&!reduced.matches&&!document.hidden;
+  const cards=enabled?Array.from(document.querySelectorAll<HTMLElement>(selector)):[];
+  const next=new Set(cards);
+  for(const old of previous)if(!next.has(old)){
+   old.style.removeProperty('--pip-mobile-scroll-y');
+   old.style.removeProperty('--pip-mobile-scroll-scale');
+   old.style.removeProperty('--pip-mobile-scroll-tilt');
+  }
+  previous=next;
+  if(!enabled||!cards.length)return;
+  const top=window.visualViewport?.offsetTop||0;
+  const height=window.visualViewport?.height||window.innerHeight;
+  const center=top+height/2;
+  // Read geometry before writing styles to avoid forced layouts on every card.
+  const measurements=cards.map((card,index)=>{
+   const rect=card.getBoundingClientRect();
+   const relative=Math.max(-1,Math.min(1,(rect.top+rect.height/2-center)/Math.max(height*.48,1)));
+   // Keep the middle of the screen settled; tilt and lift approaching edges.
+   const edge=Math.max(0,(Math.abs(relative)-.24)/.76);
+   const amount=edge*edge;
+   const sign=relative<0?-1:1;
+   return {card,y:(sign*amount*31).toFixed(2)+'px',scale:(1-amount*.065).toFixed(4),tilt:((index%2===0?-1:1)*amount*2.8).toFixed(2)+'deg'};
+  });
+  for(const {card,y,scale,tilt} of measurements){
+   if(card.style.getPropertyValue('--pip-mobile-scroll-y')!==y)card.style.setProperty('--pip-mobile-scroll-y',y);
+   if(card.style.getPropertyValue('--pip-mobile-scroll-scale')!==scale)card.style.setProperty('--pip-mobile-scroll-scale',scale);
+   if(card.style.getPropertyValue('--pip-mobile-scroll-tilt')!==tilt)card.style.setProperty('--pip-mobile-scroll-tilt',tilt);
+  }
+ }
+ function schedule(){if(!frame)frame=requestAnimationFrame(update);}
+ window.addEventListener('scroll',schedule,{passive:true,capture:true});
+ window.addEventListener('resize',schedule,{passive:true});
+ window.visualViewport?.addEventListener('resize',schedule);
+ window.visualViewport?.addEventListener('scroll',schedule);
+ touch.addEventListener('change',schedule);reduced.addEventListener('change',schedule);
+ document.addEventListener('visibilitychange',schedule);
+ new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-page']});
+ schedule();
+}
+
 export function installScrollEffects(){
+ if(!installed)installMobileChoreMotion();
  if(installed||!('IntersectionObserver' in window)||!('animate' in Element.prototype))return;
  installed=true;
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -68,6 +120,9 @@ export function installScrollEffects(){
  window.addEventListener('scroll',()=>{const y=window.scrollY;if(y!==lastScroll)direction=y>lastScroll?1:-1;lastScroll=y;},{passive:true});
  function cancel(state:MotionState){state.animation?.cancel();state.animation=undefined;}
  function play(el:HTMLElement,state:MotionState,index:number){
+  // On touch devices these experimental chore cards use scroll-linked motion
+  // rather than competing entry animations on the measured outer shell.
+  if(el.matches('.experiment-3d[data-page="Chores"] .chore-card-shell')&&window.matchMedia('(any-pointer: coarse), (max-width: 600px)').matches)return;
   const focused=document.activeElement;
   if(reduced.matches||document.hidden||(focused&&el.contains(focused)&&focused.matches(':focus-visible,input,textarea,[contenteditable="true"]')))return;
   cancel(state);

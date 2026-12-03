@@ -910,3 +910,15 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .experiment-3d .family-balance-card:focus-within{outline:2px solid #ffffffb0;outline-offset:2px;}
 @media(max-width:550px){.experiment-3d .family-balance-list{gap:20px;}.experiment-3d .task-grid{row-gap:24px;}}
 @media(prefers-reduced-motion:reduce){.experiment-3d .family-balance-card.is-hovered:hover{translate:none;transition:none;}}
+
+/* Mobile chore cards: scroll-linked lift, tilt and scale on the inner layer.
+   Keep the flip transform separate and never animate a focused/pressed card. */
+@media (prefers-reduced-motion:no-preference) and (any-pointer:coarse), (prefers-reduced-motion:no-preference) and (max-width:600px){
+ .experiment-3d[data-page="Chores"] .chore-card-shell:not(.is-flipped):not(:has(:focus-visible,:active))>.chore-flip-inner{
+  translate:0 var(--pip-mobile-scroll-y,0px);
+  scale:var(--pip-mobile-scroll-scale,1);
+  rotate:var(--pip-mobile-scroll-tilt,0deg);
+  transition:transform .6s cubic-bezier(.25,.46,.45,.94);
+ }
+ .experiment-3d[data-page="Chores"] .chore-card-shell.is-flipped>.chore-flip-inner{translate:none;scale:none;rotate:none;}
+}
