@@ -430,7 +430,7 @@ export default function App(){
   if(page==='Chores')return 'Your chores. '+sayChores(personalChores)+' Family chores. '+sayChores(sharedChores);
   if(page==='Rewards'&&isParent)return 'Rewards. '+rewardChildren.map(c=>{const cur=data.currencies.find(x=>x.id===c.currency_id),balance=homeBalances.find(x=>x.child_id===c.id)?.balance||0,list=(data.familyGoals||[]).filter(g=>g.child_id===c.id);return c.display_name+'. Available balance '+format(balance,cur)+'. '+(list.length?list.map(g=>goalSpeech(g,cur,balance)).join(' '):'No rewards yet.');}).join(' ');
   if(page==='Rewards')return 'Rewards. Available balance '+fmt(data.balance)+'. '+(goals.length?goals.map(g=>goalSpeech(g)).join(' '):'No rewards yet.');
-  if(page==='Games')return 'Games. Coming later!';
+  if(page==='Games')return 'Games. Coming soon!';
   return 'My profile. '+(current?.display_name||'')+'. '+(settingsTabs.find(t=>t.id===activeSettings)?.label||'Display')+' settings. '+(activeSettings==='display'?'Change your name, emoji and dashboard theme.':activeSettings==='sound'?'Adjust button sound and read aloud voice.':activeSettings==='children'?'Manage child profiles and picture passwords.':activeSettings==='rewards'?'Manage approvals, balances and reward currencies.':'Manage account security or sign out.');
  };
  useEffect(()=>{stopSpeaking();return stopSpeaking;},[page,user?.id,previewChildId]);
@@ -683,7 +683,7 @@ export default function App(){
  {isParent?rewardChildren.map(c=>{const cur=data.currencies.find(x=>x.id===c.currency_id),balance=homeBalances.find(x=>x.child_id===c.id)?.balance||0;return <section className="child-chore-group reward-child-group" key={c.id}><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3><p className="goal-intro">Available: {format(balance,cur)}</p>{rewardGrid((data.familyGoals||[]).filter(g=>g.child_id===c.id),balance,cur,c.id)}{rewardHistory((data.familyRedemptions||[]).filter(r=>r.child_id===c.id))}</section>;}):<><p className="goal-intro">Available: {fmt(data.balance)}</p>{rewardGrid(goals,data.balance,currency,child?.id)}{rewardHistory(data.redemptions)}</>}
  {isParent&&!data.children.length&&<p>Add a child to create rewards.</p>}
  {isParent&&approvals()}</section>}
- {page==='Games'&&<><section className="panel"><h2>🎮 Games</h2><p>Coming later!</p><SpeakButton text="Games. Coming later!"/></section><RainbowDumpling volume={current?.button_volume??50}/></>}
+ {page==='Games'&&<><section className="panel"><h2>🎮 Games</h2><p>Coming soon!</p><SpeakButton text="Games. Coming soon!"/></section><RainbowDumpling volume={current?.button_volume??50}/></>}
  {data&&page==='Profile'&&<>
  <section className="panel settings-header"><div className="greeting"><Art className="profile-art" emoji={current?.emoji||'🌱'}/><div><h2>My profile</h2><p>{current?.display_name}</p></div><SpeakButton compact label="Read profile" text={'My profile. '+(current?.display_name||'')}/></div>
   <div className="profile-settings-tabs" role="tablist" aria-label="Profile settings" onKeyDown={e=>{
