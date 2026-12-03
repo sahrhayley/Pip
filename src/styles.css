@@ -829,3 +829,9 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .speak-button.voice-loading{cursor:progress;}.speak-button.voice-error{outline:2px solid #c44863;outline-offset:2px;}.voice-retry-mark{font-weight:900;font-size:15px;}.speak-button.voice-playing{box-shadow:0 0 0 2px currentColor;}
 @media(prefers-reduced-motion:no-preference){.speak-button.voice-loading svg{animation:pip-voice-pulse .9s ease-in-out infinite alternate;}.speak-button.voice-playing svg{animation:pip-voice-pulse .6s ease-in-out infinite alternate;}}
 @keyframes pip-voice-pulse{from{opacity:.5;transform:scale(.88);}to{opacity:1;transform:scale(1.12);}}
+
+/* Keep the read-aloud footer after all page content, above the fixed navigation. */
+.themed-shell:has(>.read-page-footer){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;}
+.themed-shell>.read-page-footer{margin-top:auto;padding-top:16px;flex-shrink:0;min-width:0;}
+.read-page-footer>.read-page-bar{margin:0 0 6px;}
+.dumpling-sound-controls{display:grid;justify-items:center;gap:10px;width:max-content;max-width:100%;margin:22px auto 4px;position:relative;}
