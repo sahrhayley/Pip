@@ -4,6 +4,7 @@ import AnimatedButton from './AnimatedButton';
 import ThemedSelect from './ThemedSelect';
 import {prepareCompletionAudio,playPipCompletionSound} from './completion-sounds';
 import {setButtonVolume,previewButtonSound,buttonGain} from './button-sounds';
+import {speak,stopSpeaking} from './pip-voice';
 
 // Temporarily hide the preview picker; keep the feature available for re-enabling.
 const featureFlags={childAccountPreview:false};
@@ -82,32 +83,11 @@ function EmojiChooser({label,value,onChange,maxLength=32,initialGroup='Favorites
  {open&&<div className="emoji-chooser-panel"><div className="emoji-chooser-tabs" aria-label="Emoji categories">{emojiGroups.map(g=><button key={g.name} type="button" aria-pressed={group===g.name} onClick={()=>setGroup(g.name)}>{g.name}</button>)}</div><div className="emoji-grid">{options.filter(e=>e.length<=maxLength).map(e=><button type="button" key={e} aria-label={'Choose '+e} aria-pressed={value===e} onClick={()=>{onChange(e);setOpen(false);}}>{e}</button>)}</div></div>}
  <label className="emoji-chooser-custom">Or enter a custom {maxLength===8?'symbol':'emoji'}<input required={required} maxLength={maxLength} value={value} onChange={e=>onChange(e.target.value)} placeholder={maxLength===8?'⭐':'🌈'}/></label></fieldset>;
 }
-type VoiceChoice={voice:string;rate:number;pitch:number};
-const defaults:VoiceChoice={voice:'',rate:1,pitch:1};
-const voiceChoice=(p?:VoicePreferences|null):VoiceChoice=>({voice:p?.speech_voice||'',rate:p?.speech_rate??1,pitch:p?.speech_pitch??1});
-let activeVoice=defaults;
-let activeUtterance:SpeechSynthesisUtterance|null=null;
-const speechAvailable=()=>typeof window.speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';
-function availableVoices(){return speechAvailable()?window.speechSynthesis.getVoices():[];}
-function voiceScore(v:SpeechSynthesisVoice){
- const name=v.name.toLowerCase(),lang=v.lang.toLowerCase();
- return (/^en[-_]us/.test(lang)?100:/^en/.test(lang)?65:0)+(/natural|neural|premium|enhanced|siri/.test(name)?45:0)+(/google|microsoft.*online/.test(name)?22:0)+(v.default?3:0);
-}
-function sortedVoices(voices:SpeechSynthesisVoice[]){return [...voices].sort((a,b)=>voiceScore(b)-voiceScore(a)||a.name.localeCompare(b.name));}
-function stopSpeaking(){if(speechAvailable())window.speechSynthesis.cancel();activeUtterance=null;}
-function speak(text:string,settings:VoiceChoice=activeVoice){
- if(!text.trim())return;
- if(!speechAvailable()){alert('Read aloud is unavailable in this browser.');return;}
- const voices=sortedVoices(availableVoices()),selected=voices.find(v=>v.voiceURI===settings.voice)||voices.find(v=>/^en/i.test(v.lang));
- stopSpeaking();
- const speech=new SpeechSynthesisUtterance(text);speech.lang=selected?.lang||'en-US';if(selected)speech.voice=selected;speech.rate=settings.rate;speech.pitch=settings.pitch;
- activeUtterance=speech;
- speech.onend=()=>{if(activeUtterance===speech)activeUtterance=null;};
- speech.onerror=()=>{if(activeUtterance===speech)activeUtterance=null;};
- window.speechSynthesis.speak(speech);
-}
+
 function SpeakButton({text,label='Read aloud',compact=false,className=''}:{text:string;label?:string;compact?:boolean;className?:string}){
- return <button type="button" className={'speak-button read-aloud-control '+(compact?'is-compact ':'')+className} title={label} aria-label={label} onClick={e=>{e.stopPropagation();speak(text);}}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>{!compact&&<span>{label}</span>}</button>;
+ const [voiceState,setVoiceState]=useState<'idle'|'loading'|'playing'|'error'>('idle');
+ const actualLabel=voiceState==='loading'?'Preparing Pip’s voice':voiceState==='error'?'Voice unavailable. Tap to retry':label;
+ return <button type="button" className={'speak-button read-aloud-control '+(compact?'is-compact ':'')+className+' voice-'+voiceState} title={actualLabel} aria-label={actualLabel} aria-busy={voiceState==='loading'} onClick={e=>{e.stopPropagation();void speak(text,setVoiceState);}}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>{!compact&&<span>{actualLabel}</span>}{compact&&voiceState==='error'&&<span className="voice-retry-mark" aria-hidden="true">!</span>}</button>;
 }
 
 /** Temporary, self-contained toy for Games; no collection or persistence yet. */
@@ -224,22 +204,8 @@ function ButtonVolumeSettings({profile,busy,onSave,live=false}:{profile:VoicePre
  <div className="form-actions"><button type="button" data-silent-click className="speak-button" disabled={value===0} onClick={()=>previewButtonSound(value)}>Test sound</button><button type="button" className="speak-button" onClick={()=>{setValue(50);setMessage('');}}>Reset to 50%</button></div>
  <AnimatedButton className="add-item" disabled={busy}>Save volume</AnimatedButton>{message&&<p role="status">{message}</p>}</form></section>;
 }
-function VoiceSettings({profile,busy,onSave}:{profile:VoicePreferences;busy:boolean;onSave:(choice:VoiceChoice)=>Promise<boolean>}){
- const [choice,setChoice]=useState(()=>voiceChoice(profile)),[voices,setVoices]=useState<SpeechSynthesisVoice[]>(()=>sortedVoices(availableVoices()));
- const [message,setMessage]=useState('');
- useEffect(()=>{setChoice(voiceChoice(profile));},[profile.speech_voice,profile.speech_rate,profile.speech_pitch]);
- useEffect(()=>{if(!speechAvailable())return;const refresh=()=>setVoices(sortedVoices(availableVoices()));refresh();window.speechSynthesis.addEventListener('voiceschanged',refresh);return()=>window.speechSynthesis.removeEventListener('voiceschanged',refresh);},[]);
- const missing=!!choice.voice&&!voices.some(v=>v.voiceURI===choice.voice);
- return <section className="voice-settings"><h2>Voice settings</h2><p>Choose how Pip sounds when reading aloud.</p>
- {!speechAvailable()?<p role="status">This browser does not support read aloud.</p>:<form className="item-form" onSubmit={async e=>{e.preventDefault();setMessage('');if(await onSave(choice))setMessage('Voice settings saved.');}}>
- <label>Voice<ThemedSelect label="Voice" value={choice.voice} onChange={value=>{setChoice(v=>({...v,voice:value}));setMessage('');}} options={[{value:'',label:'Automatic — best available English voice'},...(missing?[{value:choice.voice,label:'Saved voice (not available on this device)'}]:[]),...voices.map(v=>({value:v.voiceURI,label:v.name+' ('+v.lang+')'+(/natural|neural|premium|enhanced/i.test(v.name)?' ★':'')}))]}/></label>
- {missing&&<p>The saved voice is not installed here. Pip will use the best available English voice instead.</p>}
- {!voices.length&&<p>Voice list is loading, or this device has no selectable voices.</p>}
- <label>Speaking speed <strong>{choice.rate.toFixed(2)}×</strong><input type="range" min="0.7" max="1.3" step="0.05" value={choice.rate} onChange={e=>setChoice(v=>({...v,rate:Number(e.target.value)}))}/></label>
- <label>Pitch <strong>{choice.pitch.toFixed(2)}×</strong><input type="range" min="0.7" max="1.3" step="0.05" value={choice.pitch} onChange={e=>setChoice(v=>({...v,pitch:Number(e.target.value)}))}/></label>
- <div className="form-actions"><button type="button" className="speak-button read-aloud-control" onClick={()=>speak('Hi! I am Pip. Great job! You earned five stars. Let us brush our teeth and get ready for the day.',choice)}>🔊 Preview voice</button><button type="button" className="speak-button read-aloud-control" onClick={stopSpeaking} aria-label="Stop reading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Stop</span></button><button type="button" onClick={()=>setChoice({...defaults})}>Reset</button></div>
- <AnimatedButton className="add-item" disabled={busy}>Save voice settings</AnimatedButton>{message&&<p role="status">{message}</p>}
- </form>}</section>;
+function VoiceSettings(){
+ return <section className="voice-settings"><h2>Pip’s voice</h2><p>One consistent voice on every device.</p><div className="form-actions"><SpeakButton label="Preview voice" text="Hi! I am Pip. Great job! You earned five stars. Let us brush our teeth and get ready for the day."/><button type="button" className="speak-button" onClick={stopSpeaking}>Stop</button></div></section>;
 }
 function PiggyBank(){return <svg width="1.25em" height="1.25em" viewBox="0 0 32 32" aria-hidden="true" className="piggy-bank-icon"><path d="M25 12c3-1 5 1 4 3-.7 1.4-2.2 1.3-3 .6" fill="none" stroke="#db2777" strokeWidth="1.8" strokeLinecap="round"/><path d="M9 9 7 5c4-.4 6 1.7 7 3" fill="#f9a8d4" stroke="#be185d" strokeWidth="1.4" strokeLinejoin="round"/><path d="M26 15c0 4.1-2.1 7.2-5.4 8.6L20 27h-4l-.6-2.2h-4L11 27H7l-.7-4.8C4.9 21.2 4 19.6 4 18H1.8v-6H6c2-3 5.1-4.6 9.4-4.6C21.5 7.4 26 10.5 26 15Z" fill="#f9a8d4" stroke="#be185d" strokeWidth="1.4" strokeLinejoin="round"/><circle cx="8.3" cy="13.1" r="1.1" fill="#831843"/><path d="M13 10h7" stroke="#9d174d" strokeWidth="1.5" strokeLinecap="round"/><circle cx="16.5" cy="4.5" r="3.5" fill="#facc15" stroke="#a16207" strokeWidth="1.1"/><path d="M16.5 2.8v3.4" stroke="#a16207" strokeWidth="1.1" strokeLinecap="round"/></svg>;}
 // Choose legible lettering against the user-selected card color.
@@ -397,7 +363,7 @@ export default function App(){
  useEffect(()=>{setSpeakerOverride(null);},[user?.id,current?.show_speaker_buttons]);
  useEffect(()=>{if(!showSpeakers)stopSpeaking();},[showSpeakers]);
  useEffect(()=>{setButtonVolume(current?.button_volume??50);return()=>setButtonVolume(50);},[current?.id,current?.button_volume]);
- useEffect(()=>{activeVoice=voiceChoice(current);return()=>{activeVoice=defaults;};},[current?.id,current?.speech_voice,current?.speech_rate,current?.speech_pitch]);
+
  const theme=current?.theme||'lavender';
  const colors=themes[theme as keyof typeof themes]||themes.lavender;
  const child=data?.child;
@@ -467,7 +433,7 @@ export default function App(){
   if(previewing&&!interactivePreview){setError('Child preview only. No changes were saved.');return false;}
   if(locked.current)return false;
   locked.current=true;setBusy(true);setError('');
-  try{const result=await request<{id?:string}>(path,body,undefined,interactivePreview?previewChildId:undefined);if(path==='/children'&&result.id){setSelectedChild(result.id);setData(null);}if(path==='/children/delete'){const deletedId=(body as {childId?:string}).childId;setSelectedChild(old=>old===deletedId?'':old);}if(success&&!isParent)speak(success);return true;}
+  try{const result=await request<{id?:string}>(path,body,undefined,interactivePreview?previewChildId:undefined);if(path==='/children'&&result.id){setSelectedChild(result.id);setData(null);}if(path==='/children/delete'){const deletedId=(body as {childId?:string}).childId;setSelectedChild(old=>old===deletedId?'':old);}if(success&&!isParent)void speak(success);return true;}
   catch(e){if((e as {status?:number}).status===401){setUser(null);setPreviewChildId('');setData(null);}setError(msg(e));return false;}
   finally{locked.current=false;setBusy(false);setRevision(x=>x+1);}
  }
@@ -696,17 +662,17 @@ export default function App(){
  </section>
  <div id="profile-settings-panel" className="profile-settings-panel" role="tabpanel" aria-labelledby={'settings-tab-'+activeSettings}>
  {activeSettings==='display'&&<section className="panel profile-section settings-section"><h2>Display settings</h2><p>Personalize your profile and dashboard.</p><form className="item-form" onSubmit={e=>{e.preventDefault();void mutate('/profile',{name:profileName},'Name saved.');}}><label>Display name<input required maxLength={80} value={profileName} onChange={e=>setProfileName(e.target.value)}/></label><AnimatedButton className="add-item" disabled={busy||!profileName.trim()}>Save name</AnimatedButton></form><ProfileEmoji key={current?.id} value={current?.emoji||'🌱'} busy={busy} onSave={emoji=>mutate('/profile',{emoji},'Emoji saved.')}/><h2>Dashboard theme</h2><div className="theme-grid">{(Object.keys(themes) as (keyof typeof themes)[]).map(key=><button type="button" key={key} disabled={busy} aria-pressed={theme===key} className={'theme-option '+(theme===key?'active':'')} style={{background:themes[key].bg}} onClick={()=>void mutate('/profile',{theme:key})}><span className="theme-swatch" style={{background:'linear-gradient(125deg,'+themes[key].primary+','+themes[key].secondary+')'}}/>{themes[key].name} {theme===key?'✓':''}</button>)}</div></section>}
- {activeSettings==='sound'&&<section className="panel profile-section settings-section"><h2>Sound settings</h2><p>Adjust how Pip sounds on your account.</p>{isParent&&<section className="voice-settings"><h2>Read aloud buttons</h2><label className="toggle-row"><input type="checkbox" checked={showSpeakers} disabled={busy} onChange={async ev=>{const next=ev.target.checked;setSpeakerOverride(next);if(!await mutate('/speaker-buttons',{show:next},'Speaker preference saved.'))setSpeakerOverride(null);}}/> Show speaker buttons on my parent account</label></section>}<ButtonVolumeSettings key={'self-volume-'+current?.id} profile={current||{}} busy={busy} live onSave={volume=>mutate('/button-volume',{volume},'Volume saved.')}/><VoiceSettings key={'self-voice-'+current?.id} profile={current||{}} busy={busy} onSave={choice=>mutate('/voice-settings',choice,'Voice settings saved.')}/></section>}
+ {activeSettings==='sound'&&<section className="panel profile-section settings-section"><h2>Sound settings</h2><p>Adjust how Pip sounds on your account.</p>{isParent&&<section className="voice-settings"><h2>Read aloud buttons</h2><label className="toggle-row"><input type="checkbox" checked={showSpeakers} disabled={busy} onChange={async ev=>{const next=ev.target.checked;setSpeakerOverride(next);if(!await mutate('/speaker-buttons',{show:next},'Speaker preference saved.'))setSpeakerOverride(null);}}/> Show speaker buttons on my parent account</label></section>}<ButtonVolumeSettings key={'self-volume-'+current?.id} profile={current||{}} busy={busy} live onSave={volume=>mutate('/button-volume',{volume},'Volume saved.')}/><VoiceSettings/></section>}
  {isParent&&activeSettings==='rewards'&&<BalanceAdjustment key={user?.id} children={data.children} currencies={data.currencies} busy={busy} onSave={(kid,amount,note,bonus)=>mutate('/balance',{childId:kid.id,amount,note,bonus,requestKey:requestKey()},'Balance updated for '+kid.display_name+'.')}/>}
  {isParent&&(activeSettings==='children'||activeSettings==='rewards'||activeSettings==='sound')&&<section className="panel profile-section settings-section">
   <div className="settings-child-heading"><h2>{activeSettings==='sound'?'Child sound settings':activeSettings==='children'?'Manage children':'Child reward settings'}</h2>{activeSettings==='children'&&<AnimatedButton aria-haspopup="dialog" type="button" className="add-item" disabled={busy} onClick={()=>setChildMode('create')}>＋ Add child</AnimatedButton>}</div>
   <label>View settings for<ThemedSelect label="View child settings for" value={profileChildFilter} disabled={busy||!data.children.length} onChange={setProfileChildFilter} options={[{value:'all',label:'All children'},...data.children.map(c=>({value:c.id,label:c.emoji+' '+c.display_name}))]}/></label>
   {!data.children.length?<p>Add a child to manage their settings.</p>:<>
-   {profileChildFilter==='all'&&activeSettings==='sound'&&<section className="bulk-child-settings"><h3>Apply sound settings to all children</h3><p>Save a setting here to replace that preference for every child. Individual settings are below.</p><ButtonVolumeSettings profile={{button_volume:50}} busy={busy} onSave={volume=>applyAllChildren('/button-volume',{volume},'Set button volume to '+volume+'%')}/><VoiceSettings profile={{}} busy={busy} onSave={choice=>applyAllChildren('/voice-settings',choice,'Set these voice preferences')}/></section>}
+   {profileChildFilter==='all'&&activeSettings==='sound'&&<section className="bulk-child-settings"><h3>Apply sound settings to all children</h3><p>Save a setting here to replace that preference for every child. Individual settings are below.</p><ButtonVolumeSettings profile={{button_volume:50}} busy={busy} onSave={volume=>applyAllChildren('/button-volume',{volume},'Set button volume to '+volume+'%')}/></section>}
    {profileChildFilter==='all'&&activeSettings==='rewards'&&<section className="bulk-child-settings"><h3>Apply settings to all children</h3><p>Choose a rule to change it for everyone. Existing balances remain separate.</p><h4>Chore approval</h4><div className="form-actions"><button type="button" disabled={busy||data.children.every(c=>c.require_chore_approval)} onClick={()=>void applyAllChildren('/settings',{requireChoreApproval:true},'Require chore approval')}>Require for all</button><button type="button" disabled={busy||data.children.every(c=>!c.require_chore_approval)} onClick={()=>void applyAllChildren('/settings',{requireChoreApproval:false},'Turn off chore approval')}>Turn off for all</button></div><h4>Reward approval</h4><div className="form-actions"><button type="button" disabled={busy||data.children.every(c=>c.require_redemption_approval)} onClick={()=>void applyAllChildren('/settings',{requireRedemptionApproval:true},'Require reward approval')}>Require for all</button><button type="button" disabled={busy||data.children.every(c=>!c.require_redemption_approval)} onClick={()=>void applyAllChildren('/settings',{requireRedemptionApproval:false},'Turn off reward approval')}>Turn off for all</button></div><label>Reward currency for all<ThemedSelect label="Reward currency for all children" value={data.children.every(c=>c.currency_id===data.children[0]?.currency_id)?data.children[0].currency_id:''} placeholder="Mixed currencies — choose to change" disabled={busy} onChange={value=>void applyAllChildren('/settings',{currencyId:value},'Change reward currency to '+currencyName(data.currencies.find(c=>c.id===value)!))} options={data.currencies.map(c=>({value:c.id,label:currencyName(c)+' ('+currencyLabel(c)+')'}))}/></label><p>Currency changes are blocked if any affected child has active chores, rewards or pending requests.</p></section>}
    {profileChildren.map(kid=><section className="child-settings-card" key={kid.id}><h3><span className="child-group-avatar" aria-hidden="true">{kid.emoji||'🌱'}</span>{kid.display_name}</h3>
    {activeSettings==='children'&&<><ChildProfileForm key={kid.id} child={kid} busy={busy} onSave={(name,emoji)=>mutate('/children/profile',{childId:kid.id,name,emoji},'Child profile updated.')}/><h2>Child login</h2><p>Child login code: <strong className="login-code">{kid.login||'Unavailable'}</strong></p><ChildAccess key={kid.id} child={kid} busy={busy} onRefresh={()=>setRevision(x=>x+1)}/><AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={()=>{setResetChildId(kid.id);setChildMode('reset');}}>Set password for {kid.display_name}</AnimatedButton><div className="child-delete-area"><button type="button" className="delete-child-button" disabled={busy} onClick={()=>void deleteChild(kid)} aria-label={'Delete '+kid.display_name}>Delete child</button></div></>}
-   {activeSettings==='sound'&&<><ButtonVolumeSettings key={'child-volume-'+kid.id} profile={kid} busy={busy} onSave={volume=>mutate('/button-volume',{volume,childId:kid.id},'Child volume saved.')}/><VoiceSettings key={'child-voice-'+kid.id} profile={kid} busy={busy} onSave={choice=>mutate('/voice-settings',{...choice,childId:kid.id},'Child voice settings saved.')}/></>}
+   {activeSettings==='sound'&&<><ButtonVolumeSettings key={'child-volume-'+kid.id} profile={kid} busy={busy} onSave={volume=>mutate('/button-volume',{volume,childId:kid.id},'Child volume saved.')}/></>}
    {activeSettings==='rewards'&&<><h2>Approval requirements</h2><label className="toggle-row"><input type="checkbox" checked={kid.require_chore_approval} disabled={busy} onChange={e=>void mutate('/settings',{childId:kid.id,requireChoreApproval:e.target.checked})}/> Require chore approval</label><label className="toggle-row"><input type="checkbox" checked={kid.require_redemption_approval} disabled={busy} onChange={e=>void mutate('/settings',{childId:kid.id,requireRedemptionApproval:e.target.checked})}/> Require reward approval</label><label>Reward currency<ThemedSelect label={'Reward currency for '+kid.display_name} value={kid.currency_id} disabled={busy} onChange={value=>void mutate('/settings',{childId:kid.id,currencyId:value})} options={data.currencies.map(c=>({value:c.id,label:currencyName(c)+' ('+currencyLabel(c)+')'}))}/></label></>}
    </section>)}
   </>}

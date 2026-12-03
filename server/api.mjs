@@ -3,6 +3,7 @@ import pg from 'pg';
 import { randomBytes, randomUUID, createHash, scrypt as derive, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import {childPictureVault} from './child-pictures.mjs';
+import {generatePipVoice,publicSpeech} from './pip-voice.mjs';
 
 const scrypt = promisify(derive);
 const pictures = ['🐱','🦊','🐸','🦄','🐙','🐼','🦋','🌈','🐉','⭐','🍓','🐝','🚀','🍉','🐢','🎈'];
@@ -166,6 +167,27 @@ export function createApi(options={}) {
   const entries=rows.slice(0,limit).map(r=>({...r,amount:Number(r.amount)}));
   return {entries,nextCursor:rows.length>limit?entries[entries.length-1].id:null};
  };
+ // Only fixed login prompts are accessible without signing in. Bound inference concurrency.
+ let voiceQueue=Promise.resolve(),voiceJobs=0;
+ const publicAudio=new Map();
+ app.post('/speech',wrap(async(req,res)=>{
+  const text=str(req.body?.text,240),isPublic=publicSpeech.has(text);
+  if(!isPublic&&!await session(req))fail(401,'Please sign in.');
+  if(isPublic&&publicAudio.has(text)){res.type('audio/wav').send(publicAudio.get(text));return;}
+  if(voiceJobs>=6)fail(503,'Pip’s voice is busy. Try again.');
+  voiceJobs++;
+  const job=voiceQueue.then(async()=>{
+   if(isPublic&&publicAudio.has(text))return publicAudio.get(text);
+   if(res.destroyed)return null;
+   const bytes=await (options.generateVoice||generatePipVoice)(text);
+   if(isPublic)publicAudio.set(text,bytes);
+   return bytes;
+  });
+  voiceQueue=job.then(()=>{},()=>{});
+  try{const bytes=await job;if(bytes&&!res.destroyed)res.type('audio/wav').send(bytes);}
+  catch{if(!res.destroyed)fail(503,'Pip’s voice could not load. Try again.');}
+  finally{voiceJobs--;}
+ }));
  app.get('/balance/history',auth,wrap(async(req,res)=>{
   const s=await readActor(req);const requested=req.query.child;
   let childId=s.child_id||null;

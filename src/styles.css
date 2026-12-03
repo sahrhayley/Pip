@@ -825,3 +825,7 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 /* Use the exact Save name animated 3D button for the bonus disclosure. */
 .bonus-heading-main{flex:1;min-width:0;}.bonus-heading-main h2{margin:0;}.bonus-heading-main .pip-action-button.bonus-toggle-action{width:100%;margin:4px 0 8px;font-size:clamp(19px,3.5vw,26px);min-height:56px;}.bonus-toggle-action .pip-action-content{padding:13px 12px;}.bonus-toggle-action .pip-action-arrow{transform:rotate(90deg);transition:transform .25s ease;}.bonus-toggle-action[aria-expanded=true] .pip-action-arrow{transform:rotate(-90deg);}.bonus-heading-main .bonus-toggle-status{font-size:17px;font-weight:650;line-height:1.35;margin:4px 0 0;text-align:center;}
 @media(max-width:420px){.bonus-toggle-action .pip-action-content{padding:11px 7px;gap:6px;}.bonus-heading-main .pip-action-button.bonus-toggle-action{font-size:19px;}}
+
+.speak-button.voice-loading{cursor:progress;}.speak-button.voice-error{outline:2px solid #c44863;outline-offset:2px;}.voice-retry-mark{font-weight:900;font-size:15px;}.speak-button.voice-playing{box-shadow:0 0 0 2px currentColor;}
+@media(prefers-reduced-motion:no-preference){.speak-button.voice-loading svg{animation:pip-voice-pulse .9s ease-in-out infinite alternate;}.speak-button.voice-playing svg{animation:pip-voice-pulse .6s ease-in-out infinite alternate;}}
+@keyframes pip-voice-pulse{from{opacity:.5;transform:scale(.88);}to{opacity:1;transform:scale(1.12);}}

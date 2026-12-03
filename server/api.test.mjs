@@ -5,8 +5,8 @@ import {createApi} from './api.mjs';
 import {randomUUID} from 'node:crypto';
 
 test('parent and child accounts, isolation, rewards, emoji-only profiles and sessions', {skip:!process.env.PIP_TEST_DATABASE_URL,timeout:120000}, async()=>{
- const delivered=[];
- const api=createApi({databaseUrl:process.env.PIP_TEST_DATABASE_URL,secure:false,childPictureKey:'a'.repeat(64),resetOrigin:'https://pip.example.test',sendResetEmail:async(to,link)=>{delivered.push({to,link});}});
+ const delivered=[],spoken=[];
+ const api=createApi({generateVoice:async text=>{spoken.push(text);return Buffer.from('RIFF test WAV');},databaseUrl:process.env.PIP_TEST_DATABASE_URL,secure:false,childPictureKey:'a'.repeat(64),resetOrigin:'https://pip.example.test',sendResetEmail:async(to,link)=>{delivered.push({to,link});}});
  const root=express();root.use('/api',api);
  const server=await new Promise(resolve=>{const s=root.listen(0,'127.0.0.1',()=>resolve(s));});
  const origin='http://127.0.0.1:'+server.address().port;
@@ -15,7 +15,7 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   return async function call(path,body,status=200){
    const response=await fetch(origin+'/api'+path,{method:body===undefined?'GET':'POST',headers:{Origin:origin,...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});
    const set=response.headers.get('set-cookie');if(set)cookie=set.split(';')[0];
-   const data=await (path.startsWith('/media/')&&response.ok?response.arrayBuffer():response.json());
+   const data=await ((path.startsWith('/media/')||path==='/speech')&&response.ok?response.arrayBuffer():response.json());
    assert.equal(response.status,status,path+': '+JSON.stringify(data));
    return data;
   };
@@ -28,8 +28,14 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
  const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2sAAAAASUVORK5CYII=';
  try{
   assert.equal((await parent('/session')).user,null);
+  await parent('/speech',{text:'Arbitrary anonymous text'},401);
+  await parent('/speech',{text:'Tap three pictures in order.'});
+  await parent('/speech',{text:'Tap three pictures in order.'});
+  assert.deepEqual(spoken,['Tap three pictures in order.']);
   await parent('/register',{email:parentEmail,password,name:'Test parent',family:'Test family'},201);
   assert.equal((await parent('/session')).user.role,'parent');
+  await parent('/speech',{text:'Hello Pip'});assert.equal(spoken.at(-1),'Hello Pip');
+  await parent('/speech',{text:'x'.repeat(241)},400);
   assert.equal((await parent('/session')).user.show_speaker_buttons,true);
   await parent('/speaker-buttons',{show:false});
   assert.equal((await parent('/session')).user.show_speaker_buttons,false);
