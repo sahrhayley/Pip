@@ -63,18 +63,21 @@ function installMobileChoreMotion(){
  const touch=window.matchMedia('(any-pointer: coarse), (max-width: 600px)');
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const selector='.experiment-3d[data-page="Chores"] .chore-card-shell';
- let frame=0,trackingTouch=false,until=0,lastY=window.scrollY,lag=0,lastFrame=0;
+ let frame=0,lastY=window.scrollY,lastFrame=0,trail=0,offset=0;
+ let trackingTouch=false,until=0,keyboard=false;
  let cards:HTMLElement[]=[];
- let keyboard=false;
  const clear=(card:HTMLElement)=>{
-  for(const prop of ['x','y','scale','tilt'])card.style.removeProperty('--pip-mobile-scroll-'+prop);
+  card.style.removeProperty('--pip-mobile-scroll-y');
   card.classList.remove('pip-scroll-keyboard-focus');
  };
  function refresh(){
   const next=touch.matches&&!reduced.matches&&!document.hidden?Array.from(document.querySelectorAll<HTMLElement>(selector)):[];
   const active=new Set(next);
   for(const card of cards)if(!active.has(card))clear(card);
-  if(next[0]!==cards[0]){lastY=window.scrollY;lag=0;lastFrame=0;}
+  if(next[0]!==cards[0]||!next.length){
+   lastY=window.scrollY;trail=0;offset=0;lastFrame=0;
+   for(const card of next)clear(card);
+  }
   cards=next;
   schedule();
  }
@@ -85,33 +88,30 @@ function installMobileChoreMotion(){
   const dt=Math.max(8,Math.min(50,lastFrame?now-lastFrame:16));
   const delta=y-lastY;
   lastY=y;lastFrame=now;
-  if(Math.abs(delta)>.1)until=now+300;
-  // Motion depends ONLY on actual document scroll velocity, never a card's
-  // location, viewport geometry, a tap, or a stationary finger.
-  const target=Math.max(-85,Math.min(85,delta*150/dt));
-  lag+=(target-lag)*Math.min(1,dt/(Math.abs(target)>.1?32:40));
-  if(Math.abs(lag)<.6&&Math.abs(target)<.1)lag=0;
-  const motion=Math.min(1,Math.abs(lag)/45);
-  const direction=lag<0?-1:1;
-  // Every card gets the same motion strength, with mirrored alternating
-  // tilt. At rest every card returns to its exact original geometry.
+  if(Math.abs(delta)>.1)until=now+250;
+  // A bounded, critically damped-looking vertical trail. Two smoothing
+  // stages absorb large or irregular native scroll updates without jumps.
+  // No card geometry, tilt, scale, lateral displacement, or tap impulse.
+  trail=Math.max(-36,Math.min(36,trail*Math.exp(-dt/105)+delta));
+  offset+=(trail-offset)*(1-Math.exp(-dt/65));
+  if(Math.abs(trail)<.15&&Math.abs(delta)<.01)trail=0;
+  if(!trail&&Math.abs(offset)<.2)offset=0;
   for(let index=0;index<cards.length;index++){
-   const card=cards[index],side=index%2===0?-1:1;
-   const values={x:(side*motion*15).toFixed(2)+'px',y:(lag+direction*motion*22).toFixed(2)+'px',scale:(1-motion*.13).toFixed(4),tilt:(side*direction*motion*11).toFixed(2)+'deg'};
-   for(const [key,value] of Object.entries(values)){
-    const property='--pip-mobile-scroll-'+key;
-    if(card.style.getPropertyValue(property)!==value)card.style.setProperty(property,value);
-   }
+   const card=cards[index];
+   // Small differences in follow-through keep the cards from moving
+   // as one rigid sheet, while preserving the gap between neighboring rows.
+   const y=(offset*(index%2===0?1:.82)).toFixed(2)+'px';
+   if(card.style.getPropertyValue('--pip-mobile-scroll-y')!==y)card.style.setProperty('--pip-mobile-scroll-y',y);
    card.classList.toggle('pip-scroll-keyboard-focus',keyboard&&card.contains(document.activeElement));
   }
-  if(trackingTouch||now<until||lag!==0)schedule();else lastFrame=0;
+  if(trackingTouch||now<until||trail!==0||offset!==0)schedule();else lastFrame=0;
  }
  function schedule(){if(!frame&&cards.length)frame=requestAnimationFrame(update);}
- function scrollActivity(){until=performance.now()+350;schedule();}
- window.addEventListener('scroll',scrollActivity,{passive:true,capture:true});
+ function activity(){until=performance.now()+300;schedule();}
+ window.addEventListener('scroll',activity,{passive:true,capture:true});
  window.addEventListener('touchstart',()=>{trackingTouch=cards.length>0;keyboard=false;schedule();},{passive:true});
- window.addEventListener('touchmove',scrollActivity,{passive:true});
- const endTouch=()=>{trackingTouch=false;until=performance.now()+500;schedule();};
+ window.addEventListener('touchmove',activity,{passive:true});
+ const endTouch=()=>{trackingTouch=false;until=performance.now()+400;schedule();};
  window.addEventListener('touchend',endTouch,{passive:true});
  window.addEventListener('touchcancel',endTouch,{passive:true});
  window.addEventListener('keydown',e=>{if(e.key==='Tab'){keyboard=true;schedule();}});
@@ -139,7 +139,7 @@ export function installScrollEffects(){
  function play(el:HTMLElement,state:MotionState,index:number){
   // On touch devices these experimental chore cards use scroll-linked motion
   // rather than competing entry animations on the measured outer shell.
-  if(el.matches('.experiment-3d[data-page="Chores"] .chore-card-shell')&&window.matchMedia('(any-pointer: coarse), (max-width: 600px)').matches)return;
+  if(el.matches('.experiment-3d[data-page="Chores"] :is(.chore-card-shell,.child-chore-group,.shared-chore-section)')&&window.matchMedia('(any-pointer: coarse), (max-width: 600px)').matches)return;
   const focused=document.activeElement;
   if(reduced.matches||document.hidden||(focused&&el.contains(focused)&&focused.matches(':focus-visible,input,textarea,[contenteditable="true"]')))return;
   cancel(state);
