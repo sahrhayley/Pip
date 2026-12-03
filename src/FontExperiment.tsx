@@ -13,29 +13,22 @@ const fonts=[
     "format": "truetype"
   },
   {
-    "id": "bungee-shade",
-    "label": "Bungee Shade",
-    "file": "BungeeShade-Regular.ttf",
+    "id": "dynapuff",
+    "label": "DynaPuff",
+    "file": "DynaPuff.ttf",
     "format": "truetype"
   },
   {
-    "id": "rubik-bubbles",
-    "label": "Rubik Bubbles",
-    "file": "RubikBubbles-Regular.ttf",
-    "format": "truetype"
-  },
-  {
-    "id": "londrina-shadow",
-    "label": "Londrina Shadow",
-    "file": "LondrinaShadow-Regular.ttf",
+    "id": "cherry-bomb-one",
+    "label": "Cherry Bomb One",
+    "file": "CherryBombOne-Regular.ttf",
     "format": "truetype"
   }
 ] as const;
 // Resolve bundled files through Vite, including non-root deployments.
 const bundledFonts:Record<string,string>={
- 'bungee-shade':new URL('./fonts/BungeeShade-Regular.ttf',import.meta.url).href,
- 'rubik-bubbles':new URL('./fonts/RubikBubbles-Regular.ttf',import.meta.url).href,
- 'londrina-shadow':new URL('./fonts/LondrinaShadow-Regular.ttf',import.meta.url).href,
+ 'dynapuff':new URL('./fonts/DynaPuff.ttf',import.meta.url).href,
+ 'cherry-bomb-one':new URL('./fonts/CherryBombOne-Regular.ttf',import.meta.url).href,
 };
 type Target='display'|'body'|'both';
 const loaded=new Map<string,Promise<string>>();
@@ -46,7 +39,7 @@ function loadFont(id:string){
   const family='PipTest_'+id.replace(/-/g,'_');
   const promise=(async()=>{
    const url=bundledFonts[id]??'/__pip-fonts/'+encodeURIComponent(font.file);
-   const face=new FontFace(family,'url("'+url+'") format("'+font.format+'")',{weight:'100 900'});
+   const face=new FontFace(family,'url("'+url+'") format("'+font.format+'")',{weight:id==='dynapuff'?'400 700':'400'});
    await face.load();document.fonts.add(face);return family;
   })().catch(error=>{loaded.delete(id);throw error;});
   loaded.set(id,promise);
@@ -55,7 +48,7 @@ function loadFont(id:string){
 }
 export default function FontExperiment(){
  const [open,setOpen]=useState(false);
- const [selected,setSelected]=useState('rubik-bubbles');
+ const [selected,setSelected]=useState('dynapuff');
  const [target,setTarget]=useState<Target>('display');
  const [status,setStatus]=useState('');
  const [sample,setSample]=useState('');
