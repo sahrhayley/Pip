@@ -201,7 +201,7 @@ function RainbowDumpling({volume,profileId}:{volume:number;profileId:string}){
    </svg>
   </button>
   <p style={{margin:'0',fontSize:20,fontWeight:800,textAlign:'center',color:'var(--pip-primary,#8250b8)'}}>Clicks: {clickCount.toLocaleString()}</p>
-  <div style={{position:'fixed',bottom:'calc(88px + env(safe-area-inset-bottom,0px))',left:'50%',transform:'translateX(-50%)',zIndex:12,display:'grid',justifyItems:'center',gap:10,width:'max-content',maxWidth:'calc(100% - 28px)'}}>
+  <div style={{position:'fixed',bottom:'calc(120px + env(safe-area-inset-bottom,0px))',left:'50%',transform:'translateX(-50%)',zIndex:12,display:'grid',justifyItems:'center',gap:10,width:'max-content',maxWidth:'calc(100% - 28px)'}}>
    {soundsOpen&&<div role="group" aria-label="Dumpling sounds" id="pip-dumpling-sounds" style={{display:'flex',gap:10,padding:12,borderRadius:18,background:'var(--pip-bg,#faf3ff)',boxShadow:'0 4px 20px #0003',border:'1px solid var(--pip-primary,#8250b8)'}}>
     {(['squish','fart'] as const).map(choice=><AnimatedButton key={choice} type="button" aria-pressed={sound===choice} onClick={()=>chooseSound(choice)}>{(sound===choice?'✓ ':'')+(choice==='squish'?'🫧 Squish':'💨 Fart')}</AnimatedButton>)}
    </div>}
