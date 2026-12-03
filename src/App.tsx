@@ -542,7 +542,7 @@ export default function App(){
  }
  function individualChoreGroups(visible:Child[],completed=false){
   const groups=visible.map(c=>({child:c,all:personalAssignments.filter(a=>a.child_id===c.id)})).map(g=>({...g,assigned:g.all.filter(a=>(choreState(a)==='completed')===completed)})).filter(g=>!completed||g.assigned.length>0);
-  return groups.length?groups.map(({child:c,all,assigned})=><div className={completed?'completed-child-group-wrap':'pip-motion-anchor chore-group-motion-anchor'} key={c.id}><section className="child-chore-group"><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3>{assigned.length?taskGrid(assigned,c):<p>{all.length?'All individual chores completed!':'No individual chores assigned yet.'}</p>}</section></div>):completed?null:<p className="chore-empty">Add a child to assign chores.</p>;
+  return groups.length?groups.map(({child:c,all,assigned})=><div className={completed?'completed-child-group-wrap':'pip-motion-anchor chore-group-motion-anchor'} key={c.id}><section className="child-chore-group"><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span><span className="chore-child-name">{c.display_name}</span></h3>{assigned.length?taskGrid(assigned,c):<p>{all.length?'All individual chores completed!':'No individual chores assigned yet.'}</p>}</section></div>):completed?null:<p className="chore-empty">Add a child to assign chores.</p>;
  }
  function choreSections(visible:Child[]){
   const openPersonal=personalChores.filter(c=>choreState(c)!=='completed'),completedPersonal=personalChores.filter(c=>choreState(c)==='completed');

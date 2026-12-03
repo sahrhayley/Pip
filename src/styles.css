@@ -944,23 +944,26 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
  background:none;border:0;border-radius:0;box-shadow:none;padding:0;
 }
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .child-chore-group:not(.reward-child-group)>h3{
- font-size:clamp(30px,6.5vw,40px);
- font-weight:900;
- line-height:1.15;
- letter-spacing:-.035em;
+ font-size:clamp(34px,7.5vw,46px);
  font-family:"Fredoka","Nunito",ui-rounded,system-ui,sans-serif;
- color:color-mix(in srgb,var(--pip-primary,#8250b8) 72%,#ffffff);
+ font-weight:700;
+ line-height:1.2;
+ letter-spacing:.01em;
+ color:color-mix(in srgb,var(--pip-primary,#8250b8) 65%,white);
  gap:12px;
  padding:8px 0 14px;
  margin:0 0 18px;
  border-bottom:3px solid color-mix(in srgb,var(--pip-primary,#8250b8) 55%,transparent);
+}
+.experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-child-name{
+ --name-edge:color-mix(in srgb,var(--pip-primary,#8250b8) 60%,#342041);
+ --name-fill:color-mix(in srgb,var(--pip-primary,#8250b8) 20%,#fffafc);
+ color:var(--name-fill);
  font-weight:700;
- letter-spacing:.005em;
- text-shadow:
-  0 -1px 1px #ffffffa0,
-  0 2px 1px color-mix(in srgb,var(--pip-primary,#8250b8) 88%,#4a305c),
-  0 4px 7px color-mix(in srgb,var(--pip-primary,#8250b8) 50%,transparent);
- -webkit-text-stroke:0;
+ -webkit-text-stroke:1.35px var(--name-edge);
+ paint-order:stroke fill;
+ text-shadow:0 2px 0 var(--name-edge),0 3px 0 var(--name-edge),0 5px 7px #33204755;
+ overflow-wrap:anywhere;
 }
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .child-chore-group:not(.reward-child-group)>h3 .child-group-avatar{
  display:inline-flex;
