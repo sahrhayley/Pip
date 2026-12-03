@@ -71,6 +71,7 @@ function installMobileChoreMotion(){
   const cards=enabled?Array.from(document.querySelectorAll<HTMLElement>(selector)):[];
   const next=new Set(cards);
   for(const old of previous)if(!next.has(old)){
+   old.style.removeProperty('--pip-mobile-scroll-x');
    old.style.removeProperty('--pip-mobile-scroll-y');
    old.style.removeProperty('--pip-mobile-scroll-scale');
    old.style.removeProperty('--pip-mobile-scroll-tilt');
@@ -81,16 +82,21 @@ function installMobileChoreMotion(){
   const height=window.visualViewport?.height||window.innerHeight;
   const center=top+height/2;
   // Read geometry before writing styles to avoid forced layouts on every card.
-  const measurements=cards.map((card,index)=>{
+  const measurements=cards.map(card=>{
    const rect=card.getBoundingClientRect();
    const relative=Math.max(-1,Math.min(1,(rect.top+rect.height/2-center)/Math.max(height*.48,1)));
-   // Keep the middle of the screen settled; tilt and lift approaching edges.
-   const edge=Math.max(0,(Math.abs(relative)-.24)/.76);
-   const amount=edge*edge;
+   // Pronounced movement through most of the visible viewport, not just the
+   // last few pixels at either edge. Each column angles toward the center.
+   const edge=Math.max(0,(Math.abs(relative)-.06)/.94);
+   const amount=Math.pow(edge,.8);
    const sign=relative<0?-1:1;
-   return {card,y:(sign*amount*31).toFixed(2)+'px',scale:(1-amount*.065).toFixed(4),tilt:((index%2===0?-1:1)*amount*2.8).toFixed(2)+'deg'};
+   const side=rect.left+rect.width/2<window.innerWidth/2?-1:1;
+   const x=side*amount*Math.min(22,rect.width*.13);
+   const y=sign*amount*Math.min(95,height*.14);
+   return {card,x:x.toFixed(2)+'px',y:y.toFixed(2)+'px',scale:(1-amount*.25).toFixed(4),tilt:(side*sign*amount*12).toFixed(2)+'deg'};
   });
-  for(const {card,y,scale,tilt} of measurements){
+  for(const {card,x,y,scale,tilt} of measurements){
+   if(card.style.getPropertyValue('--pip-mobile-scroll-x')!==x)card.style.setProperty('--pip-mobile-scroll-x',x);
    if(card.style.getPropertyValue('--pip-mobile-scroll-y')!==y)card.style.setProperty('--pip-mobile-scroll-y',y);
    if(card.style.getPropertyValue('--pip-mobile-scroll-scale')!==scale)card.style.setProperty('--pip-mobile-scroll-scale',scale);
    if(card.style.getPropertyValue('--pip-mobile-scroll-tilt')!==tilt)card.style.setProperty('--pip-mobile-scroll-tilt',tilt);
