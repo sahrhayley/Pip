@@ -307,6 +307,31 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   assert.equal(preview.adjustmentHistory.entries[0].id,updates.entries[0].id);
   assert.equal((await secondParent('/balance/history?previewChild='+ch.id)).entries.length,2);
 
+  // Repeatable rewards keep a separate ledger entry per purchase and block duplicate outstanding requests.
+  await secondParent('/settings',{childId:ch.id,requireRedemptionApproval:true});
+  const repeatReward=await secondParent('/items',{kind:'goal',childId:ch.id,name:'Repeatable candy',icon:'🍬',points:2,repeatable:true},201);
+  const beforeRepeat=(await kid('/dashboard')).balance;
+  assert.equal((await kid('/dashboard')).goals.find(x=>x.id===repeatReward.id).repeatable,true);
+  const repeatKey=randomUUID();await kid('/redeem',{id:repeatReward.id,requestKey:repeatKey});await kid('/redeem',{id:repeatReward.id,requestKey:repeatKey});
+  await kid('/redeem',{id:repeatReward.id,requestKey:randomUUID()},409);
+  let repeatDash=await kid('/dashboard');assert.equal(repeatDash.balance,beforeRepeat-2);assert.equal(repeatDash.goals.find(x=>x.id===repeatReward.id).reward_pending,true);
+  let repeatEntry=repeatDash.redemptions.find(x=>x.name==='Repeatable candy');assert.equal(repeatEntry.icon,'🍬');assert.ok(repeatEntry.created_at);
+  await secondParent('/redemptions/review',{id:repeatEntry.id,action:'approve'});
+  await kid('/redeem',{id:repeatReward.id,requestKey:randomUUID()},409);
+  await secondParent('/redemptions/review',{id:repeatEntry.id,action:'fulfill'});
+  assert.equal((await kid('/dashboard')).goals.find(x=>x.id===repeatReward.id).reward_pending,false);
+  await kid('/redeem',{id:repeatReward.id,requestKey:randomUUID()});
+  repeatDash=await kid('/dashboard');assert.equal(repeatDash.balance,beforeRepeat-4);assert.equal(repeatDash.redemptions.filter(x=>x.name==='Repeatable candy').length,2);
+  repeatEntry=repeatDash.redemptions.find(x=>x.name==='Repeatable candy'&&x.status==='pending');
+  await secondParent('/redemptions/review',{id:repeatEntry.id,action:'reject'});
+  assert.equal((await kid('/dashboard')).balance,beforeRepeat-2);
+  await secondParent('/settings',{childId:ch.id,requireRedemptionApproval:false});
+  await kid('/redeem',{id:repeatReward.id,requestKey:randomUUID()});
+  repeatDash=await kid('/dashboard');assert.equal(repeatDash.balance,beforeRepeat-4);assert.equal(repeatDash.goals.find(x=>x.id===repeatReward.id).repeatable,true);
+  repeatEntry=repeatDash.redemptions.find(x=>x.name==='Repeatable candy'&&x.status==='approved');
+  await secondParent('/redemptions/review',{id:repeatEntry.id,action:'fulfill'});
+  assert.equal((await kid('/dashboard')).goals.find(x=>x.id===repeatReward.id).reward_pending,false);
+
   // Deleting an account is parent-only, family-scoped, and preserves financial history.
   await kid('/children/delete',{childId:child2.id},403);
   await other('/children/delete',{childId:child2.id},404);
