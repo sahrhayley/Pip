@@ -63,7 +63,7 @@ function installMobileChoreMotion(){
  const touch=window.matchMedia('(any-pointer: coarse), (max-width: 600px)');
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const selector='.experiment-3d[data-page="Chores"] .chore-card-shell';
- let frame=0,trackingTouch=false,until=0,lastTop:number|null=null,lag=0,lastFrame=0;
+ let frame=0,trackingTouch=false,until=0,lastY=window.scrollY,lag=0,lastFrame=0;
  let cards:HTMLElement[]=[];
  let keyboard=false;
  const clear=(card:HTMLElement)=>{
@@ -74,51 +74,40 @@ function installMobileChoreMotion(){
   const next=touch.matches&&!reduced.matches&&!document.hidden?Array.from(document.querySelectorAll<HTMLElement>(selector)):[];
   const active=new Set(next);
   for(const card of cards)if(!active.has(card))clear(card);
-  if(next[0]!==cards[0]){lastTop=null;lag=0;lastFrame=0;}
+  if(next[0]!==cards[0]){lastY=window.scrollY;lag=0;lastFrame=0;}
   cards=next;
   schedule();
  }
  function update(now:number){
   frame=0;
   if(!touch.matches||reduced.matches||document.hidden||!cards.length)return;
-  const viewport=window.visualViewport;
-  const top=viewport?.offsetTop||0,height=viewport?.height||window.innerHeight;
-  const center=top+height*.48;
-  // Measure the stationary card shells, even on browsers that dispatch
-  // scroll events late during native touch/momentum scrolling.
-  const rects=cards.map(card=>card.getBoundingClientRect());
-  const currentTop=rects[0].top-top;
+  const y=window.scrollY;
   const dt=Math.max(8,Math.min(50,lastFrame?now-lastFrame:16));
-  const delta=lastTop===null?0:currentTop-lastTop;
-  lastTop=currentTop;lastFrame=now;
+  const delta=y-lastY;
+  lastY=y;lastFrame=now;
   if(Math.abs(delta)>.1)until=now+300;
-  // A trailing spring follows real scroll speed, never taps. Opposing
-  // columns swing in as cards travel toward the center of the screen.
-  const target=Math.max(-70,Math.min(70,-delta*100/dt));
-  lag+=(target-lag)*Math.min(1,dt/65);
-  if(Math.abs(lag)<.15)lag=0;
+  // Motion depends ONLY on actual document scroll velocity, never a card's
+  // location, viewport geometry, a tap, or a stationary finger.
+  const target=Math.max(-85,Math.min(85,delta*150/dt));
+  lag+=(target-lag)*Math.min(1,dt/(Math.abs(target)>.1?32:40));
+  if(Math.abs(lag)<.6&&Math.abs(target)<.1)lag=0;
+  const motion=Math.min(1,Math.abs(lag)/45);
+  const direction=lag<0?-1:1;
+  // Every card gets the same motion strength, with mirrored alternating
+  // tilt. At rest every card returns to its exact original geometry.
   for(let index=0;index<cards.length;index++){
-   const card=cards[index],rect=rects[index];
-   const relative=Math.max(-1,Math.min(1,(rect.top+rect.height/2-center)/Math.max(height*.49,1)));
-   const side=rect.left+rect.width/2<window.innerWidth/2?-1:1;
-   const edge=Math.pow(Math.abs(relative),.85),sign=relative<0?-1:1;
-   const x=side*edge*Math.min(34,rect.width*.21);
-   const y=sign*edge*Math.min(112,height*.17)+lag;
-   const scale=1-edge*.27;
-   const tilt=side*(sign*edge*13+lag*.075);
-   const values={x:x.toFixed(2)+'px',y:y.toFixed(2)+'px',scale:scale.toFixed(4),tilt:tilt.toFixed(2)+'deg'};
+   const card=cards[index],side=index%2===0?-1:1;
+   const values={x:(side*motion*15).toFixed(2)+'px',y:(lag+direction*motion*22).toFixed(2)+'px',scale:(1-motion*.13).toFixed(4),tilt:(side*direction*motion*11).toFixed(2)+'deg'};
    for(const [key,value] of Object.entries(values)){
     const property='--pip-mobile-scroll-'+key;
     if(card.style.getPropertyValue(property)!==value)card.style.setProperty(property,value);
    }
    card.classList.toggle('pip-scroll-keyboard-focus',keyboard&&card.contains(document.activeElement));
   }
-  if(trackingTouch||now<until||Math.abs(lag)>.15)schedule();
+  if(trackingTouch||now<until||lag!==0)schedule();else lastFrame=0;
  }
  function schedule(){if(!frame&&cards.length)frame=requestAnimationFrame(update);}
  function scrollActivity(){until=performance.now()+350;schedule();}
- // Touch movement also starts a frame loop on iOS; nothing is prevented,
- // and native scrolling, momentum and card click handlers are preserved.
  window.addEventListener('scroll',scrollActivity,{passive:true,capture:true});
  window.addEventListener('touchstart',()=>{trackingTouch=cards.length>0;keyboard=false;schedule();},{passive:true});
  window.addEventListener('touchmove',scrollActivity,{passive:true});
@@ -128,8 +117,7 @@ function installMobileChoreMotion(){
  window.addEventListener('keydown',e=>{if(e.key==='Tab'){keyboard=true;schedule();}});
  window.addEventListener('pointerdown',()=>{keyboard=false;schedule();},{passive:true});
  window.addEventListener('resize',refresh,{passive:true});
- window.visualViewport?.addEventListener('resize',scrollActivity);
- window.visualViewport?.addEventListener('scroll',scrollActivity);
+ window.visualViewport?.addEventListener('resize',refresh);
  touch.addEventListener('change',refresh);reduced.addEventListener('change',refresh);
  document.addEventListener('visibilitychange',refresh);
  new MutationObserver(refresh).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-page']});
