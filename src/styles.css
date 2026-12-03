@@ -955,30 +955,31 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
  margin:0 0 18px;
  border:0;
 }
+/* A candy-like nameplate with separate, rounded face and extrusion layers.
+   The bright letters are the foreground, rather than outlined text. */
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-child-name{
- /* A small raised nameplate, with the emoji outside it. Opaque light face
-    provides contrast for the rounded, dimensional theme-colored lettering. */
- display:inline-block;
- min-width:0;
- max-width:100%;
- padding:8px 18px 13px;
- border-radius:20px;
- background:linear-gradient(150deg,#fff,color-mix(in srgb,var(--pip-bg,#faf3ff) 90%,white) 65%,color-mix(in srgb,var(--pip-bg,#faf3ff) 87%,var(--pip-primary,#8250b8)));
- box-shadow:3px 6px 12px -2px #28153645,1px 2px 4px #28153624;
- color:color-mix(in srgb,var(--pip-primary,#8250b8) 74%,#201428);
- font-weight:700;
- -webkit-text-stroke:0;
- text-shadow:
-  0 -1px 1px #ffffffdf,
-  0 1px 0 color-mix(in srgb,var(--pip-primary,#8250b8) 55%,#291735),
-  0 2px 0 color-mix(in srgb,var(--pip-primary,#8250b8) 48%,#291735),
-  0 3px 1px color-mix(in srgb,var(--pip-primary,#8250b8) 38%,#291735),
-  1px 5px 5px #29173550;
- overflow-wrap:anywhere;
- opacity:1;
+ --name-side:color-mix(in srgb,var(--pip-primary,#8250b8) 58%,#291638);
+ display:inline-grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;align-items:center;
+ padding:10px 19px 17px;border-radius:22px;
+ background:radial-gradient(ellipse at 22% 0%,#ffffff16,transparent 68%),linear-gradient(155deg,color-mix(in srgb,var(--pip-primary,#8250b8) 85%,#39234c),color-mix(in srgb,var(--pip-primary,#8250b8) 70%,#342044));
+ box-shadow:0 6px 10px -3px #2a154a65,inset 0 1px 3px #fff5;
+ font-weight:700;overflow-wrap:anywhere;text-align:center;
 }
-@media(max-width:400px){
- .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-child-name{padding:7px 12px 11px;border-radius:17px;}
+.experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-child-name :is(.chore-name-depth,.chore-name-face){
+ grid-area:1/1;min-width:0;overflow-wrap:anywhere;
+}
+.experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-name-depth{
+ color:var(--name-side);
+ text-shadow:0 1px 0 var(--name-side),0 2px 0 var(--name-side),0 3px 0 var(--name-side),0 4px 0 var(--name-side),0 5px 1px var(--name-side),1px 7px 5px #20112c70;
+}
+.experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-name-face{
+ position:relative;color:white;
+ background:linear-gradient(180deg,#fff 18%,#fff 54%,color-mix(in srgb,var(--pip-bg,#faf3ff) 90%,var(--pip-primary,#8250b8)) 100%);
+ background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+@media(forced-colors:active){
+ .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-name-depth{visibility:hidden;}
+ .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-name-face{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText;}
 }
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .child-chore-group:not(.reward-child-group)>h3 .child-group-avatar{
  display:inline-flex;
