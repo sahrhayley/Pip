@@ -438,11 +438,14 @@ export function createApi(options={}) {
    await familyLock(db,s);
    const old=await one(db,'SELECT id,emoji,bonus_mode FROM chores WHERE id=$1 AND family_id=$2 AND active FOR UPDATE',[id,s.family_id]);
    if(!old)fail(404,'Chore not found.');
-   if((old.bonus_mode==='daily'&&rec!=='daily')||(old.bonus_mode==='weekly'&&rec!=='weekly'))fail(400,'The bonus schedule must match its qualification rule.');
+   const mode=b.bonusMode??old.bonus_mode;
+   if(!['none','manual','daily','weekly'].includes(mode)||(old.bonus_mode==='none')!==(mode==='none'))fail(400,'Invalid bonus type.');
+   if((mode==='daily'&&rec!=='daily')||(mode==='weekly'&&rec!=='weekly'))fail(400,'The bonus schedule must match its qualification rule.');
+   if(mode!==old.bonus_mode&&await one(db,"SELECT x.id FROM chore_completions x JOIN chore_assignments a ON a.id=x.assignment_id WHERE a.chore_id=$1 AND x.family_id=$2 AND x.status='pending' LIMIT 1",[id,s.family_id]))fail(409,'Review pending bonus claims before changing the bonus type.');
    const day=await dateFor(db,s),starts=b.startsOn||day,ends=b.endsOn||null;
    if(typeof starts!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(starts)||(ends&&(typeof ends!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(ends)||ends<starts)))fail(400,'Invalid schedule dates.');
    // Update definitions in place, retaining assignment IDs and immutable completion/ledger records.
-   await db.query('UPDATE chores SET title=$1,emoji=$2,color=$3,reward_amount=$4,media_id=CASE WHEN emoji=$2 THEN media_id ELSE NULL END WHERE id=$5 AND family_id=$6',[name,icon,b.color,points,id,s.family_id]);
+   await db.query('UPDATE chores SET title=$1,emoji=$2,color=$3,reward_amount=$4,media_id=CASE WHEN emoji=$2 THEN media_id ELSE NULL END,bonus_mode=$7 WHERE id=$5 AND family_id=$6',[name,icon,b.color,points,id,s.family_id,mode]);
    const rule=await one(db,'UPDATE family_chore_rules SET recurrence=$1,starts_on=$2,ends_on=$3 WHERE chore_id=$4 AND family_id=$5 RETURNING chore_id',[rec,starts,ends,id,s.family_id]);
    if(rule){
     await db.query('DELETE FROM family_chore_rule_days WHERE family_id=$1 AND chore_id=$2',[s.family_id,id]);

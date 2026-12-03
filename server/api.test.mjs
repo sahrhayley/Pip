@@ -341,6 +341,12 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   let bonusDash=await kid('/dashboard');assert.equal(bonusDash.balance,bonusBalance);assert.equal(bonusDash.chores.find(x=>x.id===bonus1.id).status,'pending');
   await secondParent('/review',{id:bonusDash.chores.find(x=>x.id===bonus1.id).completion_id,approve:true});
   assert.equal((await kid('/dashboard')).balance,bonusBalance+3);assert.notEqual((await kid2('/dashboard')).chores.find(x=>x.id===bonus2.id).status,'approved');
+  const editBonus={id:bonus.choreId,name:'Extra help edited',icon:'✨',color:'#b6ffcc',points:4,recurrence:'daily',bonusMode:'daily'};
+  await kid('/chores/edit',editBonus,403);
+  await other('/chores/edit',editBonus,404);
+  await secondParent('/chores/edit',editBonus);
+  const editedBonus=(await kid('/dashboard')).chores.find(x=>x.id===bonus1.id);
+  assert.equal(editedBonus.name,'Extra help edited');assert.equal(editedBonus.points,4);assert.equal(editedBonus.bonus_mode,'daily');assert.equal((await kid('/dashboard')).balance,bonusBalance+3);
   await secondParent('/chores/archive',{id:bonus.choreId});
   const required=await secondParent('/items',{kind:'chore',childId:ch.id,name:'Required for bonus',points:1},201);
   const dailyBonus=await secondParent('/items',{kind:'chore',childId:ch.id,name:'All chores bonus',points:2,bonusMode:'daily'},201);
