@@ -24,11 +24,11 @@ export async function speak(text:string,onState?:VoiceListener){
   for(const part of chunks(text)){
    if(controller.signal.aborted)return;onState?.('loading');
    const response=await fetch('/api/speech',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:part}),signal:controller.signal});
-   if(!response.ok)throw new Error('Voice unavailable');
+   if(!response.ok){const detail=await response.json().catch(()=>null);throw new Error(detail?.error||'Voice request failed: '+response.status);}
    const buffer=await ctx.decodeAudioData(await response.arrayBuffer());if(controller.signal.aborted)return;
    const node=ctx.createBufferSource();source=node;node.buffer=buffer;node.connect(ctx.destination);onState?.('playing');
    await new Promise<void>(resolve=>{node.onended=()=>{node.disconnect();if(source===node)source=null;resolve();};node.start();});
   }
   if(request===controller){request=null;listener=undefined;onState?.('idle');}
- }catch{if(request===controller){request=null;listener=undefined;onState?.('error');}}
+ }catch(error){if(request===controller){console.error('Pip voice playback failed:',error);request=null;listener=undefined;onState?.('error');}}
 }

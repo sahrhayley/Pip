@@ -185,7 +185,7 @@ export function createApi(options={}) {
   });
   voiceQueue=job.then(()=>{},()=>{});
   try{const bytes=await job;if(bytes&&!res.destroyed)res.type('audio/wav').send(bytes);}
-  catch{if(!res.destroyed)fail(503,'Pip’s voice could not load. Try again.');}
+  catch(error){console.error('Pip voice generation failed:',error instanceof Error?error.stack||error.message:error);if(!res.destroyed)fail(503,'Pip’s voice could not load. Check the server terminal for details.');}
   finally{voiceJobs--;}
  }));
  app.get('/balance/history',auth,wrap(async(req,res)=>{
