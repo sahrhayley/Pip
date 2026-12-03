@@ -69,6 +69,7 @@ function installMobileChoreMotion(){
  const clear=(card:HTMLElement)=>{
   card.style.removeProperty('--pip-mobile-scroll-y');
   card.style.removeProperty('--pip-mobile-scroll-x');
+  card.style.removeProperty('--pip-mobile-scroll-rock');
   card.classList.remove('pip-scroll-keyboard-focus');
  };
  function refresh(){
@@ -93,17 +94,19 @@ function installMobileChoreMotion(){
   // A tiny, centered oscillation, not a trailing translation. The envelope
   // follows actual scrolling and rapidly decays to zero at rest.
   // A short hold absorbs irregular mobile scroll events; taps have no effect.
-  const moving=now-lastMovement<55;
-  amplitude+=((moving?1:0)-amplitude)*(1-Math.exp(-dt/(moving?48:40)));
+  const moving=now-lastMovement<100;
+  amplitude+=((moving?1:0)-amplitude)*(1-Math.exp(-dt/(moving?45:35)));
   if(!moving&&amplitude<.025){amplitude=0;phase=0;}
-  if(amplitude)phase=(phase+dt*2*Math.PI/280)%(2*Math.PI);
+  if(amplitude)phase=(phase+dt*2*Math.PI/360)%(2*Math.PI);
   for(let index=0;index<cards.length;index++){
    const card=cards[index];
    const angle=phase+(index%3)*.48;
-   // Independent little jiggles around the original position, maximum
-   // three pixels horizontally and two vertically, regardless of speed.
-   const x=(Math.sin(angle)*3*amplitude).toFixed(2)+'px';
-   const y=(Math.cos(angle)*2*amplitude).toFixed(2)+'px';
+   // Rock around the center of the tile, with only a few pixels of travel.
+   // A small rotation makes the tall card's edges visibly jiggle.
+   const x=(Math.sin(angle)*4*amplitude).toFixed(2)+'px';
+   const y=(Math.cos(angle)*2.5*amplitude).toFixed(2)+'px';
+   const rock=(Math.sin(angle)*2.3*amplitude).toFixed(2)+'deg';
+   if(card.style.getPropertyValue('--pip-mobile-scroll-rock')!==rock)card.style.setProperty('--pip-mobile-scroll-rock',rock);
    if(card.style.getPropertyValue('--pip-mobile-scroll-x')!==x)card.style.setProperty('--pip-mobile-scroll-x',x);
    if(card.style.getPropertyValue('--pip-mobile-scroll-y')!==y)card.style.setProperty('--pip-mobile-scroll-y',y);
    card.classList.toggle('pip-scroll-keyboard-focus',keyboard&&card.contains(document.activeElement));
