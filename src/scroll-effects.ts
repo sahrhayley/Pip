@@ -1,7 +1,7 @@
 // Viewport entrances for Pip's boxes. Animate the outer shell, never the
 // rotating chore faces or button internals. No hidden-until-JS CSS or dependencies.
 const targets='.pip-shell :is(.hero,.panel,.progress-card,.child-chore-group,.shared-chore-section,.chore-card-shell,.family-balance-card,.balance-grid>div,.family-balance-values>div,.approval-group,.manage-row,.balance-change-row,.child-settings-card,.bulk-child-settings,.voice-settings,.theme-option,.emoji-chooser,.assignment-options,.profile-settings-tabs,.read-page-bar,.hero-avatar,.profile-art,.child-group-avatar,progress)';
-const quickPanels='.balance-adjustment-panel,.approval-panel,.balance-update-panel';
+const quickPanels='.balance-adjustment-panel,.approval-panel,.balance-update-panel,.bonus-opportunities-panel';
 const quickAnchors='.pip-shell .pip-motion-anchor';
 const excluded='.modal-shade,.emoji-chooser-panel,.picture-picker,.pip-select-menu';
 type MotionState={armed:boolean;near:boolean;animation?:Animation};

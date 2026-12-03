@@ -5,8 +5,8 @@ import {createApi} from './api.mjs';
 import {randomUUID} from 'node:crypto';
 
 test('parent and child accounts, isolation, rewards, emoji-only profiles and sessions', {skip:!process.env.PIP_TEST_DATABASE_URL,timeout:120000}, async()=>{
- const delivered=[];
- const api=createApi({databaseUrl:process.env.PIP_TEST_DATABASE_URL,secure:false,childPictureKey:'a'.repeat(64),resetOrigin:'https://pip.example.test',sendResetEmail:async(to,link)=>{delivered.push({to,link});}});
+ const delivered=[],spoken=[];
+ const api=createApi({generateVoice:async text=>{spoken.push(text);return Buffer.from('RIFF test WAV');},databaseUrl:process.env.PIP_TEST_DATABASE_URL,secure:false,childPictureKey:'a'.repeat(64),resetOrigin:'https://pip.example.test',sendResetEmail:async(to,link)=>{delivered.push({to,link});}});
  const root=express();root.use('/api',api);
  const server=await new Promise(resolve=>{const s=root.listen(0,'127.0.0.1',()=>resolve(s));});
  const origin='http://127.0.0.1:'+server.address().port;
@@ -15,7 +15,7 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   return async function call(path,body,status=200){
    const response=await fetch(origin+'/api'+path,{method:body===undefined?'GET':'POST',headers:{Origin:origin,...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});
    const set=response.headers.get('set-cookie');if(set)cookie=set.split(';')[0];
-   const data=await (path.startsWith('/media/')&&response.ok?response.arrayBuffer():response.json());
+   const data=await ((path.startsWith('/media/')||path==='/speech')&&response.ok?response.arrayBuffer():response.json());
    assert.equal(response.status,status,path+': '+JSON.stringify(data));
    return data;
   };
@@ -28,8 +28,16 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
  const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2sAAAAASUVORK5CYII=';
  try{
   assert.equal((await parent('/session')).user,null);
+  await parent('/speech',{text:'Arbitrary anonymous text'},401);
+  await parent('/speech',{text:'Tap three pictures in order.'});
+  await parent('/speech',{text:'Tap three pictures in order.'});
+  assert.deepEqual(spoken,['Tap three pictures in order.']);
   await parent('/register',{email:parentEmail,password,name:'Test parent',family:'Test family'},201);
   assert.equal((await parent('/session')).user.role,'parent');
+  await parent('/speech',{text:'Hello Pip'});assert.equal(spoken.at(-1),'Hello Pip');
+  await parent('/speech',{text:'Hello Pip'});assert.equal(spoken.filter(t=>t==='Hello Pip').length,1);
+  await Promise.all([parent('/speech',{text:'Concurrent speech'}),parent('/speech',{text:'Concurrent speech'})]);assert.equal(spoken.filter(t=>t==='Concurrent speech').length,1);
+  await parent('/speech',{text:'x'.repeat(241)},400);
   assert.equal((await parent('/session')).user.show_speaker_buttons,true);
   await parent('/speaker-buttons',{show:false});
   assert.equal((await parent('/session')).user.show_speaker_buttons,false);
@@ -306,6 +314,60 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   const preview=await secondParent('/dashboard?previewChild='+ch.id);
   assert.equal(preview.adjustmentHistory.entries[0].id,updates.entries[0].id);
   assert.equal((await secondParent('/balance/history?previewChild='+ch.id)).entries.length,2);
+
+  // Repeatable rewards keep a separate ledger entry per purchase and block duplicate outstanding requests.
+  await secondParent('/settings',{childId:ch.id,requireRedemptionApproval:true});
+  const repeatReward=await secondParent('/items',{kind:'goal',childId:ch.id,name:'Repeatable candy',icon:'🍬',points:2,repeatable:true},201);
+  const beforeRepeat=(await kid('/dashboard')).balance;
+  assert.equal((await kid('/dashboard')).goals.find(x=>x.id===repeatReward.id).repeatable,true);
+  const repeatKey=randomUUID();await kid('/redeem',{id:repeatReward.id,requestKey:repeatKey});await kid('/redeem',{id:repeatReward.id,requestKey:repeatKey});
+  await kid('/redeem',{id:repeatReward.id,requestKey:randomUUID()},409);
+  let repeatDash=await kid('/dashboard');assert.equal(repeatDash.balance,beforeRepeat-2);assert.equal(repeatDash.goals.find(x=>x.id===repeatReward.id).reward_pending,true);
+  let repeatEntry=repeatDash.redemptions.find(x=>x.name==='Repeatable candy');assert.equal(repeatEntry.icon,'🍬');assert.ok(repeatEntry.created_at);
+  await secondParent('/redemptions/review',{id:repeatEntry.id,action:'approve'});
+  await kid('/redeem',{id:repeatReward.id,requestKey:randomUUID()},409);
+  await secondParent('/redemptions/review',{id:repeatEntry.id,action:'fulfill'});
+  assert.equal((await kid('/dashboard')).goals.find(x=>x.id===repeatReward.id).reward_pending,false);
+  await kid('/redeem',{id:repeatReward.id,requestKey:randomUUID()});
+  repeatDash=await kid('/dashboard');assert.equal(repeatDash.balance,beforeRepeat-4);assert.equal(repeatDash.redemptions.filter(x=>x.name==='Repeatable candy').length,2);
+  repeatEntry=repeatDash.redemptions.find(x=>x.name==='Repeatable candy'&&x.status==='pending');
+  await secondParent('/redemptions/review',{id:repeatEntry.id,action:'reject'});
+  assert.equal((await kid('/dashboard')).balance,beforeRepeat-2);
+  await secondParent('/settings',{childId:ch.id,requireRedemptionApproval:false});
+  await kid('/redeem',{id:repeatReward.id,requestKey:randomUUID()});
+  repeatDash=await kid('/dashboard');assert.equal(repeatDash.balance,beforeRepeat-4);assert.equal(repeatDash.goals.find(x=>x.id===repeatReward.id).repeatable,true);
+  repeatEntry=repeatDash.redemptions.find(x=>x.name==='Repeatable candy'&&x.status==='approved');
+  await secondParent('/redemptions/review',{id:repeatEntry.id,action:'fulfill'});
+  assert.equal((await kid('/dashboard')).goals.find(x=>x.id===repeatReward.id).reward_pending,false);
+
+  // Optional bonuses always require approval, use independent assignments, and keep regular chore rules distinct.
+  const bonus=await secondParent('/items',{kind:'chore',scope:'all',name:'Extra help',points:3,bonusMode:'manual'},201);
+  const bonus1=(await kid('/dashboard')).chores.find(x=>x.chore_id===bonus.choreId),bonus2=(await kid2('/dashboard')).chores.find(x=>x.chore_id===bonus.choreId);
+  assert.equal(bonus1.bonus_mode,'manual');assert.equal(bonus2.bonus_mode,'manual');assert.notEqual(bonus1.id,bonus2.id);
+  const bonusBalance=(await kid('/dashboard')).balance;
+  await kid('/complete',{id:bonus1.id});await kid('/complete',{id:bonus1.id});
+  let bonusDash=await kid('/dashboard');assert.equal(bonusDash.balance,bonusBalance);assert.equal(bonusDash.chores.find(x=>x.id===bonus1.id).status,'pending');
+  await secondParent('/review',{id:bonusDash.chores.find(x=>x.id===bonus1.id).completion_id,approve:true});
+  assert.equal((await kid('/dashboard')).balance,bonusBalance+3);assert.notEqual((await kid2('/dashboard')).chores.find(x=>x.id===bonus2.id).status,'approved');
+  const editBonus={id:bonus.choreId,name:'Extra help edited',icon:'✨',color:'#b6ffcc',points:4,recurrence:'daily',bonusMode:'daily'};
+  await kid('/chores/edit',editBonus,403);
+  await other('/chores/edit',editBonus,404);
+  await secondParent('/chores/edit',editBonus);
+  const editedBonus=(await kid('/dashboard')).chores.find(x=>x.id===bonus1.id);
+  assert.equal(editedBonus.name,'Extra help edited');assert.equal(editedBonus.points,4);assert.equal(editedBonus.bonus_mode,'daily');assert.equal((await kid('/dashboard')).balance,bonusBalance+3);
+  await secondParent('/chores/archive',{id:bonus.choreId});
+  const required=await secondParent('/items',{kind:'chore',childId:ch.id,name:'Required for bonus',points:1},201);
+  const dailyBonus=await secondParent('/items',{kind:'chore',childId:ch.id,name:'All chores bonus',points:2,bonusMode:'daily'},201);
+  assert.equal((await kid('/dashboard')).chores.find(x=>x.id===dailyBonus.id).bonus_ready,false);
+  await kid('/complete',{id:dailyBonus.id},409);
+  // Complete every currently scheduled regular chore for this child, then claim.
+  for(const item of (await kid('/dashboard')).chores.filter(x=>x.bonus_mode==='none'&&!['approved'].includes(x.status))){await secondParent('/complete',{id:item.id,childId:ch.id});}
+  assert.equal((await kid('/dashboard')).chores.find(x=>x.id===dailyBonus.id).bonus_ready,true);
+  await kid('/complete',{id:dailyBonus.id});
+  bonusDash=await kid('/dashboard');assert.equal(bonusDash.chores.find(x=>x.id===dailyBonus.id).status,'pending');
+  await secondParent('/review',{id:bonusDash.chores.find(x=>x.id===dailyBonus.id).completion_id,approve:true});
+  assert.equal((await kid('/dashboard')).balance,bonusDash.balance+2);
+  await secondParent('/chores/archive',{id:dailyBonus.choreId});await secondParent('/chores/archive',{id:required.choreId});
 
   // Deleting an account is parent-only, family-scoped, and preserves financial history.
   await kid('/children/delete',{childId:child2.id},403);

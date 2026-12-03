@@ -777,3 +777,55 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .child-delete-area>button.delete-child-button:not(.pip-action-button){background:#b91c1c;color:#fff;border:1px solid #991b1b;box-shadow:0 3px 0 #991b1b;border-radius:12px;padding:11px 16px;font-weight:800;min-height:44px;--pip-control-color:#b91c1c;}
 .child-delete-area>button.delete-child-button:not(.pip-action-button):disabled{opacity:.55;box-shadow:none;}
 .child-delete-area>button.delete-child-button:focus-visible{outline:3px solid #b91c1c;outline-offset:3px;}
+
+/* Compact reward history, collapsed by default. */
+.reward-history > summary{cursor:pointer;font-weight:700;padding:.4rem 0;min-height:44px;display:list-item;align-content:center;}
+.reward-history[open] > summary{margin-bottom:.5rem;}
+.reward-history .manage-row > div{min-width:0;overflow-wrap:anywhere;}
+
+/* Optional bonuses use theme-aware cards and Pip's existing flip/scroll motion. */
+.bonus-opportunities-panel{border:2px solid color-mix(in srgb,var(--pip-primary,#8250b8) 45%,#f4c647);background:linear-gradient(135deg,color-mix(in srgb,var(--pip-primary,#8250b8) 10%,var(--pip-bg,#faf3ff)),color-mix(in srgb,#f4c647 15%,var(--pip-bg,#faf3ff)));border-radius:24px;padding:18px;}
+.bonus-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.bonus-heading h2{margin:0;}.bonus-heading p{margin:4px 0 0;font-weight:600;}.bonus-sparkle{display:inline-block;transform-origin:center;}.bonus-child-group{margin-top:14px;}.bonus-hint{margin:12px 0 0;}.bonus-opportunities-panel .task-grid{margin-top:12px;}
+@keyframes pip-bonus-sparkle{0%,100%{transform:rotate(-8deg) scale(1);}50%{transform:rotate(9deg) scale(1.14);}}
+@media(prefers-reduced-motion:no-preference){.bonus-sparkle{animation:pip-bonus-sparkle 2s ease-in-out 3;}.bonus-modal{animation:pip-new-dialog-enter .65s cubic-bezier(.16,.76,.32,1);}.bonus-type-options{animation:pip-new-form-enter .5s cubic-bezier(.16,.76,.32,1);}}
+
+/* Readable, intentional balance cards and compact expandable bonuses. */
+.hero .balance-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+.hero .balance-grid>div,.family-balance-values>div{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 10px;text-align:center;border-radius:20px;background:#00000021;border:1px solid #ffffff4d;box-shadow:inset 0 1px 0 #ffffff30,0 3px 0 #00000012;}
+.hero .balance-grid .balance-metric-label,.family-balance-values .balance-metric-label{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;font-size:clamp(19px,3.6vw,26px);font-weight:800;line-height:1.2;color:#fff;}
+.hero .balance-metric-label>span{font-size:1.05em;line-height:1;}.hero .balance-metric-label svg{width:1.1em;height:1.1em;flex-shrink:0;}
+.hero .balance-grid strong,.family-balance-values strong{font-size:clamp(29px,6vw,46px);line-height:1.15;font-weight:900;max-width:100%;overflow-wrap:anywhere;}
+.hero .lifetime,.family-balance-card .family-lifetime{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:clamp(17px,3vw,22px);font-weight:650;line-height:1.35;text-align:center;margin:14px 0 0;}
+.hero .lifetime strong,.family-lifetime strong{font-size:1.13em;font-weight:850;}.hero .lifetime .speak-button{margin-left:0;}
+.bonus-heading{margin:0;align-items:center;}.bonus-heading h2{min-width:0;flex:1;}.bonus-toggle{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:inherit;padding:8px 4px;text-align:left;border-radius:14px;}.bonus-toggle-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;}.bonus-toggle-copy>strong{font-size:clamp(22px,4vw,28px);font-weight:850;line-height:1.2;}.bonus-toggle-copy>span{font-size:17px;font-weight:650;line-height:1.3;}.bonus-chevron{font-size:30px;line-height:1;transition:transform .25s ease;}.bonus-chevron.is-open{transform:rotate(180deg);}.bonus-expand-content{margin-top:12px;}.bonus-expand-content[hidden]{display:none!important;}.bonus-empty{display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;padding:18px;border-radius:18px;background:color-mix(in srgb,var(--pip-primary,#8250b8) 8%,var(--pip-bg,#faf3ff));}.bonus-empty>span{font-size:34px;}.bonus-empty strong{font-size:21px;}.bonus-empty p{font-size:17px;margin:0;}.bonus-edit-button{font-weight:800;font-size:16px;border-radius:10px;padding:8px 10px;color:inherit;background:color-mix(in srgb,var(--pip-primary,#8250b8) 14%,white);border:1px solid color-mix(in srgb,var(--pip-primary,#8250b8) 35%,transparent);}
+@media(max-width:420px){.hero{padding:18px 14px;}.hero .balance-grid,.family-balance-values{gap:8px;}.hero .balance-grid>div,.family-balance-values>div{padding:13px 6px;}.bonus-toggle{gap:8px;}.bonus-opportunities-panel{padding:14px;}}
+@media(prefers-reduced-motion:no-preference){.bonus-expand-content:not([hidden]),.bonus-empty{animation:pip-new-form-enter .48s cubic-bezier(.16,.76,.32,1);}}
+@media(prefers-reduced-motion:reduce){.bonus-chevron{transition:none;}}
+
+/* One full-width row per balance metric, with currency before the quantity. */
+.hero .balance-grid,.hero .family-balance-values{grid-template-columns:minmax(0,1fr);gap:10px;}
+.hero .balance-grid>div,.hero .family-balance-values>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-content:initial;text-align:left;gap:10px;padding:13px 12px;}
+.hero .balance-grid>div{grid-template-columns:minmax(0,1fr) auto auto;}
+.hero .balance-grid .balance-metric-label,.hero .family-balance-values .balance-metric-label{justify-content:flex-start;flex-wrap:nowrap;gap:7px;font-size:clamp(19px,3vw,25px);white-space:nowrap;}
+.hero .balance-metric-amount{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;font-size:clamp(23px,3.4vw,32px);font-variant-numeric:tabular-nums;}
+.hero .balance-metric-amount .balance-currency-icon{font-size:.83em;flex-shrink:0;line-height:1;}
+.hero .balance-metric-amount .balance-quantity{font-size:inherit;min-width:0;overflow-wrap:anywhere;}
+.hero .balance-grid>div>.speak-button{justify-self:end;}
+@media(max-width:420px){.hero .balance-grid>div,.hero .family-balance-values>div{padding:11px 8px;gap:7px;}.hero .balance-grid .balance-metric-label,.hero .family-balance-values .balance-metric-label{font-size:19px;gap:5px;}}
+@media(max-width:340px){.hero .balance-grid>div{grid-template-columns:minmax(0,1fr) auto;}.hero .balance-grid>div>.speak-button{grid-column:1/-1;justify-self:end;}}
+
+/* Chore sections share a clear, theme-aware heading hierarchy without a backing panel. */
+.task-section.shared-chore-section{margin-top:34px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;}
+.personal-chore-section>.section-heading,.personal-chore-section>.chore-page-heading{margin-bottom:16px;padding:0 0 10px;border-bottom:2px solid color-mix(in srgb,var(--pip-primary,#8250b8) 40%,transparent);}
+.personal-chore-section>.section-heading>h2,.personal-chore-section>.chore-page-heading>h2,.task-section.shared-chore-section>h2{font-size:clamp(26px,4.8vw,34px);line-height:1.2;font-weight:900;letter-spacing:-.025em;color:color-mix(in srgb,var(--pip-primary,#8250b8) 72%,#242035);margin:0;}
+.task-section.shared-chore-section>h2{margin-bottom:16px;padding:0 0 10px;border-bottom:2px solid color-mix(in srgb,var(--pip-primary,#8250b8) 40%,transparent);}
+@media(prefers-reduced-motion:no-preference){.personal-chore-section>.section-heading,.personal-chore-section>.chore-page-heading,.shared-chore-section>h2{animation:pip-new-form-enter .45s cubic-bezier(.16,.76,.32,1);}}
+
+/* Use the exact Save name animated 3D button for the bonus disclosure. */
+.bonus-heading-main{flex:1;min-width:0;}.bonus-heading-main h2{margin:0;}.bonus-heading-main .pip-action-button.bonus-toggle-action{width:100%;margin:4px 0 8px;font-size:clamp(19px,3.5vw,26px);min-height:56px;}.bonus-toggle-action .pip-action-content{padding:13px 12px;}.bonus-toggle-action .pip-action-arrow{transform:rotate(90deg);transition:transform .25s ease;}.bonus-toggle-action[aria-expanded=true] .pip-action-arrow{transform:rotate(-90deg);}.bonus-heading-main .bonus-toggle-status{font-size:17px;font-weight:650;line-height:1.35;margin:4px 0 0;text-align:center;}
+@media(max-width:420px){.bonus-toggle-action .pip-action-content{padding:11px 7px;gap:6px;}.bonus-heading-main .pip-action-button.bonus-toggle-action{font-size:19px;}}
+
+.speak-button.voice-loading{cursor:progress;}.speak-button.voice-error{outline:2px solid #c44863;outline-offset:2px;}.voice-retry-mark{font-weight:900;font-size:15px;}.speak-button.voice-playing{box-shadow:0 0 0 2px currentColor;}
+@media(prefers-reduced-motion:no-preference){.speak-button.voice-loading svg{animation:pip-voice-pulse .9s ease-in-out infinite alternate;}.speak-button.voice-playing svg{animation:pip-voice-pulse .6s ease-in-out infinite alternate;}}
+@keyframes pip-voice-pulse{from{opacity:.5;transform:scale(.88);}to{opacity:1;transform:scale(1.12);}}

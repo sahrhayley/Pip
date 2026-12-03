@@ -56,9 +56,14 @@ function launch(control:Element,layer:HTMLDivElement){
  const line=path(outline,tracePath(width,height,radius+1));line.setAttribute('pathLength','630');
  const sw=Math.max(48,rect.width*1.55),sh=Math.max(48,rect.height*2.15);
  const splash=svg(sw,sh,rect.left+(rect.width-sw)/2,rect.top+(rect.height-sh)/2,'0 0 342 208','pip-interaction-splash');
- for(const [d,opacity] of splashPaths)path(splash,d,opacity);
- // Popup and dropdown controls retain the short splash, never the traveling outline.
- effect.append(splash);if(!control.closest(noTrace))effect.append(outline);layer.append(effect);
+ const isDumpling=control.classList.contains('pip-rainbow-dumpling');
+ const rainbow=['#ff3b75','#ff8b28','#f2ca13','#22c76a','#16bce8','#4b7cff','#a45cf5','#ef55b7','#ff6249','#29c9a0','#9964ff','#ffb82b'];
+ splashPaths.forEach(([d,opacity],i)=>{
+  const ray=path(splash,d,opacity);
+  if(isDumpling)ray.style.stroke=rainbow[i%rainbow.length];
+ });
+ // Popup, dropdown and dumpling controls retain the splash without the traveling outline.
+ effect.append(splash);if(!isDumpling&&!control.closest(noTrace))effect.append(outline);layer.append(effect);
  // Bound the number of overlays during rapid taps; no interaction is delayed.
  while(layer.childElementCount>10)layer.firstElementChild?.remove();
  window.setTimeout(()=>effect.remove(),2000);
