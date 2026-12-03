@@ -91,15 +91,34 @@ function SpeakButton({text,label='Read aloud',compact=false,className=''}:{text:
 }
 
 /** Temporary, self-contained toy for Games; no collection or persistence yet. */
-function RainbowDumpling({volume}:{volume:number}){
- const [clickCount,setClickCount]=useState(0);
+const dumplingSoundUrl=new URL('./assets/dumpling-squish.mp3',import.meta.url).href;
+function savedDumplingClicks(key:string){
+ try{const n=Number(localStorage.getItem(key));return Number.isSafeInteger(n)&&n>=0?n:0;}catch{return 0;}
+}
+function RainbowDumpling({volume,profileId}:{volume:number;profileId:string}){
+ const storageKey='pip.dumplingClicks.'+profileId;
+ const [clickCount,setClickCount]=useState(()=>savedDumplingClicks(storageKey));
+ const countRef=useRef(clickCount);
+ useEffect(()=>{
+  const sync=(e:StorageEvent)=>{if(e.key===storageKey){countRef.current=Math.max(countRef.current,savedDumplingClicks(storageKey));setClickCount(countRef.current);}};
+  window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync);
+ },[storageKey]);
  const body=useRef<SVGGElement>(null);
  const motion=useRef<Animation|null>(null);
  const audio=useRef<AudioContext|null>(null);
+ const bytes=useRef<Promise<ArrayBuffer|null>|null>(null);
+ const decoded=useRef<Promise<AudioBuffer|null>|null>(null);
  const lastSound=useRef(0);
- useEffect(()=>()=>{motion.current?.cancel();const ctx=audio.current;audio.current=null;if(ctx&&ctx.state!=='closed')void ctx.close().catch(()=>{});},[]);
+ const loadBytes=()=>bytes.current??(bytes.current=fetch(dumplingSoundUrl).then(r=>{if(!r.ok)throw Error('Sound unavailable');return r.arrayBuffer();}).catch(()=>{bytes.current=null;return null;}));
+ useEffect(()=>{
+  void loadBytes();
+  return()=>{motion.current?.cancel();const ctx=audio.current;audio.current=null;decoded.current=null;if(ctx&&ctx.state!=='closed')void ctx.close().catch(()=>{});};
+ },[]);
  function squish(){
-  setClickCount(count=>count+1);
+  const next=Math.max(countRef.current,savedDumplingClicks(storageKey))+1;
+  countRef.current=next;
+  setClickCount(next);
+  try{localStorage.setItem(storageKey,String(next));}catch{/* Keep counting in memory when storage is unavailable. */}
   const el=body.current;
   if(el&&typeof el.animate==='function'){
    motion.current?.cancel();
@@ -124,38 +143,9 @@ function RainbowDumpling({volume}:{volume:number}){
    const ctx=audio.current??(audio.current=new Ctor());
    const ready=ctx.state==='running'?Promise.resolve():ctx.resume();
    const started=performance.now();
-   void ready.then(()=>{
-    if(audio.current!==ctx||ctx.state!=='running'||performance.now()-started>300)return;
-    // Soft, irregular air-and-rubber squeeze, without a pitched electronic tone.
-    const duration=.43,rate=ctx.sampleRate;
-    const sample=ctx.createBuffer(1,Math.ceil(rate*duration),rate);
-    const data=sample.getChannelData(0);
-    let low=0,mid=0,slow=0,peak=0;
-    const bubbles=Array.from({length:9},(_,i)=>({
-     time:.025+i*.018+Math.random()*.012,
-     length:.012+Math.random()*.022,
-     strength:.14+Math.random()*.16
-    }));
-    for(let i=0;i<data.length;i++){
-     const t=i/rate,white=Math.random()*2-1;
-     low+= (white-low)*(1-Math.exp(-2*Math.PI*220/rate));
-     mid+= (white-mid)*(1-Math.exp(-2*Math.PI*(950+700*Math.exp(-t*12))/rate));
-     slow+=(white-slow)*(1-Math.exp(-2*Math.PI*55/rate));
-     const squeeze=Math.pow(t/.075,2)*Math.exp(2-2*t/.075);
-     const release=t>.18?Math.pow((t-.18)/.055,2)*Math.exp(2-2*(t-.18)/.055):0;
-     const grain=.80+.20*Math.sin(2*Math.PI*31*t+1.2*Math.sin(2*Math.PI*7*t));
-     let value=(low-slow)*3.5*squeeze+(mid-low)*.65*(squeeze+.45*release)*grain;
-     for(const bubble of bubbles){
-      const age=t-bubble.time;
-      if(age>=0&&age<bubble.length){
-       const env=Math.sin(Math.PI*age/bubble.length);
-       value+=(mid-slow)*bubble.strength*env*2.2;
-      }
-     }
-     value*=Math.min(1,t/.008,Math.max(0,(duration-t)/.06));
-     data[i]=value;peak=Math.max(peak,Math.abs(value));
-    }
-    if(peak>0)for(let i=0;i<data.length;i++)data[i]*=.85/peak;
+   if(!decoded.current)decoded.current=loadBytes().then(data=>data?ctx.decodeAudioData(data.slice(0)):null).catch(()=>null).then(sample=>{if(!sample)decoded.current=null;return sample;});
+   void Promise.all([ready,decoded.current]).then(([,sample])=>{
+    if(!sample||audio.current!==ctx||ctx.state!=='running'||performance.now()-started>400)return;
     const source=ctx.createBufferSource(),gain=ctx.createGain();
     source.buffer=sample;gain.gain.value=level;
     source.connect(gain);gain.connect(ctx.destination);
@@ -652,7 +642,7 @@ export default function App(){
  {isParent?rewardChildren.map(c=>{const cur=data.currencies.find(x=>x.id===c.currency_id),balance=homeBalances.find(x=>x.child_id===c.id)?.balance||0;return <section className="child-chore-group reward-child-group" key={c.id}><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3><p className="goal-intro">Available: {format(balance,cur)}</p>{rewardGrid((data.familyGoals||[]).filter(g=>g.child_id===c.id),balance,cur,c.id)}{rewardHistory((data.familyRedemptions||[]).filter(r=>r.child_id===c.id))}</section>;}):<><p className="goal-intro">Available: {fmt(data.balance)}</p>{rewardGrid(goals,data.balance,currency,child?.id)}{rewardHistory(data.redemptions)}</>}
  {isParent&&!data.children.length&&<p>Add a child to create rewards.</p>}
  {isParent&&approvals()}</section>}
- {page==='Games'&&<><section className="panel"><h2>🎮 Games</h2><p>Coming soon!</p><SpeakButton text="Games. Coming soon!"/></section><RainbowDumpling volume={current?.button_volume??50}/></>}
+ {page==='Games'&&<><section className="panel"><h2>🎮 Games</h2><p>Coming soon!</p><SpeakButton text="Games. Coming soon!"/></section><RainbowDumpling key={current?.id??'guest'} profileId={current?.id??'guest'} volume={current?.button_volume??50}/></>}
  {data&&page==='Profile'&&<>
  <section className="panel settings-header"><div className="greeting"><Art className="profile-art" emoji={current?.emoji||'🌱'}/><div><h2>My profile</h2><p>{current?.display_name}</p></div><SpeakButton compact label="Read profile" text={'My profile. '+(current?.display_name||'')}/></div>
   <div className="profile-settings-tabs" role="tablist" aria-label="Profile settings" onKeyDown={e=>{
