@@ -144,20 +144,41 @@ function RainbowDumpling({volume}:{volume:number}){
    const started=performance.now();
    void ready.then(()=>{
     if(audio.current!==ctx||ctx.state!=='running'||performance.now()-started>300)return;
-    const t=ctx.currentTime,duration=.29;
-    const sample=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate);
+    // Soft, irregular air-and-rubber squeeze, without a pitched electronic tone.
+    const duration=.43,rate=ctx.sampleRate;
+    const sample=ctx.createBuffer(1,Math.ceil(rate*duration),rate);
     const data=sample.getChannelData(0);
-    let smooth=0;
-    for(let i=0;i<data.length;i++){smooth=.74*smooth+.26*(Math.random()*2-1);data[i]=smooth;}
-    const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),tone=ctx.createOscillator(),toneGain=ctx.createGain(),gain=ctx.createGain();
-    noise.buffer=sample;filter.type='bandpass';filter.Q.value=.9;
-    filter.frequency.setValueAtTime(1100,t);filter.frequency.exponentialRampToValueAtTime(260,t+.13);filter.frequency.exponentialRampToValueAtTime(720,t+.24);
-    tone.type='sine';tone.frequency.setValueAtTime(310,t);tone.frequency.exponentialRampToValueAtTime(105,t+.12);tone.frequency.exponentialRampToValueAtTime(190,t+.25);
-    toneGain.gain.value=.42;
-    gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(level*.72,t+.018);gain.gain.exponentialRampToValueAtTime(.001,t+duration);
-    noise.connect(filter);filter.connect(gain);tone.connect(toneGain);toneGain.connect(gain);gain.connect(ctx.destination);
-    tone.onended=()=>{noise.disconnect();filter.disconnect();tone.disconnect();toneGain.disconnect();gain.disconnect();};
-    noise.start(t);tone.start(t);tone.stop(t+duration);
+    let low=0,mid=0,slow=0,peak=0;
+    const bubbles=Array.from({length:9},(_,i)=>({
+     time:.025+i*.018+Math.random()*.012,
+     length:.012+Math.random()*.022,
+     strength:.14+Math.random()*.16
+    }));
+    for(let i=0;i<data.length;i++){
+     const t=i/rate,white=Math.random()*2-1;
+     low+= (white-low)*(1-Math.exp(-2*Math.PI*220/rate));
+     mid+= (white-mid)*(1-Math.exp(-2*Math.PI*(950+700*Math.exp(-t*12))/rate));
+     slow+=(white-slow)*(1-Math.exp(-2*Math.PI*55/rate));
+     const squeeze=Math.pow(t/.075,2)*Math.exp(2-2*t/.075);
+     const release=t>.18?Math.pow((t-.18)/.055,2)*Math.exp(2-2*(t-.18)/.055):0;
+     const grain=.80+.20*Math.sin(2*Math.PI*31*t+1.2*Math.sin(2*Math.PI*7*t));
+     let value=(low-slow)*3.5*squeeze+(mid-low)*.65*(squeeze+.45*release)*grain;
+     for(const bubble of bubbles){
+      const age=t-bubble.time;
+      if(age>=0&&age<bubble.length){
+       const env=Math.sin(Math.PI*age/bubble.length);
+       value+=(mid-slow)*bubble.strength*env*2.2;
+      }
+     }
+     value*=Math.min(1,t/.008,Math.max(0,(duration-t)/.06));
+     data[i]=value;peak=Math.max(peak,Math.abs(value));
+    }
+    if(peak>0)for(let i=0;i<data.length;i++)data[i]*=.85/peak;
+    const source=ctx.createBufferSource(),gain=ctx.createGain();
+    source.buffer=sample;gain.gain.value=level;
+    source.connect(gain);gain.connect(ctx.destination);
+    source.onended=()=>{source.disconnect();gain.disconnect();};
+    source.start();
    }).catch(()=>{});
   }catch{/* The visual toy still works if the browser blocks audio. */}
  }
@@ -409,7 +430,7 @@ export default function App(){
   if(page==='Chores')return 'Your chores. '+sayChores(personalChores)+' Family chores. '+sayChores(sharedChores);
   if(page==='Rewards'&&isParent)return 'Rewards. '+rewardChildren.map(c=>{const cur=data.currencies.find(x=>x.id===c.currency_id),balance=homeBalances.find(x=>x.child_id===c.id)?.balance||0,list=(data.familyGoals||[]).filter(g=>g.child_id===c.id);return c.display_name+'. Available balance '+format(balance,cur)+'. '+(list.length?list.map(g=>goalSpeech(g,cur,balance)).join(' '):'No rewards yet.');}).join(' ');
   if(page==='Rewards')return 'Rewards. Available balance '+fmt(data.balance)+'. '+(goals.length?goals.map(g=>goalSpeech(g)).join(' '):'No rewards yet.');
-  if(page==='Games')return 'Games. Touch the rainbow dumpling to squish it.';
+  if(page==='Games')return 'Games. Coming later!';
   return 'My profile. '+(current?.display_name||'')+'. '+(settingsTabs.find(t=>t.id===activeSettings)?.label||'Display')+' settings. '+(activeSettings==='display'?'Change your name, emoji and dashboard theme.':activeSettings==='sound'?'Adjust button sound and read aloud voice.':activeSettings==='children'?'Manage child profiles and picture passwords.':activeSettings==='rewards'?'Manage approvals, balances and reward currencies.':'Manage account security or sign out.');
  };
  useEffect(()=>{stopSpeaking();return stopSpeaking;},[page,user?.id,previewChildId]);
@@ -662,7 +683,7 @@ export default function App(){
  {isParent?rewardChildren.map(c=>{const cur=data.currencies.find(x=>x.id===c.currency_id),balance=homeBalances.find(x=>x.child_id===c.id)?.balance||0;return <section className="child-chore-group reward-child-group" key={c.id}><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3><p className="goal-intro">Available: {format(balance,cur)}</p>{rewardGrid((data.familyGoals||[]).filter(g=>g.child_id===c.id),balance,cur,c.id)}{rewardHistory((data.familyRedemptions||[]).filter(r=>r.child_id===c.id))}</section>;}):<><p className="goal-intro">Available: {fmt(data.balance)}</p>{rewardGrid(goals,data.balance,currency,child?.id)}{rewardHistory(data.redemptions)}</>}
  {isParent&&!data.children.length&&<p>Add a child to create rewards.</p>}
  {isParent&&approvals()}</section>}
- {page==='Games'&&<section className="panel"><h2>🎮 Games</h2><RainbowDumpling volume={current?.button_volume??50}/><SpeakButton text="Games. Touch the rainbow dumpling to squish it."/></section>}
+ {page==='Games'&&<><section className="panel"><h2>🎮 Games</h2><p>Coming later!</p><SpeakButton text="Games. Coming later!"/></section><RainbowDumpling volume={current?.button_volume??50}/></>}
  {data&&page==='Profile'&&<>
  <section className="panel settings-header"><div className="greeting"><Art className="profile-art" emoji={current?.emoji||'🌱'}/><div><h2>My profile</h2><p>{current?.display_name}</p></div><SpeakButton compact label="Read profile" text={'My profile. '+(current?.display_name||'')}/></div>
   <div className="profile-settings-tabs" role="tablist" aria-label="Profile settings" onKeyDown={e=>{
