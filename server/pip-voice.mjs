@@ -1,7 +1,28 @@
-// Kokoro runs on the Pip host, not on a child's tablet. Model is loaded lazily.
+// Speech synthesis uses only the model files bundled with the Pip host.
+import {fileURLToPath} from 'node:url';
+import {access} from 'node:fs/promises';
+import path from 'node:path';
+const modelRoot=fileURLToPath(new URL('./models/',import.meta.url));
+const modelId='Kokoro-82M-v1.0-ONNX';
+const required=['config.json','tokenizer.json','tokenizer_config.json','onnx/model_quantized.onnx'];
 let modelPromise;
 async function model(){
- if(!modelPromise){modelPromise=(async()=>{const {KokoroTTS}=await import('kokoro-js');return KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'cpu'});})().catch(error=>{modelPromise=undefined;throw error;});}
+ if(!modelPromise){modelPromise=(async()=>{
+  for(const file of required){
+   try{await access(path.join(modelRoot,modelId,file));}
+   catch{throw new Error('Local Pip voice model missing '+file+'. Run npm run voice:setup (see server/models/README.md).');}
+  }
+  const {env,StyleTextToSpeech2Model,AutoTokenizer}=await import('@huggingface/transformers');
+  const {KokoroTTS}=await import('kokoro-js');
+  env.allowLocalModels=true;
+  env.allowRemoteModels=false;
+  env.localModelPath=modelRoot;
+  const [network,tokenizer]=await Promise.all([
+   StyleTextToSpeech2Model.from_pretrained(modelId,{dtype:'q8',device:'cpu',local_files_only:true}),
+   AutoTokenizer.from_pretrained(modelId,{local_files_only:true})
+  ]);
+  return new KokoroTTS(network,tokenizer);
+ })().catch(error=>{modelPromise=undefined;throw error;});}
  return modelPromise;
 }
 export function warmPipVoice(){return model();}
