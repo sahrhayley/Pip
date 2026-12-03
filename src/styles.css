@@ -802,3 +802,15 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 @media(max-width:420px){.hero{padding:18px 14px;}.hero .balance-grid,.family-balance-values{gap:8px;}.hero .balance-grid>div,.family-balance-values>div{padding:13px 6px;}.bonus-toggle{gap:8px;}.bonus-opportunities-panel{padding:14px;}}
 @media(prefers-reduced-motion:no-preference){.bonus-expand-content:not([hidden]),.bonus-empty{animation:pip-new-form-enter .48s cubic-bezier(.16,.76,.32,1);}}
 @media(prefers-reduced-motion:reduce){.bonus-chevron{transition:none;}}
+
+/* One full-width row per balance metric, with currency before the quantity. */
+.hero .balance-grid,.hero .family-balance-values{grid-template-columns:minmax(0,1fr);gap:10px;}
+.hero .balance-grid>div,.hero .family-balance-values>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-content:initial;text-align:left;gap:10px;padding:13px 12px;}
+.hero .balance-grid>div{grid-template-columns:minmax(0,1fr) auto auto;}
+.hero .balance-grid .balance-metric-label,.hero .family-balance-values .balance-metric-label{justify-content:flex-start;flex-wrap:nowrap;gap:7px;font-size:clamp(19px,3vw,25px);white-space:nowrap;}
+.hero .balance-metric-amount{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;font-size:clamp(23px,3.4vw,32px);font-variant-numeric:tabular-nums;}
+.hero .balance-metric-amount .balance-currency-icon{font-size:.83em;flex-shrink:0;line-height:1;}
+.hero .balance-metric-amount .balance-quantity{font-size:inherit;min-width:0;overflow-wrap:anywhere;}
+.hero .balance-grid>div>.speak-button{justify-self:end;}
+@media(max-width:420px){.hero .balance-grid>div,.hero .family-balance-values>div{padding:11px 8px;gap:7px;}.hero .balance-grid .balance-metric-label,.hero .family-balance-values .balance-metric-label{font-size:19px;gap:5px;}}
+@media(max-width:340px){.hero .balance-grid>div{grid-template-columns:minmax(0,1fr) auto;}.hero .balance-grid>div>.speak-button{grid-column:1/-1;justify-self:end;}}
