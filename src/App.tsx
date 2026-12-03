@@ -92,12 +92,14 @@ function SpeakButton({text,label='Read aloud',compact=false,className=''}:{text:
 
 /** Temporary, self-contained toy for Games; no collection or persistence yet. */
 function RainbowDumpling({volume}:{volume:number}){
+ const [clickCount,setClickCount]=useState(0);
  const body=useRef<SVGGElement>(null);
  const motion=useRef<Animation|null>(null);
  const audio=useRef<AudioContext|null>(null);
  const lastSound=useRef(0);
  useEffect(()=>()=>{motion.current?.cancel();const ctx=audio.current;audio.current=null;if(ctx&&ctx.state!=='closed')void ctx.close().catch(()=>{});},[]);
  function squish(){
+  setClickCount(count=>count+1);
   const el=body.current;
   if(el&&typeof el.animate==='function'){
    motion.current?.cancel();
@@ -191,6 +193,7 @@ function RainbowDumpling({volume}:{volume:number}){
     </g>
    </svg>
   </button>
+  <p style={{margin:'0',fontSize:20,fontWeight:800,textAlign:'center',color:'var(--pip-primary,#8250b8)'}}>Clicks: {clickCount.toLocaleString()}</p>
  </div>;
 }
 
