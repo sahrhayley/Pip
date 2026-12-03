@@ -782,3 +782,10 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .reward-history > summary{cursor:pointer;font-weight:700;padding:.4rem 0;min-height:44px;display:list-item;align-content:center;}
 .reward-history[open] > summary{margin-bottom:.5rem;}
 .reward-history .manage-row > div{min-width:0;overflow-wrap:anywhere;}
+
+/* Optional bonuses use theme-aware cards and Pip's existing flip/scroll motion. */
+.bonus-opportunities-panel{border:2px solid color-mix(in srgb,var(--pip-primary,#8250b8) 45%,#f4c647);background:linear-gradient(135deg,color-mix(in srgb,var(--pip-primary,#8250b8) 10%,var(--pip-bg,#faf3ff)),color-mix(in srgb,#f4c647 15%,var(--pip-bg,#faf3ff)));border-radius:24px;padding:18px;}
+.bonus-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.bonus-heading h2{margin:0;}.bonus-heading p{margin:4px 0 0;font-weight:600;}.bonus-sparkle{display:inline-block;transform-origin:center;}.bonus-child-group{margin-top:14px;}.bonus-hint{margin:12px 0 0;}.bonus-opportunities-panel .task-grid{margin-top:12px;}
+@keyframes pip-bonus-sparkle{0%,100%{transform:rotate(-8deg) scale(1);}50%{transform:rotate(9deg) scale(1.14);}}
+@media(prefers-reduced-motion:no-preference){.bonus-sparkle{animation:pip-bonus-sparkle 2s ease-in-out 3;}.bonus-modal{animation:pip-new-dialog-enter .65s cubic-bezier(.16,.76,.32,1);}.bonus-type-options{animation:pip-new-form-enter .5s cubic-bezier(.16,.76,.32,1);}}

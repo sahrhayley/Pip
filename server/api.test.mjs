@@ -332,6 +332,29 @@ test('parent and child accounts, isolation, rewards, emoji-only profiles and ses
   await secondParent('/redemptions/review',{id:repeatEntry.id,action:'fulfill'});
   assert.equal((await kid('/dashboard')).goals.find(x=>x.id===repeatReward.id).reward_pending,false);
 
+  // Optional bonuses always require approval, use independent assignments, and keep regular chore rules distinct.
+  const bonus=await secondParent('/items',{kind:'chore',scope:'all',name:'Extra help',points:3,bonusMode:'manual'},201);
+  const bonus1=(await kid('/dashboard')).chores.find(x=>x.chore_id===bonus.choreId),bonus2=(await kid2('/dashboard')).chores.find(x=>x.chore_id===bonus.choreId);
+  assert.equal(bonus1.bonus_mode,'manual');assert.equal(bonus2.bonus_mode,'manual');assert.notEqual(bonus1.id,bonus2.id);
+  const bonusBalance=(await kid('/dashboard')).balance;
+  await kid('/complete',{id:bonus1.id});await kid('/complete',{id:bonus1.id});
+  let bonusDash=await kid('/dashboard');assert.equal(bonusDash.balance,bonusBalance);assert.equal(bonusDash.chores.find(x=>x.id===bonus1.id).status,'pending');
+  await secondParent('/review',{id:bonusDash.chores.find(x=>x.id===bonus1.id).completion_id,approve:true});
+  assert.equal((await kid('/dashboard')).balance,bonusBalance+3);assert.notEqual((await kid2('/dashboard')).chores.find(x=>x.id===bonus2.id).status,'approved');
+  await secondParent('/chores/archive',{id:bonus.choreId});
+  const required=await secondParent('/items',{kind:'chore',childId:ch.id,name:'Required for bonus',points:1},201);
+  const dailyBonus=await secondParent('/items',{kind:'chore',childId:ch.id,name:'All chores bonus',points:2,bonusMode:'daily'},201);
+  assert.equal((await kid('/dashboard')).chores.find(x=>x.id===dailyBonus.id).bonus_ready,false);
+  await kid('/complete',{id:dailyBonus.id},409);
+  // Complete every currently scheduled regular chore for this child, then claim.
+  for(const item of (await kid('/dashboard')).chores.filter(x=>x.bonus_mode==='none'&&!['approved'].includes(x.status))){await secondParent('/complete',{id:item.id,childId:ch.id});}
+  assert.equal((await kid('/dashboard')).chores.find(x=>x.id===dailyBonus.id).bonus_ready,true);
+  await kid('/complete',{id:dailyBonus.id});
+  bonusDash=await kid('/dashboard');assert.equal(bonusDash.chores.find(x=>x.id===dailyBonus.id).status,'pending');
+  await secondParent('/review',{id:bonusDash.chores.find(x=>x.id===dailyBonus.id).completion_id,approve:true});
+  assert.equal((await kid('/dashboard')).balance,bonusDash.balance+2);
+  await secondParent('/chores/archive',{id:dailyBonus.choreId});await secondParent('/chores/archive',{id:required.choreId});
+
   // Deleting an account is parent-only, family-scoped, and preserves financial history.
   await kid('/children/delete',{childId:child2.id},403);
   await other('/children/delete',{childId:child2.id},404);
