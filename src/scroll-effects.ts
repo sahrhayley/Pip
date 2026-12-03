@@ -63,54 +63,77 @@ function installMobileChoreMotion(){
  const touch=window.matchMedia('(any-pointer: coarse), (max-width: 600px)');
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const selector='.experiment-3d[data-page="Chores"] .chore-card-shell';
- let frame=0;
- let previous=new Set<HTMLElement>();
- function update(){
-  frame=0;
-  const enabled=touch.matches&&!reduced.matches&&!document.hidden;
-  const cards=enabled?Array.from(document.querySelectorAll<HTMLElement>(selector)):[];
-  const next=new Set(cards);
-  for(const old of previous)if(!next.has(old)){
-   old.style.removeProperty('--pip-mobile-scroll-x');
-   old.style.removeProperty('--pip-mobile-scroll-y');
-   old.style.removeProperty('--pip-mobile-scroll-scale');
-   old.style.removeProperty('--pip-mobile-scroll-tilt');
-  }
-  previous=next;
-  if(!enabled||!cards.length)return;
-  const top=window.visualViewport?.offsetTop||0;
-  const height=window.visualViewport?.height||window.innerHeight;
-  const center=top+height/2;
-  // Read geometry before writing styles to avoid forced layouts on every card.
-  const measurements=cards.map(card=>{
-   const rect=card.getBoundingClientRect();
-   const relative=Math.max(-1,Math.min(1,(rect.top+rect.height/2-center)/Math.max(height*.48,1)));
-   // Pronounced movement through most of the visible viewport, not just the
-   // last few pixels at either edge. Each column angles toward the center.
-   const edge=Math.max(0,(Math.abs(relative)-.06)/.94);
-   const amount=Math.pow(edge,.8);
-   const sign=relative<0?-1:1;
-   const side=rect.left+rect.width/2<window.innerWidth/2?-1:1;
-   const x=side*amount*Math.min(22,rect.width*.13);
-   const y=sign*amount*Math.min(95,height*.14);
-   return {card,x:x.toFixed(2)+'px',y:y.toFixed(2)+'px',scale:(1-amount*.25).toFixed(4),tilt:(side*sign*amount*12).toFixed(2)+'deg'};
-  });
-  for(const {card,x,y,scale,tilt} of measurements){
-   if(card.style.getPropertyValue('--pip-mobile-scroll-x')!==x)card.style.setProperty('--pip-mobile-scroll-x',x);
-   if(card.style.getPropertyValue('--pip-mobile-scroll-y')!==y)card.style.setProperty('--pip-mobile-scroll-y',y);
-   if(card.style.getPropertyValue('--pip-mobile-scroll-scale')!==scale)card.style.setProperty('--pip-mobile-scroll-scale',scale);
-   if(card.style.getPropertyValue('--pip-mobile-scroll-tilt')!==tilt)card.style.setProperty('--pip-mobile-scroll-tilt',tilt);
-  }
+ let frame=0,trackingTouch=false,until=0,lastTop:number|null=null,lag=0,lastFrame=0;
+ let cards:HTMLElement[]=[];
+ let keyboard=false;
+ const clear=(card:HTMLElement)=>{
+  for(const prop of ['x','y','scale','tilt'])card.style.removeProperty('--pip-mobile-scroll-'+prop);
+  card.classList.remove('pip-scroll-keyboard-focus');
+ };
+ function refresh(){
+  const next=touch.matches&&!reduced.matches&&!document.hidden?Array.from(document.querySelectorAll<HTMLElement>(selector)):[];
+  const active=new Set(next);
+  for(const card of cards)if(!active.has(card))clear(card);
+  if(next[0]!==cards[0]){lastTop=null;lag=0;lastFrame=0;}
+  cards=next;
+  schedule();
  }
- function schedule(){if(!frame)frame=requestAnimationFrame(update);}
- window.addEventListener('scroll',schedule,{passive:true,capture:true});
- window.addEventListener('resize',schedule,{passive:true});
- window.visualViewport?.addEventListener('resize',schedule);
- window.visualViewport?.addEventListener('scroll',schedule);
- touch.addEventListener('change',schedule);reduced.addEventListener('change',schedule);
- document.addEventListener('visibilitychange',schedule);
- new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-page']});
- schedule();
+ function update(now:number){
+  frame=0;
+  if(!touch.matches||reduced.matches||document.hidden||!cards.length)return;
+  const viewport=window.visualViewport;
+  const top=viewport?.offsetTop||0,height=viewport?.height||window.innerHeight;
+  const center=top+height*.48;
+  // Measure the stationary card shells, even on browsers that dispatch
+  // scroll events late during native touch/momentum scrolling.
+  const rects=cards.map(card=>card.getBoundingClientRect());
+  const currentTop=rects[0].top-top;
+  const dt=Math.max(8,Math.min(50,lastFrame?now-lastFrame:16));
+  const delta=lastTop===null?0:currentTop-lastTop;
+  lastTop=currentTop;lastFrame=now;
+  if(Math.abs(delta)>.1)until=now+300;
+  // A trailing spring follows real scroll speed, never taps. Opposing
+  // columns swing in as cards travel toward the center of the screen.
+  const target=Math.max(-70,Math.min(70,-delta*100/dt));
+  lag+=(target-lag)*Math.min(1,dt/65);
+  if(Math.abs(lag)<.15)lag=0;
+  for(let index=0;index<cards.length;index++){
+   const card=cards[index],rect=rects[index];
+   const relative=Math.max(-1,Math.min(1,(rect.top+rect.height/2-center)/Math.max(height*.49,1)));
+   const side=rect.left+rect.width/2<window.innerWidth/2?-1:1;
+   const edge=Math.pow(Math.abs(relative),.85),sign=relative<0?-1:1;
+   const x=side*edge*Math.min(34,rect.width*.21);
+   const y=sign*edge*Math.min(112,height*.17)+lag;
+   const scale=1-edge*.27;
+   const tilt=side*(sign*edge*13+lag*.075);
+   const values={x:x.toFixed(2)+'px',y:y.toFixed(2)+'px',scale:scale.toFixed(4),tilt:tilt.toFixed(2)+'deg'};
+   for(const [key,value] of Object.entries(values)){
+    const property='--pip-mobile-scroll-'+key;
+    if(card.style.getPropertyValue(property)!==value)card.style.setProperty(property,value);
+   }
+   card.classList.toggle('pip-scroll-keyboard-focus',keyboard&&card.contains(document.activeElement));
+  }
+  if(trackingTouch||now<until||Math.abs(lag)>.15)schedule();
+ }
+ function schedule(){if(!frame&&cards.length)frame=requestAnimationFrame(update);}
+ function scrollActivity(){until=performance.now()+350;schedule();}
+ // Touch movement also starts a frame loop on iOS; nothing is prevented,
+ // and native scrolling, momentum and card click handlers are preserved.
+ window.addEventListener('scroll',scrollActivity,{passive:true,capture:true});
+ window.addEventListener('touchstart',()=>{trackingTouch=cards.length>0;keyboard=false;schedule();},{passive:true});
+ window.addEventListener('touchmove',scrollActivity,{passive:true});
+ const endTouch=()=>{trackingTouch=false;until=performance.now()+500;schedule();};
+ window.addEventListener('touchend',endTouch,{passive:true});
+ window.addEventListener('touchcancel',endTouch,{passive:true});
+ window.addEventListener('keydown',e=>{if(e.key==='Tab'){keyboard=true;schedule();}});
+ window.addEventListener('pointerdown',()=>{keyboard=false;schedule();},{passive:true});
+ window.addEventListener('resize',refresh,{passive:true});
+ window.visualViewport?.addEventListener('resize',scrollActivity);
+ window.visualViewport?.addEventListener('scroll',scrollActivity);
+ touch.addEventListener('change',refresh);reduced.addEventListener('change',refresh);
+ document.addEventListener('visibilitychange',refresh);
+ new MutationObserver(refresh).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-page']});
+ refresh();
 }
 
 export function installScrollEffects(){

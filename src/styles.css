@@ -915,7 +915,7 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
    Keep the flip transform separate. Focused or flipped cards remain steady;
    a touch held during scrolling must not suppress the animation. */
 @media (prefers-reduced-motion:no-preference) and (any-pointer:coarse), (prefers-reduced-motion:no-preference) and (max-width:600px){
- .experiment-3d[data-page="Chores"] .chore-card-shell:not(.is-flipped):not(:has(:focus-visible))>.chore-flip-inner{
+ .experiment-3d[data-page="Chores"] .chore-card-shell:not(.is-flipped):not(.pip-scroll-keyboard-focus)>.chore-flip-inner{
   translate:var(--pip-mobile-scroll-x,0px) var(--pip-mobile-scroll-y,0px);
   scale:var(--pip-mobile-scroll-scale,1);
   rotate:var(--pip-mobile-scroll-tilt,0deg);
