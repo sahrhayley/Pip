@@ -943,4 +943,19 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] :is(.child-chore-group:not(.reward-child-group),.completed-chore-section,.task-section.shared-chore-section){
  background:none;border:0;border-radius:0;box-shadow:none;padding:0;
 }
-.experiment-3d[data-dashboard="parent"][data-page="Chores"] .child-chore-group:not(.reward-child-group)>h3{padding-bottom:10px;}
+.experiment-3d[data-dashboard="parent"][data-page="Chores"] .child-chore-group:not(.reward-child-group)>h3{
+ font-size:clamp(30px,6.5vw,40px);
+ font-weight:900;
+ line-height:1.15;
+ letter-spacing:-.035em;
+ color:color-mix(in srgb,var(--pip-primary,#8250b8) 48%,#211a32);
+ gap:12px;
+ padding:8px 0 14px;
+ margin:0 0 18px;
+ border-bottom:3px solid color-mix(in srgb,var(--pip-primary,#8250b8) 55%,transparent);
+ text-shadow:0 1px 2px #ffffff55;
+}
+.experiment-3d[data-dashboard="parent"][data-page="Chores"] .child-chore-group:not(.reward-child-group)>h3 .child-group-avatar{
+ font-size:32px;
+ flex-shrink:0;
+}
