@@ -1,4 +1,5 @@
 import React,{useState,useEffect} from 'react';
+import InflatedText from './InflatedText';
 const fonts=[
   {
     "id": "liquid",
@@ -79,10 +80,10 @@ export default function FontExperiment(){
    <select id="pip-lab-target" value={target} onChange={e=>setTarget(e.target.value as Target)}>
     <option value="display">Headings and names</option><option value="body">Regular text</option><option value="both">Both</option>
    </select>
-   <div className="pip-font-lab-sample" style={{fontFamily:sample||'Fredoka'}}><span>Soft 3D Aa 123</span></div>
+   <div className="pip-font-lab-sample" style={{fontFamily:sample||'Fredoka'}}><InflatedText text="Soft 3D Aa 123"/></div>
    <p role="status">{status}</p>
    <button type="button" className="pip-font-lab-reset" onClick={()=>{setSelected('original');setTarget('display');}}>Reset fonts</button>
   </div>}
-  <button type="button" className="pip-font-lab-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Close font test':'Font test · 3D'}</button>
+  <button type="button" className="pip-font-lab-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Close font test':'Font test · Puffy'}</button>
  </aside>;
 }
