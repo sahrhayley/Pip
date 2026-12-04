@@ -5,3 +5,5 @@ Cherry Bomb One is the initial display font; DynaPuff is the alternate. Both are
 Use Font test to compare fonts or reset to Fredoka and Nunito. Liquid and Gouttes are optional local previews: redistribution licensing is unverified, so those two still require npm run fonts:setup with their original ZIPs. No runtime external font requests.
 
 Forced-colors mode disables the decorative lighting for readability. Names remain real accessible text, and the emoji is not filtered.
+
+Cherry Bomb One and DynaPuff now have direct local @font-face declarations. Cherry Bomb One is the default display face even before the preview selector initializes. The selector can explicitly restore Fredoka. The parent Chores name uses a larger font size to compensate for Cherry Bomb One's smaller x-height, and uses the tuned surface filter without a duplicate text layer.

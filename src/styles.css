@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@font-face{font-family:"Cherry Bomb One";src:url("./fonts/CherryBombOne-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap;}
+@font-face{font-family:"DynaPuff";src:url("./fonts/DynaPuff.ttf") format("truetype");font-style:normal;font-weight:400 700;font-display:swap;}
 /* Bundled variable fonts. Vite resolves these local assets for every deployment. */
 @font-face{font-family:"Fredoka";src:url("./fonts/Fredoka.ttf") format("truetype");font-style:normal;font-weight:300 700;font-display:swap;}
 @font-face{font-family:"Nunito";src:url("./fonts/Nunito.ttf") format("truetype");font-style:normal;font-weight:200 1000;font-display:swap;}
@@ -635,7 +637,7 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .chore-fitted-text{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;}
 .chore-fitted-text>span{display:block;flex:none;width:100%;min-width:0;line-height:1.15;overflow-wrap:anywhere;white-space:normal;}
 .illustrated-chore-card .chore-flip-front .task-card strong.chore-front-title{
- width:100%;height:100%;font-family:var(--pip-test-display,"Fredoka"),"Fredoka","Nunito",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
+ width:100%;height:100%;font-family:var(--pip-test-display,"Cherry Bomb One"),"Fredoka","Nunito",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
  font-size:52px;line-height:1.12;font-weight:750;
 }
 .chore-reward-box{
@@ -948,8 +950,8 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
  background:none;border:0;border-radius:0;box-shadow:none;padding:0;
 }
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .child-chore-group:not(.reward-child-group)>h3{
- font-size:clamp(24px,5.5vw,32px);
- font-family:var(--pip-test-display,"Fredoka"),"Fredoka","Nunito",ui-rounded,system-ui,sans-serif;
+ font-size:clamp(34px,7vw,38px);
+ font-family:var(--pip-test-display,"Cherry Bomb One"),"Fredoka","Nunito",ui-rounded,system-ui,sans-serif;
  font-weight:700;
  line-height:1.2;
  letter-spacing:.01em;
@@ -962,15 +964,15 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 /* Compact nameplate; the glyph surface is lit by the SVG height-field filter. */
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-child-name{
  display:inline-grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;min-width:0;max-width:100%;align-items:center;
- padding:6px 12px 11px;border-radius:16px;
+ padding:5px 12px 9px;border-radius:16px;
  background:radial-gradient(ellipse at 22% 0%,#ffffff16,transparent 68%),linear-gradient(155deg,color-mix(in srgb,var(--pip-primary,#8250b8) 85%,#39234c),color-mix(in srgb,var(--pip-primary,#8250b8) 70%,#342044));
  box-shadow:0 6px 10px -3px #2a154a65,inset 0 1px 3px #fff5;
  font-weight:700;overflow-wrap:anywhere;text-align:center;
 }
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-name-face{
- grid-area:1/1;min-width:0;overflow-wrap:anywhere;position:relative;
- color:color-mix(in srgb,var(--pip-bg,#faf3ff) 70%,white);
- font-weight:700;
+ grid-area:1/1;display:inline-block;min-width:0;overflow-wrap:anywhere;position:relative;
+ color:color-mix(in srgb,var(--pip-bg,#faf3ff) 68%,#fff0fc);
+ font-weight:400;
  background:none;-webkit-text-fill-color:currentColor;text-shadow:none;
  filter:url(#pip-puffy-surface);
 }
@@ -995,7 +997,7 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 }
 
 /* Rounded type experiment: readable Nunito body, softly rounded Fredoka display. */
-.pip-shell :is(h1,h2,h3,.balance-metric-label,.balance-metric-amount,.task-card strong,.chore-flip-top strong){font-family:var(--pip-test-display,"Fredoka"),"Fredoka","Nunito",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;}
+.pip-shell :is(h1,h2,h3,.balance-metric-label,.balance-metric-amount,.task-card strong,.chore-flip-top strong){font-family:var(--pip-test-display,"Cherry Bomb One"),"Fredoka","Nunito",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;}
 .pip-shell :is(h1,h2,h3,.balance-metric-label,.balance-metric-amount,.task-card strong,.chore-flip-top strong){font-weight:700;}
 
 /* Development-only type lab. Controls keep their original readable font. */

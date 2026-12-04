@@ -25,20 +25,19 @@ const fonts=[
     "format": "truetype"
   }
 ] as const;
-// Resolve bundled files through Vite, including non-root deployments.
-const bundledFonts:Record<string,string>={
- 'dynapuff':new URL('./fonts/DynaPuff.ttf',import.meta.url).href,
- 'cherry-bomb-one':new URL('./fonts/CherryBombOne-Regular.ttf',import.meta.url).href,
-};
+// The bundled fonts are also declared in CSS, so they work on first paint.
+const bundledFonts:Record<string,string>={'dynapuff':'DynaPuff','cherry-bomb-one':'Cherry Bomb One'};
 type Target='display'|'body'|'both';
 const loaded=new Map<string,Promise<string>>();
 function loadFont(id:string){
  const font=fonts.find(f=>f.id===id);
  if(!font)return Promise.resolve('');
+ const bundled=bundledFonts[id];
+ if(bundled)return document.fonts.load('400 34px "'+bundled+'"').then(faces=>{if(!faces.length)throw new Error('Bundled font missing');return '"'+bundled+'"';});
  if(!loaded.has(id)){
   const family='PipTest_'+id.replace(/-/g,'_');
   const promise=(async()=>{
-   const url=bundledFonts[id]??'/__pip-fonts/'+encodeURIComponent(font.file);
+   const url='/__pip-fonts/'+encodeURIComponent(font.file);
    const face=new FontFace(family,'url("'+url+'") format("'+font.format+'")',{weight:id==='dynapuff'?'400 700':'400'});
    await face.load();document.fonts.add(face);return family;
   })().catch(error=>{loaded.delete(id);throw error;});
@@ -54,8 +53,9 @@ export default function FontExperiment(){
  const [sample,setSample]=useState('');
  useEffect(()=>{
   let current=true;const root=document.documentElement;
-  root.style.removeProperty('--pip-test-display');root.style.removeProperty('--pip-test-body');setSample('');
+  root.style.setProperty('--pip-test-display','"Fredoka"');root.style.setProperty('--pip-test-body','"Nunito"');setSample('');
   if(selected==='original'){setStatus('Original Pip fonts.');return;}
+  if(selected==='cherry-bomb-one'&&(target==='display'||target==='both'))root.style.setProperty('--pip-test-display','"Cherry Bomb One"');
   setStatus('Loading local font...');
   void loadFont(selected).then(family=>{
    if(!current)return;
@@ -83,6 +83,6 @@ export default function FontExperiment(){
    <p role="status">{status}</p>
    <button type="button" className="pip-font-lab-reset" onClick={()=>{setSelected('original');setTarget('display');}}>Reset fonts</button>
   </div>}
-  <button type="button" className="pip-font-lab-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Close font test':'Font test'}</button>
+  <button type="button" className="pip-font-lab-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Close font test':'Font test · 3D'}</button>
  </aside>;
 }
