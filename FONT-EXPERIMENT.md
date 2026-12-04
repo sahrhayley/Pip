@@ -1,5 +1,7 @@
-# Personal font experiment
+# Soft 3D lettering experiment
 
-DynaPuff and Cherry Bomb One replace the previous blocky, outlined and textured fonts. Both are bundled in src/fonts with their original SIL Open Font License 1.1 notices, and use local assets through Vite. DynaPuff is the default experimental display font. The rounded font shapes are not intrinsically 3D; the existing child nameplate depth layers create the dimensional effect. Nunito remains the body font unless changed in Font test.
+Cherry Bomb One is the initial display font; DynaPuff is the alternate. Both are stored locally under src/fonts with their OFL licenses. Parent chore names and the font-lab sample use a local SVG lighting filter which computes a smooth height field from glyph alpha, adds directional diffuse and specular lighting, then a soft cast shadow. This creates illuminated, inflated-looking lettering rather than stacked text shadows. It is a rendered text treatment, not an intrinsically three-dimensional font file. Regular app text remains Nunito by default.
 
-Use Font test to compare the two bundled fonts or reset to Fredoka and Nunito. Liquid and Gouttes remain optional private local previews: redistribution licensing is unverified, so only those two require the existing npm run fonts:setup command with the original ZIPs. No runtime font downloads. Login codes remain monospaced. Experiment controls appear only in development mode.
+Use Font test to compare fonts or reset to Fredoka and Nunito. Liquid and Gouttes are optional local previews: redistribution licensing is unverified, so those two still require npm run fonts:setup with their original ZIPs. No runtime external font requests.
+
+Forced-colors mode disables the decorative lighting for readability. Names remain real accessible text, and the emoji is not filtered.

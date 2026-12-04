@@ -959,31 +959,23 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
  margin:0 0 18px;
  border:0;
 }
-/* A candy-like nameplate with separate, rounded face and extrusion layers.
-   The bright letters are the foreground, rather than outlined text. */
+/* Compact nameplate; the glyph surface is lit by the SVG height-field filter. */
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-child-name{
- --name-side:color-mix(in srgb,var(--pip-primary,#8250b8) 58%,#291638);
  display:inline-grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;min-width:0;max-width:100%;align-items:center;
  padding:6px 12px 11px;border-radius:16px;
  background:radial-gradient(ellipse at 22% 0%,#ffffff16,transparent 68%),linear-gradient(155deg,color-mix(in srgb,var(--pip-primary,#8250b8) 85%,#39234c),color-mix(in srgb,var(--pip-primary,#8250b8) 70%,#342044));
  box-shadow:0 6px 10px -3px #2a154a65,inset 0 1px 3px #fff5;
  font-weight:700;overflow-wrap:anywhere;text-align:center;
 }
-.experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-child-name :is(.chore-name-depth,.chore-name-face){
- grid-area:1/1;min-width:0;overflow-wrap:anywhere;
-}
-.experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-name-depth{
- color:var(--name-side);
- text-shadow:0 1px 0 var(--name-side),0 2px 0 var(--name-side),0 3px 0 var(--name-side),0 4px 1px var(--name-side),1px 5px 4px #20112c70;
-}
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-name-face{
- position:relative;color:white;
- background:linear-gradient(180deg,#fff 18%,#fff 54%,color-mix(in srgb,var(--pip-bg,#faf3ff) 90%,var(--pip-primary,#8250b8)) 100%);
- background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+ grid-area:1/1;min-width:0;overflow-wrap:anywhere;position:relative;
+ color:color-mix(in srgb,var(--pip-bg,#faf3ff) 70%,white);
+ font-weight:700;
+ background:none;-webkit-text-fill-color:currentColor;text-shadow:none;
+ filter:url(#pip-puffy-surface);
 }
 @media(forced-colors:active){
- .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-name-depth{visibility:hidden;}
- .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-name-face{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText;}
+ .experiment-3d[data-dashboard="parent"][data-page="Chores"] .chore-name-face{color:CanvasText;filter:none;}
 }
 .experiment-3d[data-dashboard="parent"][data-page="Chores"] .child-chore-group:not(.reward-child-group)>h3 .child-group-avatar{
  display:inline-flex;
@@ -1016,3 +1008,8 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 .pip-font-lab-panel p{font:600 12px/1.4 "Nunito",system-ui,sans-serif;margin:8px 0;}
 .pip-font-lab-sample{font-size:23px;overflow-wrap:anywhere;margin:12px 0;}
 .pip-font-lab-panel .pip-font-lab-reset{background:#f0e9fa;color:#38244e;border:0;border-radius:10px;padding:7px 10px;}
+
+/* Compare the same soft, illuminated treatment in the type lab. */
+.pip-font-lab-sample{background:#76509a;color:#ffe9fc;border-radius:14px;padding:12px 14px 15px;font-size:28px;font-weight:700;line-height:1.3;}
+.pip-font-lab-sample>span{display:inline-block;filter:url(#pip-puffy-surface);}
+@media(forced-colors:active){.pip-font-lab-sample>span{filter:none;color:CanvasText;}}

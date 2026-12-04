@@ -48,7 +48,7 @@ function loadFont(id:string){
 }
 export default function FontExperiment(){
  const [open,setOpen]=useState(false);
- const [selected,setSelected]=useState('dynapuff');
+ const [selected,setSelected]=useState('cherry-bomb-one');
  const [target,setTarget]=useState<Target>('display');
  const [status,setStatus]=useState('');
  const [sample,setSample]=useState('');
@@ -79,7 +79,7 @@ export default function FontExperiment(){
    <select id="pip-lab-target" value={target} onChange={e=>setTarget(e.target.value as Target)}>
     <option value="display">Headings and names</option><option value="body">Regular text</option><option value="both">Both</option>
    </select>
-   <div className="pip-font-lab-sample" style={{fontFamily:sample||'Fredoka'}}>Aa Bb 123 ★</div>
+   <div className="pip-font-lab-sample" style={{fontFamily:sample||'Fredoka'}}><span>Soft 3D Aa 123</span></div>
    <p role="status">{status}</p>
    <button type="button" className="pip-font-lab-reset" onClick={()=>{setSelected('original');setTarget('display');}}>Reset fonts</button>
   </div>}
