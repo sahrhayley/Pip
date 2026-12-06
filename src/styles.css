@@ -1005,3 +1005,13 @@ button.close-modal:not(.pip-action-button)::after{display:none!important;animati
 /* Rounded type experiment: readable Nunito body, softly rounded Fredoka display. */
 .pip-shell :is(h1,h2,h3,.balance-metric-label,.balance-metric-amount,.task-card strong,.chore-flip-top strong){font-family:"Fredoka","Nunito",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;}
 .pip-shell :is(h1,h2,h3,.balance-metric-label,.balance-metric-amount,.task-card strong,.chore-flip-top strong){font-weight:700;}
+
+/* Pip fonts: retained for future use; Delius is the active site font. */
+@font-face{font-family:"Coming Soon";src:url("./fonts/ComingSoon-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;}
+@font-face{font-family:"Delius";src:url("./fonts/Delius-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;}
+@font-face{font-family:"Shadows Into Light Two";src:url("./fonts/ShadowsIntoLightTwo-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;}
+@font-face{font-family:"Crafty Girls";src:url("./fonts/CraftyGirls-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;}
+@font-face{font-family:"Happy Monkey";src:url("./fonts/HappyMonkey-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;}
+@font-face{font-family:"Pip Pillow";src:url("./fonts/Pip-Pillow.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
+:root,body *:not(.pip-header h1):not(.pip-header h1 *){font-family:"Delius",ui-rounded,"Segoe UI",system-ui,sans-serif!important;}
+.pip-header h1,.pip-header h1 *{font-family:ui-rounded,"Segoe UI",system-ui,sans-serif!important;}
