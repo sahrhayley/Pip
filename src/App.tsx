@@ -1305,7 +1305,7 @@ function RainbowDumpling({ volume, profileId }: { volume: number; profileId: str
       <p
         style={{
           margin: '0',
-          fontSize: 20,
+          fontSize: 20, // TEXT SIZE: Dumpling game click counter
           fontWeight: 800,
           textAlign: 'center',
           color: 'var(--pip-primary,#8250b8)',
@@ -1512,7 +1512,7 @@ function FittedChoreText({
   text,
   className,
   as = 'span',
-  min = 9,
+  min = 9, // TEXT SIZE: Auto-fit chore text minimum size in pixels
 }: {
   text: string;
   className: string;
@@ -1531,7 +1531,7 @@ function FittedChoreText({
         height = box.clientHeight;
       if (!width || !height) return;
       const style = getComputedStyle(box),
-        max = parseFloat(style.fontSize) || 20;
+        max = parseFloat(style.fontSize) || 20; // TEXT SIZE: Auto-fit chore text fallback maximum in pixels
       const availableWidth =
         width - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
       const availableHeight =
@@ -1539,7 +1539,7 @@ function FittedChoreText({
       // Start at the largest intended size for this particular field.
       // Measure actual wrapped text, not character count or a shared font size.
       const fits = (size: number) => {
-        content.style.fontSize = size + 'px';
+        content.style.fontSize = size + 'px'; // TEXT SIZE: Auto-fit chore text measurement (dynamic)
         return (
           content.scrollHeight <= availableHeight + 0.5 &&
           content.scrollWidth <= availableWidth + 0.5
@@ -1555,7 +1555,7 @@ function FittedChoreText({
         if (fits(size)) low = size;
         else high = size - 1;
       }
-      content.style.fontSize = low + 'px';
+      content.style.fontSize = low + 'px'; // TEXT SIZE: Auto-fit chore text final fitted size (dynamic)
     };
     fit();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
@@ -2037,7 +2037,7 @@ function ChildAccess({
             ) : (
               <div className="picture-slots" aria-label="Child picture password">
                 {revealed.map((p, i) => (
-                  <span key={i} style={{ fontSize: 30, width: 42 }}>
+                  <span key={i} style={{ fontSize: 30, /* TEXT SIZE: Revealed child picture password emoji */ width: 42 }}>
                     {p}
                   </span>
                 ))}
