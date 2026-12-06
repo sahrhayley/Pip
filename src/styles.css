@@ -99,7 +99,7 @@ button:disabled {
   margin-bottom: 12px;
 }
 .pip-header h1 {
-  font-size: calc(44px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-logo)); /* TEXT SIZE: Pip logo */
+  font-size: calc(44px * var(--text-all) * var(--pip-text-screen) * var(--text-logo)); /* TEXT SIZE: Pip logo */
   font-weight: 900;
   line-height: 1;
   letter-spacing: -2px;
