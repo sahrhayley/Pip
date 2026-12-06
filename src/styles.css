@@ -32,7 +32,7 @@
 }
 button {
   cursor: pointer;
-  font: inherit;
+  font: inherit; /* TEXT SIZE: Default button text (inherits) */
 }
 button:focus-visible {
   outline: 3px solid #713eaa;
@@ -54,7 +54,7 @@ button:disabled {
   margin-bottom: 12px;
 }
 .pip-header h1 {
-  font-size: 44px;
+  font-size: 44px; /* TEXT SIZE: Pip logo */
   font-weight: 900;
   line-height: 1;
   letter-spacing: -2px;
@@ -64,12 +64,12 @@ button:disabled {
   color: #9857b9;
 }
 .pip-header p {
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Header subtitle */
   color: #716d85;
   margin-top: 6px;
 }
 h2 {
-  font-size: 23px;
+  font-size: 23px; /* TEXT SIZE: Default section headings */
   font-weight: 800;
   line-height: 1.25;
 }
@@ -77,7 +77,7 @@ p {
   color: #625e74;
 }
 .avatar {
-  font-size: 32px;
+  font-size: 32px; /* TEXT SIZE: Header profile emoji */
   background: white;
   border: 2px solid #ead9f4;
   border-radius: 20px;
@@ -85,7 +85,7 @@ p {
   box-shadow: 0 3px 0 #ead9f4;
 }
 .notice {
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Notice text */
   color: #716d85;
   margin: 10px 0 16px;
 }
@@ -103,7 +103,7 @@ p {
   position: absolute;
   right: 8px;
   top: -35px;
-  font-size: 180px;
+  font-size: 180px; /* TEXT SIZE: Hero decorative star */
   line-height: 1;
   color: #ffffff12;
   pointer-events: none;
@@ -121,30 +121,30 @@ p {
   width: 76px;
   height: 76px;
   flex-shrink: 0;
-  font-size: 46px;
+  font-size: 46px; /* TEXT SIZE: Hero profile emoji */
   background: #ffffff26;
   border-radius: 24px;
   border: 2px solid #ffffff40;
 }
 .greeting small {
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Greeting small text */
   font-weight: 600;
   color: #f0eaff;
 }
 
 /* Greeting headings */
 .greeting h2 {
-  font-size: clamp(24px,5vw,38px);
+  font-size: clamp(24px,5vw,38px); /* TEXT SIZE: Greeting heading */
   margin: 3px 0;
 }
 
 /* Kids' Home greeting, e.g. “Good afternoon, Nox!” */
 [data-dashboard='child'][data-page='Home'] .greeting h2 {
-  font-size: clamp(24px,5vw,38px);
+  font-size: clamp(24px,5vw,38px); /* TEXT SIZE: Child Home greeting heading */
 }
 
 .greeting p {
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Greeting description */
   color: #f0eaff;
 }
 .balance-grid {
@@ -166,14 +166,14 @@ p {
   border-radius: 20px;
 }
 .balance-grid span {
-  font-size: 23px;
+  font-size: 23px; /* TEXT SIZE: Balance icons */
 }
 .balance-grid small {
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Balance labels */
   color: white;
 }
 .balance-grid strong {
-  font-size: 32px;
+  font-size: 32px; /* TEXT SIZE: Balance numbers */
   font-weight: 850;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -201,7 +201,7 @@ p {
   font-weight: 750;
 }
 .progress-card span {
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Progress card caption */
   color: #716d85;
 }
 progress {
@@ -239,7 +239,7 @@ progress::-moz-progress-bar {
 .section-heading button,
 .reward-preview button {
   color: #713eaa;
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Section and reward preview buttons */
   font-weight: 750;
   white-space: nowrap;
 }
@@ -267,11 +267,11 @@ progress::-moz-progress-bar {
   transform: translateY(-2px);
 }
 .task-icon {
-  font-size: 38px;
+  font-size: 38px; /* TEXT SIZE: Task emoji */
   line-height: 1.1;
 }
 .task-card strong {
-  font-size: 17px;
+  font-size: 17px; /* TEXT SIZE: Task title */
   font-weight: 800;
   line-height: 1.2;
 }
@@ -279,7 +279,7 @@ progress::-moz-progress-bar {
   background: white;
   color: #197a38;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Points badge */
   padding: 5px 11px;
   border-radius: 99px;
   display: inline-block;
@@ -293,17 +293,17 @@ progress::-moz-progress-bar {
   gap: 14px;
 }
 .reward-preview > span {
-  font-size: 36px;
+  font-size: 36px; /* TEXT SIZE: Reward preview emoji */
 }
 .reward-preview > div {
   flex: 1;
 }
 .reward-preview h2 {
-  font-size: 18px;
+  font-size: 18px; /* TEXT SIZE: Reward preview heading */
   margin-bottom: 4px;
 }
 .reward-preview p {
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Reward preview description */
 }
 .goal-intro {
   margin-top: 8px;
@@ -315,7 +315,7 @@ progress::-moz-progress-bar {
   margin-top: 14px;
 }
 .emoji-grid button {
-  font-size: 30px;
+  font-size: 30px; /* TEXT SIZE: Emoji grid buttons */
   padding: 10px;
   background: #f3e7fa;
   border-radius: 14px;
@@ -343,11 +343,11 @@ nav button {
   padding: 8px;
   border-radius: 15px;
   font-weight: 750;
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Bottom navigation labels */
   color: #77738b;
 }
 nav span {
-  font-size: 24px;
+  font-size: 24px; /* TEXT SIZE: Bottom navigation icons */
 }
 nav button[aria-current] {
   background: #f2e6fa;
@@ -375,12 +375,12 @@ nav button[aria-current] {
   position: absolute;
   right: 12px;
   top: 8px;
-  font-size: 28px;
+  font-size: 28px; /* TEXT SIZE: Modal close symbol */
   color: #716d85;
   padding: 4px 10px;
 }
 .modal-icon {
-  font-size: 64px;
+  font-size: 64px; /* TEXT SIZE: Modal emoji */
   border-radius: 22px;
   padding: 22px;
   margin: 14px 0 18px;
@@ -428,7 +428,7 @@ nav button[aria-current] {
     flex-wrap: wrap;
   }
   .section-heading h2 {
-    font-size: 19px;
+    font-size: 19px; /* TEXT SIZE: Section heading — (max-width: 380px) */
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -564,7 +564,7 @@ body:has(.themed-shell) {
   border-radius: 10px;
   background: white;
   color: #25233c;
-  font-size: 16px;
+  font-size: 16px; /* TEXT SIZE: Form inputs and dropdowns */
 }
 .item-form input[type='color'] {
   height: 44px;
@@ -583,7 +583,7 @@ body:has(.themed-shell) {
   color: white;
   border-radius: 20px;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Parent account indicator */
   font-weight: 700;
 }
 .profile-section h2 {
@@ -613,7 +613,7 @@ body:has(.themed-shell) {
   border-bottom: 1px solid #00000012;
 }
 .manage-row p {
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Manage row description */
 }
 .form-actions {
   display: flex;
@@ -646,7 +646,7 @@ body:has(.themed-shell) {
   display: flex;
   gap: 8px;
   justify-content: center;
-  font-size: 25px;
+  font-size: 25px; /* TEXT SIZE: Picture password slots */
   color: #8250b8;
 }
 .picture-slots span {
@@ -696,10 +696,10 @@ body:has(.themed-shell) {
   margin-top: 8px;
 }
 .hero .lifetime {
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Lifetime balance text */
 }
 .hero .balance-grid strong {
-  font-size: clamp(19px, 4.5vw, 32px);
+  font-size: clamp(19px, 4.5vw, 32px); /* TEXT SIZE: Hero balance numbers */
   overflow-wrap: anywhere;
 }
 .login-code {
@@ -734,7 +734,7 @@ body:has(.themed-shell) {
   place-items: center;
   width: 70px;
   height: 70px;
-  font-size: 38px;
+  font-size: 38px; /* TEXT SIZE: Profile artwork emoji */
   border-radius: 20px;
   background: #fff8;
 }
@@ -743,7 +743,7 @@ body:has(.themed-shell) {
   height: 28px;
   object-fit: cover;
   border-radius: 8px;
-  font-size: 24px;
+  font-size: 24px; /* TEXT SIZE: Navigation artwork emoji */
   line-height: 28px;
 }
 .modal-icon img {
@@ -766,12 +766,12 @@ body:has(.themed-shell) {
     padding-right: 12px;
   }
   .task-card .add-item {
-    font-size: 12px;
+    font-size: 12px; /* TEXT SIZE: Task add button — (max-width: 480px) */
     padding: 8px 5px;
     margin: 0;
   }
   .child-selector .add-item {
-    font-size: 13px;
+    font-size: 13px; /* TEXT SIZE: Child selector add button — (max-width: 480px) */
   }
   .hero .balance-grid {
     gap: 8px;
@@ -784,7 +784,7 @@ body:has(.themed-shell) {
 }
 .picture-picker .emoji-grid button {
   min-height: 58px;
-  font-size: clamp(28px, 8vw, 40px);
+  font-size: clamp(28px, 8vw, 40px); /* TEXT SIZE: Picture password emoji grid */
   padding: 8px 2px;
 }
 .picture-picker .picture-slots {
@@ -799,7 +799,7 @@ body:has(.themed-shell) {
   border: 2px dashed #c9a7df;
   border-radius: 13px;
   background: #faf3ff;
-  font-size: 22px;
+  font-size: 22px; /* TEXT SIZE: Selected picture password emoji */
   font-weight: 800;
 }
 .picture-picker .picture-slots span.filled {
@@ -819,7 +819,7 @@ body:has(.themed-shell) {
   padding: 0 6px;
 }
 .assignment-options p {
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Assignment options description */
   margin: 4px 0 10px;
 }
 .assignment-options .toggle-row {
@@ -856,7 +856,7 @@ body:has(.themed-shell) {
   padding: 4px;
   background: var(--pip-bg, #faf3ff);
   border-radius: 12px;
-  font-size: 30px;
+  font-size: 30px; /* TEXT SIZE: Current emoji selection */
   overflow-wrap: anywhere;
 }
 .emoji-chooser-trigger {
@@ -875,7 +875,7 @@ body:has(.themed-shell) {
   gap: 5px;
 }
 .emoji-chooser-tabs button {
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Emoji chooser tab labels */
   font-weight: 700;
   padding: 6px 8px;
   border-radius: 9px;
@@ -893,15 +893,15 @@ body:has(.themed-shell) {
   min-width: 0;
   min-height: 48px;
   padding: 5px 0;
-  font-size: 28px;
+  font-size: 28px; /* TEXT SIZE: Emoji chooser grid */
   background: var(--pip-bg, #faf3ff);
 }
 .emoji-chooser-custom {
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Custom emoji label */
   margin-top: 12px;
 }
 .emoji-chooser-custom input {
-  font-size: 16px;
+  font-size: 16px; /* TEXT SIZE: Custom emoji input */
 }
 
 .emoji-chooser-panel .emoji-grid {
@@ -923,7 +923,7 @@ body:has(.themed-shell) {
   border-radius: 999px;
   background: color-mix(in srgb, var(--pip-primary, #8250b8) 12%, white);
   color: var(--speak-color);
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Read aloud button */
   font-weight: 800;
   line-height: 1.2;
   transition:
@@ -1005,7 +1005,7 @@ body:has(.themed-shell) {
   border-radius: 16px;
 }
 .voice-settings > p {
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Voice settings description */
   margin-bottom: 12px;
 }
 .voice-settings .item-form input[type='range'] {
@@ -1444,7 +1444,7 @@ body:has(.themed-shell) {
   padding: 5px 10px;
   background: var(--pip-bg, #faf3ff);
   color: var(--pip-primary, #8250b8);
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Approval count badge */
   font-weight: 800;
 }
 .approval-filter {
@@ -1453,7 +1453,7 @@ body:has(.themed-shell) {
   gap: 6px;
   margin: 12px 0 16px;
   font-weight: 750;
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Approval filter label */
 }
 .approval-filter select {
   width: 100%;
@@ -1462,10 +1462,10 @@ body:has(.themed-shell) {
   padding: 10px 12px;
   background: white;
   color: #25233c;
-  font-size: 16px;
+  font-size: 16px; /* TEXT SIZE: Approval filter dropdown */
 }
 .approval-group {
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Approval group heading */
   font-weight: 800;
   color: var(--pip-primary, #8250b8);
   margin: 16px 0 4px;
@@ -1821,7 +1821,7 @@ input:is([type='checkbox'], [type='radio']):active {
   min-width: 0;
 }
 .chore-flip-top strong {
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Back of chore card title */
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1842,12 +1842,12 @@ input:is([type='checkbox'], [type='radio']):active {
 .chore-flip-status,
 .chore-flip-info small {
   margin: 0;
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Chore status and back details */
   line-height: 1.25;
   color: inherit;
 }
 .chore-flip-info .point-pill {
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Back of chore card points */
   padding: 3px 7px;
 }
 .chore-flip-actions {
@@ -1864,7 +1864,7 @@ input:is([type='checkbox'], [type='radio']):active {
   width: 100%;
   margin: 2px 0 4px;
   min-height: 40px;
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Complete chore button */
 }
 .chore-flip-actions .pip-action-content {
   padding: 7px 4px;
@@ -1877,7 +1877,7 @@ input:is([type='checkbox'], [type='radio']):active {
   width: 100%;
   min-height: 36px;
   max-width: 100%;
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Undo chore button */
   justify-content: center;
   padding: 5px !important;
   margin: 0 !important;
@@ -1927,16 +1927,16 @@ input:is([type='checkbox'], [type='radio']):active {
 }
 .family-balance-values small {
   color: #fff;
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Family balance labels */
 }
 .family-balance-values strong {
-  font-size: clamp(16px, 3vw, 22px);
+  font-size: clamp(16px, 3vw, 22px); /* TEXT SIZE: Family balance numbers */
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 .family-balance-card p {
   color: #fff;
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Family balance description */
 }
 .child-chore-group {
   margin: 14px 0 20px;
@@ -2129,11 +2129,11 @@ input:is([type='checkbox'], [type='radio']):active {
   border: 1px solid color-mix(in srgb, var(--pip-primary, #8250b8) 15%, white);
   background: color-mix(in srgb, var(--pip-bg, #faf3ff) 65%, white);
   color: #383249;
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Profile settings tabs */
   font-weight: 750;
 }
 .profile-settings-tabs > button > span:first-child {
-  font-size: 22px;
+  font-size: 22px; /* TEXT SIZE: Profile settings tab icons */
   line-height: 1.2;
 }
 .profile-settings-tabs > button[aria-selected='true'] {
@@ -2173,12 +2173,12 @@ input:is([type='checkbox'], [type='radio']):active {
     gap: 5px;
   }
   .profile-settings-tabs > button {
-    font-size: 11px;
+    font-size: 11px; /* TEXT SIZE: Profile settings tabs — (max-width: 480px) */
     min-height: 58px;
     padding: 8px 2px;
   }
   .profile-settings-tabs > button > span:first-child {
-    font-size: 19px;
+    font-size: 19px; /* TEXT SIZE: Profile settings tab icons — (max-width: 480px) */
   }
 }
 
@@ -2202,7 +2202,7 @@ button.pip-select-trigger:not(.pip-action-button) {
   );
   color: color-mix(in srgb, var(--pip-primary, #8250b8) 75%, #20172e);
   text-align: left;
-  font-size: 16px;
+  font-size: 16px; /* TEXT SIZE: Dropdown selected value */
   font-weight: 700;
 }
 .pip-select-value {
@@ -2256,7 +2256,7 @@ button.pip-select-trigger[aria-expanded='true'] {
   background-image: none;
   color: color-mix(in srgb, var(--pip-primary) 70%, #20172e);
   text-align: left;
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Dropdown options */
   font-weight: 650;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -2326,23 +2326,23 @@ button.pip-select-trigger[aria-expanded='true'] {
   overflow-wrap: anywhere;
 }
 .chore-flip-front .task-icon {
-  font-size: 42px;
+  font-size: 42px; /* TEXT SIZE: Chore front emoji */
 }
 .chore-flip-front .task-card strong,
 .chore-flip-top strong {
-  font-size: 20px;
+  font-size: 20px; /* TEXT SIZE: Chore front and back titles */
   line-height: 1.2;
   font-weight: 850;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 .chore-flip-front .task-card small {
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Chore front subtitle */
   line-height: 1.4;
 }
 .chore-flip-front .point-pill,
 .chore-flip-info .point-pill {
-  font-size: 15px;
+  font-size: 15px; /* TEXT SIZE: Chore front and back points */
   font-weight: 800;
   padding: 5px 9px;
   line-height: 1.25;
@@ -2358,12 +2358,12 @@ button.pip-select-trigger[aria-expanded='true'] {
   gap: 8px;
 }
 .chore-flip-status {
-  font-size: 17px;
+  font-size: 17px; /* TEXT SIZE: Chore status */
   font-weight: 750;
   line-height: 1.3;
 }
 .chore-flip-info small {
-  font-size: 15px;
+  font-size: 15px; /* TEXT SIZE: Chore back details */
   font-weight: 600;
   line-height: 1.3;
 }
@@ -2372,7 +2372,7 @@ button.pip-select-trigger[aria-expanded='true'] {
 }
 .chore-flip-actions .pip-action-button.complete-btn,
 .chore-flip-actions .undo-chore {
-  font-size: 15px;
+  font-size: 15px; /* TEXT SIZE: Complete and undo buttons */
   min-height: 44px;
 }
 .chore-flip-actions .pip-action-content {
@@ -2385,7 +2385,7 @@ button.pip-select-trigger[aria-expanded='true'] {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 21px;
+  font-size: 21px; /* TEXT SIZE: Child chore group heading */
   font-weight: 850;
   color: color-mix(in srgb, var(--pip-primary, #8250b8) 75%, #25233c);
   margin-bottom: 10px;
@@ -2397,7 +2397,7 @@ button.pip-select-trigger[aria-expanded='true'] {
   height: 38px;
   flex: 0 0 38px;
   border-radius: 13px;
-  font-size: 23px;
+  font-size: 23px; /* TEXT SIZE: Child group emoji */
   background: linear-gradient(
     145deg,
     #ffffffb5,
@@ -2408,7 +2408,7 @@ button.pip-select-trigger[aria-expanded='true'] {
     inset 0 1px 0 #fff9;
 }
 .child-chore-group > p {
-  font-size: 16px;
+  font-size: 16px; /* TEXT SIZE: Child chore group description */
   line-height: 1.5;
 }
 /* Child balance cards: sculpted glass, raised avatar, and a restrained glint. */
@@ -2472,7 +2472,7 @@ button.pip-select-trigger[aria-expanded='true'] {
   min-width: 0;
 }
 .family-balance-identity > strong {
-  font-size: 22px;
+  font-size: 22px; /* TEXT SIZE: Family balance child name */
   font-weight: 850;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -2484,7 +2484,7 @@ button.pip-select-trigger[aria-expanded='true'] {
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  font-size: 30px;
+  font-size: 30px; /* TEXT SIZE: Family balance child emoji */
   background: linear-gradient(145deg, #ffffff47, #ffffff12);
   border: 1px solid #ffffff66;
   box-shadow:
@@ -2506,18 +2506,18 @@ button.pip-select-trigger[aria-expanded='true'] {
   gap: 6px;
 }
 .family-balance-values small {
-  font-size: 15px;
+  font-size: 15px; /* TEXT SIZE: Family balance labels */
   line-height: 1.3;
   font-weight: 650;
   color: #fff;
 }
 .family-balance-values strong {
-  font-size: clamp(20px, 3.4vw, 29px);
+  font-size: clamp(20px, 3.4vw, 29px); /* TEXT SIZE: Family balance numbers */
   font-weight: 850;
   line-height: 1.12;
 }
 .family-balance-card p {
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Family balance description */
   font-weight: 600;
   line-height: 1.35;
   color: #fff;
@@ -2545,19 +2545,19 @@ button.pip-select-trigger[aria-expanded='true'] {
     inset 0 1px 1px #ffffff80;
 }
 .approval-row strong {
-  font-size: 18px;
+  font-size: 18px; /* TEXT SIZE: Approval row title */
   line-height: 1.3;
 }
 .approval-child,
 .approval-row p {
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Approval child name and details */
   line-height: 1.4;
 }
 .approval-filter {
-  font-size: 16px;
+  font-size: 16px; /* TEXT SIZE: Approval filter label */
 }
 .reward-preview p {
-  font-size: 16px;
+  font-size: 16px; /* TEXT SIZE: Reward preview description */
   line-height: 1.4;
 }
 @media (max-width: 550px) {
@@ -2575,7 +2575,7 @@ button.pip-select-trigger[aria-expanded='true'] {
   }
   .chore-flip-front .task-card strong,
   .chore-flip-top strong {
-    font-size: 18px;
+    font-size: 18px; /* TEXT SIZE: Chore front and back titles — (max-width: 550px) */
   }
   .chore-flip-back > .chore-flip-surface:not(.pip-action-button) {
     padding: 12px 8px 5px;
@@ -2637,15 +2637,15 @@ button.pip-select-trigger:not(.pip-action-button)::after,
 }
 
 .reward-child-group .goal-intro {
-  font-size: 16px;
+  font-size: 16px; /* TEXT SIZE: Reward child group introduction */
   font-weight: 700;
 }
 .reward-grid .task-card strong {
-  font-size: 20px;
+  font-size: 20px; /* TEXT SIZE: Reward card title */
   overflow-wrap: anywhere;
 }
 .reward-grid .point-pill {
-  font-size: 15px;
+  font-size: 15px; /* TEXT SIZE: Reward card points */
   white-space: normal;
   overflow-wrap: anywhere;
   max-width: 100%;
@@ -2654,7 +2654,7 @@ button.pip-select-trigger:not(.pip-action-button)::after,
   flex-wrap: wrap;
 }
 .reward-history h2 {
-  font-size: 19px;
+  font-size: 19px; /* TEXT SIZE: Reward history heading */
 }
 @media (min-width: 680px) {
   .reward-grid {
@@ -2676,18 +2676,18 @@ button.pip-select-trigger:not(.pip-action-button)::after,
   align-items: center;
   gap: 10px;
   margin: 0 0 14px;
-  font-size: 21px;
+  font-size: 21px; /* TEXT SIZE: Child settings heading */
   color: color-mix(in srgb, var(--pip-primary, #8250b8) 75%, #25233c);
 }
 .bulk-child-settings > h3 {
   margin: 0 0 8px;
-  font-size: 19px;
+  font-size: 19px; /* TEXT SIZE: Bulk child settings heading */
 }
 .bulk-child-settings h4 {
   margin: 16px 0 6px;
 }
 .bulk-child-settings > p {
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Bulk child settings description */
   line-height: 1.45;
 }
 .bulk-child-settings > label,
@@ -2781,7 +2781,7 @@ button.pip-select-trigger:not(.pip-action-button)::after,
   margin: 0;
   padding: 8px 2px;
   color: color-mix(in srgb, var(--pip-primary, #8250b8) 25%, #625e74);
-  font-size: 15px;
+  font-size: 15px; /* TEXT SIZE: Child chore group description */
 }
 @media (max-width: 550px) {
   .child-chore-group:not(.reward-child-group) {
@@ -2840,10 +2840,10 @@ button.pip-select-trigger:not(.pip-action-button)::after,
     gap: 8px;
   }
   .chore-page-heading > h2 {
-    font-size: 20px;
+    font-size: 20px; /* TEXT SIZE: Chores page heading — (max-width: 480px) */
   }
   .chore-page-heading > .pip-action-button.add-item {
-    font-size: 13px;
+    font-size: 13px; /* TEXT SIZE: Chores page add button — (max-width: 480px) */
   }
   .chore-page-heading .pip-action-content {
     padding: 9px 8px;
@@ -2875,16 +2875,16 @@ button.pip-select-trigger:not(.pip-action-button)::after,
 .chore-empty {
   margin: 8px 0;
   color: #625e74;
-  font-size: 15px;
+  font-size: 15px; /* TEXT SIZE: Empty chores message */
 }
 .chore-flip-actions .pip-select-trigger {
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Chore action dropdown */
   min-height: 40px;
 }
 .chore-flip-actions > button.remove-all-chore:not(.pip-action-button) {
   background: transparent;
   box-shadow: none;
-  font-size: 11px;
+  font-size: 11px; /* TEXT SIZE: Remove chore for everyone button */
   color: #783b50;
   padding: 4px 2px;
   border-radius: 6px;
@@ -2949,12 +2949,12 @@ button.close-modal:not(.pip-action-button)::after {
   overflow-wrap: anywhere;
 }
 .child-preview-bar small {
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Child preview notice */
   color: #625e74;
 }
 .child-preview-bar .preview-return {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Return from child preview button */
   font-weight: 750;
   padding: 10px 12px;
   border-radius: 12px;
@@ -3006,7 +3006,7 @@ button.close-modal:not(.pip-action-button)::after {
   display: grid;
   place-items: center;
   max-width: 100%;
-  font-size: clamp(56px, 9vw, 78px);
+  font-size: clamp(56px, 9vw, 78px); /* TEXT SIZE: Illustrated chore front emoji */
   line-height: 1.12;
   min-height: 0;
   height: 100%;
@@ -3032,7 +3032,7 @@ button.close-modal:not(.pip-action-button)::after {
 .illustrated-chore-card .chore-flip-front .task-card strong.chore-front-title {
   width: 100%;
   height: 100%;
-  font-size: 52px;
+  font-size: 52px; /* TEXT SIZE: Illustrated chore front title (maximum) */
   line-height: 1.12;
   font-weight: 750;
 }
@@ -3057,12 +3057,12 @@ button.close-modal:not(.pip-action-button)::after {
   flex-shrink: 0;
 }
 .chore-reward-symbol {
-  font-size: clamp(24px, 4vw, 40px);
+  font-size: clamp(24px, 4vw, 40px); /* TEXT SIZE: Chore reward currency symbol (maximum) */
   height: 100%;
   flex: 0 1 38%;
 }
 .chore-reward-amount {
-  font-size: 48px;
+  font-size: 48px; /* TEXT SIZE: Chore reward amount (maximum) */
   font-weight: 750;
   height: 100%;
   flex: 1 1 0;
@@ -3082,7 +3082,7 @@ button.close-modal:not(.pip-action-button)::after {
   border-radius: 12px;
   background: var(--pip-primary, #8250b8);
   color: #fff;
-  font-size: 15px;
+  font-size: 15px; /* TEXT SIZE: Illustrated chore front status */
   line-height: 1.2;
   text-align: center;
 }
@@ -3109,7 +3109,7 @@ button.close-modal:not(.pip-action-button)::after {
 .illustrated-chore-card .chore-flip-top .chore-back-title {
   width: 100%;
   height: 100%;
-  font-size: 30px;
+  font-size: 30px; /* TEXT SIZE: Illustrated chore back title (maximum) */
   line-height: 1.2;
 }
 .illustrated-chore-card .chore-flip-back .chore-flip-info {
@@ -3129,17 +3129,17 @@ button.close-modal:not(.pip-action-button)::after {
   width: 100%;
   flex: 1 1 0;
   max-height: 54px;
-  font-size: 16px;
+  font-size: 16px; /* TEXT SIZE: Illustrated chore back status */
   justify-content: flex-start;
 }
 .illustrated-chore-card .chore-flip-info .chore-back-child {
   width: 100%;
   height: 26px;
   flex: 0 0 26px;
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Illustrated chore back child name */
 }
 .illustrated-chore-card .chore-flip-info > small:not(.chore-fitted-text) {
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Illustrated chore back details */
   line-height: 1.2;
 }
 .illustrated-chore-card .chore-flip-back > .chore-flip-actions {
@@ -3151,10 +3151,10 @@ button.close-modal:not(.pip-action-button)::after {
     --chore-height: 324px;
   }
   .illustrated-chore-card .chore-flip-front .task-card strong.chore-front-title {
-    font-size: 46px;
+    font-size: 46px; /* TEXT SIZE: Illustrated chore front title (maximum) — (max-width: 480px) */
   }
   .chore-reward-amount {
-    font-size: 42px;
+    font-size: 42px; /* TEXT SIZE: Chore reward amount (maximum) — (max-width: 480px) */
   }
   .illustrated-chore-card .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
     grid-template-rows: 72px minmax(0, 1fr) 68px;
@@ -3192,10 +3192,10 @@ button.close-modal:not(.pip-action-button)::after {
   gap: 10px;
   flex-wrap: wrap;
   margin: 8px 0;
-  font-size: 15px;
+  font-size: 15px; /* TEXT SIZE: Daily chore summary */
 }
 .daily-chore-rule > p {
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Daily chore rule description */
   margin: 8px 0;
 }
 .daily-assignment {
@@ -3203,7 +3203,7 @@ button.close-modal:not(.pip-action-button)::after {
 }
 .daily-remove,
 .daily-remove-all {
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Remove daily chore buttons */
   font-weight: 750;
   color: #84374e;
   padding: 7px 10px;
@@ -3272,7 +3272,7 @@ button.close-modal:not(.pip-action-button)::after {
 .daily-chore-controls > button {
   padding: 8px 12px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 13px; /* TEXT SIZE: Daily chore control buttons */
   font-weight: 750;
 }
 .daily-chore-controls > .daily-remove-all {
@@ -3294,7 +3294,7 @@ button.close-modal:not(.pip-action-button)::after {
 .adjustment-history-button {
   border-radius: 12px;
   padding: 9px 14px;
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Balance adjustment history button */
   font-weight: 800;
   color: var(--pip-primary, #8250b8);
   background: color-mix(in srgb, var(--pip-bg) 80%, white);
@@ -3324,7 +3324,7 @@ button.close-modal:not(.pip-action-button)::after {
   border-bottom: 0;
 }
 .balance-change-icon {
-  font-size: 32px;
+  font-size: 32px; /* TEXT SIZE: Balance change emoji */
   text-align: center;
   line-height: 1.15;
 }
@@ -3336,12 +3336,12 @@ button.close-modal:not(.pip-action-button)::after {
   gap: 4px;
 }
 .balance-change-info > strong.balance-change-reason {
-  font-size: 20px;
+  font-size: 20px; /* TEXT SIZE: Balance change reason */
   font-weight: 800;
   line-height: 1.25;
 }
 .balance-change-info small {
-  font-size: 12px;
+  font-size: 12px; /* TEXT SIZE: Balance change details */
   opacity: 0.8;
 }
 .balance-change-right {
@@ -3355,7 +3355,7 @@ button.close-modal:not(.pip-action-button)::after {
   overflow-wrap: anywhere;
 }
 .balance-change-right > strong {
-  font-size: 17px;
+  font-size: 17px; /* TEXT SIZE: Balance change amount */
   color: #167044;
 }
 .is-negative .balance-change-right > strong {
@@ -3379,13 +3379,13 @@ button.close-modal:not(.pip-action-button)::after {
     gap: 7px;
   }
   .balance-change-icon {
-    font-size: 29px;
+    font-size: 29px; /* TEXT SIZE: Balance change emoji — (max-width: 480px) */
   }
   .balance-change-right > strong {
-    font-size: 15px;
+    font-size: 15px; /* TEXT SIZE: Balance change amount — (max-width: 480px) */
   }
   .balance-change-info > strong.balance-change-reason {
-    font-size: 18px;
+    font-size: 18px; /* TEXT SIZE: Balance change reason — (max-width: 480px) */
   }
 }
 
@@ -3467,13 +3467,13 @@ button.close-modal:not(.pip-action-button)::after {
 }
 .completed-chore-heading > span {
   font-weight: 800;
-  font-size: 14px;
+  font-size: 14px; /* TEXT SIZE: Completed chore count */
   color: color-mix(in srgb, var(--pip-primary, #8250b8) 65%, #242035);
 }
 .completed-chore-section > h3,
 .completed-family-chores > h3 {
   margin: 0 0 12px;
-  font-size: 18px;
+  font-size: 18px; /* TEXT SIZE: Completed chores heading */
   font-weight: 800;
 }
 .completed-family-chores:not(:first-child) {
@@ -3534,7 +3534,7 @@ button.close-modal:not(.pip-action-button)::after {
   border-radius: 50%;
   background: #15803d;
   color: white;
-  font-size: 28px;
+  font-size: 28px; /* TEXT SIZE: Completed chore toggle checkmark */
   font-weight: 900;
   box-shadow: 0 2px 5px #30255b26;
   pointer-events: none;
@@ -3682,13 +3682,13 @@ button.close-modal:not(.pip-action-button)::after {
   justify-content: center;
   gap: 7px;
   flex-wrap: wrap;
-  font-size: clamp(19px, 3.6vw, 26px);
+  font-size: clamp(19px, 3.6vw, 26px); /* TEXT SIZE: Hero and family balance metric labels */
   font-weight: 800;
   line-height: 1.2;
   color: #fff;
 }
 .hero .balance-metric-label > span {
-  font-size: 1.05em;
+  font-size: 1.05em; /* TEXT SIZE: Hero balance label emoji */
   line-height: 1;
 }
 .hero .balance-metric-label svg {
@@ -3698,7 +3698,7 @@ button.close-modal:not(.pip-action-button)::after {
 }
 .hero .balance-grid strong,
 .family-balance-values strong {
-  font-size: clamp(29px, 6vw, 46px);
+  font-size: clamp(29px, 6vw, 46px); /* TEXT SIZE: Hero and family balance numbers */
   line-height: 1.15;
   font-weight: 900;
   max-width: 100%;
@@ -3711,7 +3711,7 @@ button.close-modal:not(.pip-action-button)::after {
   justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: clamp(17px, 3vw, 22px);
+  font-size: clamp(17px, 3vw, 22px); /* TEXT SIZE: Lifetime balance text */
   font-weight: 650;
   line-height: 1.35;
   text-align: center;
@@ -3719,7 +3719,7 @@ button.close-modal:not(.pip-action-button)::after {
 }
 .hero .lifetime strong,
 .family-lifetime strong {
-  font-size: 1.13em;
+  font-size: 1.13em; /* TEXT SIZE: Lifetime balance number */
   font-weight: 850;
 }
 .hero .lifetime .speak-button {
@@ -3753,17 +3753,17 @@ button.close-modal:not(.pip-action-button)::after {
   gap: 5px;
 }
 .bonus-toggle-copy > strong {
-  font-size: clamp(22px, 4vw, 28px);
+  font-size: clamp(22px, 4vw, 28px); /* TEXT SIZE: Bonus toggle title */
   font-weight: 850;
   line-height: 1.2;
 }
 .bonus-toggle-copy > span {
-  font-size: 17px;
+  font-size: 17px; /* TEXT SIZE: Bonus toggle subtitle */
   font-weight: 650;
   line-height: 1.3;
 }
 .bonus-chevron {
-  font-size: 30px;
+  font-size: 30px; /* TEXT SIZE: Bonus toggle arrow */
   line-height: 1;
   transition: transform 0.25s ease;
 }
@@ -3787,18 +3787,18 @@ button.close-modal:not(.pip-action-button)::after {
   background: color-mix(in srgb, var(--pip-primary, #8250b8) 8%, var(--pip-bg, #faf3ff));
 }
 .bonus-empty > span {
-  font-size: 34px;
+  font-size: 34px; /* TEXT SIZE: Empty bonus emoji */
 }
 .bonus-empty strong {
-  font-size: 21px;
+  font-size: 21px; /* TEXT SIZE: Empty bonus heading */
 }
 .bonus-empty p {
-  font-size: 17px;
+  font-size: 17px; /* TEXT SIZE: Empty bonus description */
   margin: 0;
 }
 .bonus-edit-button {
   font-weight: 800;
-  font-size: 16px;
+  font-size: 16px; /* TEXT SIZE: Edit bonus button */
   border-radius: 10px;
   padding: 8px 10px;
   color: inherit;
@@ -3860,7 +3860,7 @@ button.close-modal:not(.pip-action-button)::after {
   justify-content: flex-start;
   flex-wrap: nowrap;
   gap: 7px;
-  font-size: clamp(19px, 3vw, 25px);
+  font-size: clamp(19px, 3vw, 25px); /* TEXT SIZE: Hero balance labels */
   white-space: nowrap;
 }
 .hero .balance-metric-amount {
@@ -3869,16 +3869,16 @@ button.close-modal:not(.pip-action-button)::after {
   justify-content: flex-end;
   gap: 6px;
   min-width: 0;
-  font-size: clamp(23px, 3.4vw, 32px);
+  font-size: clamp(23px, 3.4vw, 32px); /* TEXT SIZE: Hero balance amounts */
   font-variant-numeric: tabular-nums;
 }
 .hero .balance-metric-amount .balance-currency-icon {
-  font-size: 0.83em;
+  font-size: 0.83em; /* TEXT SIZE: Hero balance currency icon */
   flex-shrink: 0;
   line-height: 1;
 }
 .hero .balance-metric-amount .balance-quantity {
-  font-size: inherit;
+  font-size: inherit; /* TEXT SIZE: Hero balance quantity (inherits) */
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -3893,7 +3893,7 @@ button.close-modal:not(.pip-action-button)::after {
   }
   .hero .balance-grid .balance-metric-label,
   .hero .family-balance-values .balance-metric-label {
-    font-size: 19px;
+    font-size: 19px; /* TEXT SIZE: Hero balance labels — (max-width: 420px) */
     gap: 5px;
   }
 }
@@ -3925,7 +3925,7 @@ button.close-modal:not(.pip-action-button)::after {
 .personal-chore-section > .section-heading > h2,
 .personal-chore-section > .chore-page-heading > h2,
 .task-section.shared-chore-section > h2 {
-  font-size: clamp(26px, 4.8vw, 34px);
+  font-size: clamp(26px, 4.8vw, 34px); /* TEXT SIZE: Personal and shared chores headings */
   line-height: 1.2;
   font-weight: 900;
   letter-spacing: -0.025em;
@@ -3956,7 +3956,7 @@ button.close-modal:not(.pip-action-button)::after {
 .bonus-heading-main .pip-action-button.bonus-toggle-action {
   width: 100%;
   margin: 4px 0 8px;
-  font-size: clamp(19px, 3.5vw, 26px);
+  font-size: clamp(19px, 3.5vw, 26px); /* TEXT SIZE: Bonus toggle action button */
   min-height: 56px;
 }
 .bonus-toggle-action .pip-action-content {
@@ -3970,7 +3970,7 @@ button.close-modal:not(.pip-action-button)::after {
   transform: rotate(-90deg);
 }
 .bonus-heading-main .bonus-toggle-status {
-  font-size: 17px;
+  font-size: 17px; /* TEXT SIZE: Bonus toggle status */
   font-weight: 650;
   line-height: 1.35;
   margin: 4px 0 0;
@@ -3982,7 +3982,7 @@ button.close-modal:not(.pip-action-button)::after {
     gap: 6px;
   }
   .bonus-heading-main .pip-action-button.bonus-toggle-action {
-    font-size: 19px;
+    font-size: 19px; /* TEXT SIZE: Bonus toggle action button — (max-width: 420px) */
   }
 }
 
@@ -3995,7 +3995,7 @@ button.close-modal:not(.pip-action-button)::after {
 }
 .voice-retry-mark {
   font-weight: 900;
-  font-size: 15px;
+  font-size: 15px; /* TEXT SIZE: Voice retry mark */
 }
 .speak-button.voice-playing {
   box-shadow: 0 0 0 2px currentColor;
@@ -4350,7 +4350,7 @@ button.close-modal:not(.pip-action-button)::after {
 .experiment-3d[data-dashboard='parent'][data-page='Chores']
   .child-chore-group:not(.reward-child-group)
   > h3 {
-  font-size: clamp(24px, 5.5vw, 32px);
+  font-size: clamp(24px, 5.5vw, 32px); /* TEXT SIZE: Parent Chores 3D child name */
 
   font-weight: 700;
   line-height: 1.2;
@@ -4442,7 +4442,7 @@ button.close-modal:not(.pip-action-button)::after {
   border-radius: 0;
   box-shadow: none;
   grid-area: 1/2;
-  font-size: clamp(23px, 5vw, 30px);
+  font-size: clamp(23px, 5vw, 30px); /* TEXT SIZE: Parent Chores child emoji */
   text-shadow: none;
   filter: drop-shadow(1px 3px 2px #24132e30);
 }
