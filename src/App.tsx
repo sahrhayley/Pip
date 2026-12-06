@@ -542,7 +542,7 @@ export default function App(){
  }
  function individualChoreGroups(visible:Child[],completed=false){
   const groups=visible.map(c=>({child:c,all:personalAssignments.filter(a=>a.child_id===c.id)})).map(g=>({...g,assigned:g.all.filter(a=>(choreState(a)==='completed')===completed)})).filter(g=>!completed||g.assigned.length>0);
-  return groups.length?groups.map(({child:c,all,assigned})=><section className="child-chore-group" key={c.id}><h3><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span>{c.display_name}</h3>{assigned.length?taskGrid(assigned,c):<p>{all.length?'All individual chores completed!':'No individual chores assigned yet.'}</p>}</section>):completed?null:<p className="chore-empty">Add a child to assign chores.</p>;
+  return groups.length?groups.map(({child:c,all,assigned})=><div className={completed?'completed-child-group-wrap':'pip-motion-anchor chore-group-motion-anchor'} key={c.id}><section className="child-chore-group"><h3><span className="chore-child-name"><span className="chore-name-depth" aria-hidden="true">{c.display_name}</span><span className="chore-name-face">{c.display_name}</span><span className="child-group-avatar" aria-hidden="true">{c.emoji||'🌱'}</span></span></h3>{assigned.length?taskGrid(assigned,c):<p>{all.length?'All individual chores completed!':'No individual chores assigned yet.'}</p>}</section></div>):completed?null:<p className="chore-empty">Add a child to assign chores.</p>;
  }
  function choreSections(visible:Child[]){
   const openPersonal=personalChores.filter(c=>choreState(c)!=='completed'),completedPersonal=personalChores.filter(c=>choreState(c)==='completed');
@@ -554,10 +554,10 @@ export default function App(){
   return <>
    <section className="task-section personal-chore-section"><div className={isParent?'chore-page-heading':'section-heading'}><h2>{isParent?(page==='Home'?(homeAll?'All children’s chores':'Chores for '+(visible[0]?.display_name||'selected child')):(choreFilter==='all'?'All children’s chores':'Chores for '+(visible[0]?.display_name||'selected child'))):'Your Chores:'}</h2>{page==='Chores'&&isParent?<AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={()=>setAdding('chore')}>＋ Add chore</AnimatedButton>:page==='Home'?<button onClick={()=>{setChoreFilter(isParent?homeFilter:'all');setChoreView('cards');setFlippedCards(new Set());setPage('Chores');}}>View all →</button>:null}</div>{isParent?individualChoreGroups(visible):openPersonal.length?taskGrid(openPersonal):<p className="chore-empty">{completedPersonal.length?'All your individual chores are completed!':'No chores assigned yet.'}</p>}</section>
    <section className="task-section shared-chore-section"><h2>Family Chores:</h2>{isParent?(openRules.length?familyChoreGrid(openRules):<p className="chore-empty">{completedRules.length?'All family chores are completed!':'No family chores yet.'}</p>):openShared.length?taskGrid(openShared):<p className="chore-empty">{completedShared.length?'All family chores are completed!':'No family chores yet.'}</p>}</section>
-   {completedCount>0&&<section className="task-section completed-chore-section" aria-label="Completed chores"><div className="completed-chore-heading"><h2><span aria-hidden="true">✓ </span>Completed chores</h2><span>{completedCount} done</span></div>
+   {completedCount>0&&<div className={isParent?'pip-motion-anchor chore-group-motion-anchor':'child-completed-wrap'}><section className="task-section completed-chore-section" aria-label="Completed chores"><div className="completed-chore-heading"><h2><span aria-hidden="true">✓ </span>Completed chores</h2><span>{completedCount} done</span></div>
     {completedIndividualCount>0&&(isParent?individualChoreGroups(visible,true):<><h3>Your chores</h3>{taskGrid(completedPersonal)}</>)}
     {completedFamilyCount>0&&<div className="completed-family-chores"><h3>Family chores</h3>{isParent?familyChoreGrid(completedRules):taskGrid(completedShared)}</div>}
-   </section>}
+   </section></div>}
   </>;
  }
  function dailyChoreManager(){
@@ -664,7 +664,7 @@ export default function App(){
  if(checking||startupError)return <main className="pip-shell"><h1>Pip.</h1><section className="panel">{startupError?<><p role="alert">{startupError}</p><AnimatedButton className="add-item" onClick={()=>{setChecking(true);void checkSession().catch(()=>{});}}>Retry connection</AnimatedButton></>:<p>Connecting to Pip…</p>}</section></main>;
  if(resetToken||forgot)return <Recovery resetToken={resetToken} onClose={()=>{setResetToken(null);setForgot(false);setUser(null);setPreviewChildId('');setData(null);void checkSession().catch(()=>{});}}/>;
  if(!user)return <Login onLogin={checkSession} onForgot={()=>setForgot(true)}/>;
- return <main className={'pip-shell themed-shell'+(!showSpeakers?' hide-read-aloud':'')} style={vars}>
+ return <main className={'pip-shell themed-shell experiment-3d'+(!showSpeakers?' hide-read-aloud':'')} data-page={page} data-dashboard={isParent?'parent':'child'} style={vars}>
  {celebration&&<BreakReturnConfetti key={celebration} onFinished={()=>setCelebration(current=>current===celebration?null:current)}/>}
  <header className="pip-header"><h1>Pip<span>.</span></h1>{isParent?<span className="parent-indicator">Parent</span>:<div className="header-read-page"><SpeakButton text={pageSpeech()} label={'Read '+page+' aloud'} compact/><button type="button" className="speak-button read-aloud-control is-compact" onClick={stopSpeaking} title="Stop reading" aria-label="Stop reading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button></div>}</header>
  {previewing&&<section className="child-preview-bar" role="region" aria-label="Child account preview"><div><strong>Previewing {current?.display_name||'child account'}</strong><small>{interactivePreview?'Interactive test account · changes are saved':'Read-only preview'}</small></div><button type="button" className="preview-return" disabled={busy} onClick={()=>switchPreview('')}>Back to parent</button></section>}
