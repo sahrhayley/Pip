@@ -1,10 +1,18 @@
 -- Optional bonus opportunities use the existing assignment, completion and reward ledger.
-ALTER TABLE public.chores ADD COLUMN IF NOT EXISTS bonus_mode text NOT NULL DEFAULT 'none' CHECK (bonus_mode IN ('none','manual','daily','weekly'));
+ALTER TABLE public.chores
+ADD COLUMN IF NOT EXISTS bonus_mode text NOT NULL DEFAULT 'none' CHECK (
+  bonus_mode IN ('none', 'manual', 'daily', 'weekly')
+);
 
 -- A qualifying day contains at least one scheduled regular chore; all must be approved.
 -- Weekly means seven consecutive qualifying days ending on the bonus occurrence.
-CREATE OR REPLACE FUNCTION public.pip_bonus_ready(p_family uuid,p_child uuid,p_currency uuid,p_day date,p_mode text)
-RETURNS boolean LANGUAGE sql STABLE AS $$
+CREATE OR REPLACE FUNCTION public.pip_bonus_ready (
+  p_family uuid,
+  p_child uuid,
+  p_currency uuid,
+  p_day date,
+  p_mode text
+) RETURNS boolean LANGUAGE sql STABLE AS $$
  SELECT CASE WHEN p_mode IN ('none','manual') THEN true
  ELSE NOT EXISTS (
   SELECT 1 FROM generate_series(0,CASE WHEN p_mode='weekly' THEN 6 ELSE 0 END) AS offsets(n)
