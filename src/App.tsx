@@ -14,8 +14,8 @@ import { prepareCompletionAudio, playPipCompletionSound } from './completion-sou
 import { setButtonVolume, previewButtonSound, buttonGain } from './button-sounds';
 import { speak, stopSpeaking, preloadSpeech, clearSpeechCache } from './pip-voice';
 
-// Temporarily hide the preview picker; keep the feature available for re-enabling.
-const featureFlags = { childAccountPreview: false, gamesReadPageFooter: false };
+// Allow signed-in parents to preview child dashboards without signing out.
+const featureFlags = { childAccountPreview: true, gamesReadPageFooter: false };
 type Page = 'Home' | 'Chores' | 'Rewards' | 'Games' | 'Profile';
 type SettingsTab = 'display' | 'sound' | 'children' | 'rewards' | 'account';
 type VoicePreferences = {
