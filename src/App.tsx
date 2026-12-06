@@ -4218,31 +4218,6 @@ export default function App() {
           </button>
         </section>
       )}
-      {isParent && page === 'Home' && !!data?.children.length && (
-        <section className="panel child-preview-picker">
-          <label>
-            Switch to child account
-            <ThemedSelect
-              label="Switch to child account"
-              value={switchChildId}
-              disabled={busy}
-              onChange={setSwitchChildId}
-              options={[
-                { value: '', label: 'Choose child' },
-                ...data.children.map((c) => ({
-                  value: c.id, label: c.emoji + ' ' + c.display_name,
-                })),
-              ]}
-            />
-          </label>
-          <div className="form-actions">
-            <AnimatedButton className="add-item" disabled={busy || !switchChildId}
-              onClick={() => void switchChildAccount(switchChildId)}>Switch account</AnimatedButton>
-            <AnimatedButton className="add-item" disabled={busy || !switchChildId}
-              onClick={() => openChildWindow(switchChildId)}>Open in new tab</AnimatedButton>
-          </div>
-        </section>
-      )}
       {featureFlags.childAccountPreview &&
         isParent &&
         page === 'Home' &&
@@ -5092,6 +5067,31 @@ export default function App() {
             )}
             {activeSettings === 'account' && (
               <>
+                {isParent && !!data?.children.length && (
+                  <section className="panel settings-section child-preview-picker">
+                    <label>
+                      Switch to child account
+                      <ThemedSelect
+                        label="Switch to child account"
+                        value={switchChildId}
+                        disabled={busy}
+                        onChange={setSwitchChildId}
+                        options={[
+                          { value: '', label: 'Choose child' },
+                          ...data.children.map((c) => ({
+                            value: c.id, label: c.emoji + ' ' + c.display_name,
+                          })),
+                        ]}
+                      />
+                    </label>
+                    <div className="form-actions">
+                      <AnimatedButton className="add-item" disabled={busy || !switchChildId}
+                        onClick={() => void switchChildAccount(switchChildId)}>Switch account</AnimatedButton>
+                      <AnimatedButton className="add-item" disabled={busy || !switchChildId}
+                        onClick={() => openChildWindow(switchChildId)}>Open in new tab</AnimatedButton>
+                    </div>
+                  </section>
+                )}
                 {isParent && (
                   <section className="panel settings-section">
                     <h2>Account security</h2>
