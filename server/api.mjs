@@ -133,9 +133,19 @@ export function createApi(options = {}) {
     }
   };
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+  // A switched child gets a separate HttpOnly session cookie selected per tab.
+  const cookieFor = (req) => {
+    const context = req.get('X-Pip-Account-Context');
+    if (context === undefined) return cookieName;
+    if (!/^[a-f0-9]{32}$/.test(context)) fail(400, 'Invalid account context.');
+    return cookieName + '_' + context;
+  };
   const token = (req) => {
-    const match = (req.headers.cookie || '').match(/(?:^|;\s*)pip_session=([a-f0-9]{64})(?:;|$)/);
-    return match?.[1];
+    const name = cookieFor(req);
+    const entry = (req.headers.cookie || '').split(';').map((part) => part.trim())
+      .find((part) => part.startsWith(name + '='));
+    const value = entry?.slice(name.length + 1);
+    return /^[a-f0-9]{64}$/.test(value || '') ? value : undefined;
   };
   const session = async (req) => {
     const t = token(req);
@@ -284,6 +294,27 @@ export function createApi(options = {}) {
     wrap(async (req, res) => res.json({ user: await actorInfo(await session(req)) })),
   );
   app.post(
+    '/switch-child',
+    auth,
+    wrap(async (req, res) => {
+      parent(req);
+      const childId = uid(req.body.childId);
+      const context = randomBytes(16).toString('hex');
+      const t = await tx(async (db) => {
+        const actor = req.actor;
+        await familyLock(db, actor);
+        const target = await child(db, req, childId);
+        const credential = await one(db,
+          'SELECT id FROM pip_credentials WHERE family_id=$1 AND child_id=$2',
+          [actor.family_id, target.id]);
+        if (!credential) fail(404, 'Child account not found.');
+        await audit(db, actor, 'switch_child_account', 'child', target.id, target.id);
+        return loginSession(db, res, credential.id, null);
+      });
+      res.cookie(cookieName + '_' + context, t, cookieOptions).json({ context });
+    }),
+  );
+  app.post(
     '/register',
     wrap(async (req, res) => {
       const login = email(req.body.email),
@@ -313,7 +344,7 @@ export function createApi(options = {}) {
         );
         return loginSession(db, res, c.id, token(req));
       });
-      res.cookie(cookieName, result, cookieOptions).status(201).json({ ok: true });
+      res.cookie(cookieFor(req), result, cookieOptions).status(201).json({ ok: true });
     }),
   );
   app.post(
@@ -356,7 +387,7 @@ export function createApi(options = {}) {
         hash('login:' + login),
         hash('child-daily:' + login),
       ]);
-      res.cookie(cookieName, t, cookieOptions).json({ ok: true });
+      res.cookie(cookieFor(req), t, cookieOptions).json({ ok: true });
     }),
   );
   app.post(
@@ -445,7 +476,7 @@ export function createApi(options = {}) {
       const t = token(req);
       if (t) await pool.query('DELETE FROM pip_sessions WHERE token_hash=$1', [hash(t)]);
       res
-        .clearCookie(cookieName, { httpOnly: true, secure, sameSite: 'strict', path: '/' })
+        .clearCookie(cookieFor(req), { httpOnly: true, secure, sameSite: 'strict', path: '/' })
         .json({ ok: true });
     }),
   );
@@ -859,7 +890,7 @@ export function createApi(options = {}) {
         );
         return { token: await loginSession(db, res, c.id, token(req)), login: c.login };
       });
-      res.cookie(cookieName, result.token, cookieOptions).json({ login: result.login });
+      res.cookie(cookieFor(req), result.token, cookieOptions).json({ login: result.login });
     }),
   );
   app.post(
@@ -980,7 +1011,7 @@ export function createApi(options = {}) {
         await audit(db, s, 'change_password', 'parent', s.parent_id);
         return loginSession(db, res, s.credential_id, null);
       });
-      res.cookie(cookieName, t, cookieOptions).json({ ok: true });
+      res.cookie(cookieFor(req), t, cookieOptions).json({ ok: true });
     }),
   );
   app.post(
