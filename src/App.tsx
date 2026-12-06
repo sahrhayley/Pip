@@ -1305,7 +1305,7 @@ function RainbowDumpling({ volume, profileId }: { volume: number; profileId: str
       <p
         style={{
           margin: '0',
-          fontSize: 20, // TEXT SIZE: Dumpling game click counter
+          fontSize: 'calc(20px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-games))', // TEXT SIZE: Dumpling game click counter
           fontWeight: 800,
           textAlign: 'center',
           color: 'var(--pip-primary,#8250b8)',
@@ -1532,6 +1532,14 @@ function FittedChoreText({
       if (!width || !height) return;
       const style = getComputedStyle(box),
         max = parseFloat(style.fontSize) || 20; // TEXT SIZE: Auto-fit chore text fallback maximum in pixels
+      const readScale = (name: string, fallback = 1) => {
+        const value = parseFloat(style.getPropertyValue(name));
+        return Number.isFinite(value) && value > 0 ? value : fallback;
+      };
+      const fitGroup = className.includes('chore-reward-') ? '--text-chore-points' : '--text-chores';
+      const minimumSize = (min === 9 ? readScale('--text-chore-minimum', 9) : min) *
+        readScale('--text-all') * readScale('--pip-text-dashboard') *
+        readScale('--pip-text-screen') * readScale(fitGroup);
       const availableWidth =
         width - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
       const availableHeight =
@@ -1547,7 +1555,7 @@ function FittedChoreText({
       };
       const ceiling = Math.floor(max);
       if (fits(ceiling)) return;
-      let low = Math.min(min, ceiling),
+      let low = Math.min(Math.max(1, Math.round(minimumSize)), ceiling),
         high = ceiling;
       // Search in whole pixels so short titles stay big while only longer ones shrink.
       while (low < high) {
@@ -1570,7 +1578,7 @@ function FittedChoreText({
       observer?.disconnect();
       window.removeEventListener('resize', fit);
     };
-  }, [text, min]);
+  }, [text, min, className]);
   return (
     <Tag
       ref={(node) => {
@@ -2037,7 +2045,7 @@ function ChildAccess({
             ) : (
               <div className="picture-slots" aria-label="Child picture password">
                 {revealed.map((p, i) => (
-                  <span key={i} style={{ fontSize: 30, /* TEXT SIZE: Revealed child picture password emoji */ width: 42 }}>
+                  <span key={i} style={{ fontSize: 'calc(30px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons))', /* TEXT SIZE: Revealed child picture password emoji */ width: 42 }}>
                     {p}
                   </span>
                 ))}
