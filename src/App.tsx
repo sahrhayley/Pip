@@ -14,8 +14,8 @@ import { prepareCompletionAudio, playPipCompletionSound } from './completion-sou
 import { setButtonVolume, previewButtonSound, buttonGain } from './button-sounds';
 import { speak, stopSpeaking, preloadSpeech, clearSpeechCache } from './pip-voice';
 
-// Allow signed-in parents to preview child dashboards without signing out.
-const featureFlags = { childAccountPreview: true, gamesReadPageFooter: false };
+// Keep the old preview picker hidden; authenticated account switching is shown instead.
+const featureFlags = { childAccountPreview: false, gamesReadPageFooter: false };
 type Page = 'Home' | 'Chores' | 'Rewards' | 'Games' | 'Profile';
 type SettingsTab = 'display' | 'sound' | 'children' | 'rewards' | 'account';
 type VoicePreferences = {
@@ -207,6 +207,14 @@ const themes = {
   rose: { name: 'Rose', primary: '#be123c', secondary: '#fb7185', bg: '#fff1f2' },
 };
 
+// Session selection is tab-local; the actual session token stays in an HttpOnly cookie.
+let accountContext = sessionStorage.getItem('pip.accountContext') || '';
+let pendingChildSwitch: Promise<void> | null = null;
+function selectAccountContext(context: string) {
+  accountContext = context;
+  if (context) sessionStorage.setItem('pip.accountContext', context);
+  else sessionStorage.removeItem('pip.accountContext');
+}
 async function request<T = unknown>(
   path: string,
   body?: object,
@@ -215,13 +223,11 @@ async function request<T = unknown>(
 ): Promise<T> {
   const response = await fetch('/api' + path, {
     method: body === undefined ? 'GET' : 'POST',
-    headers:
-      body === undefined
-        ? undefined
-        : {
-            'Content-Type': 'application/json',
-            ...(testChildId ? { 'X-Pip-Test-Child': testChildId } : {}),
-          },
+    headers: {
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(accountContext ? { 'X-Pip-Account-Context': accountContext } : {}),
+      ...(testChildId ? { 'X-Pip-Test-Child': testChildId } : {}),
+    },
     credentials: 'same-origin',
     cache: 'no-store',
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -2275,6 +2281,7 @@ export default function App() {
   const [data, setData] = useState<Dashboard | null>(null),
     [page, setPage] = useState<Page>('Home'),
     [selectedChild, setSelectedChild] = useState('');
+  const [switchChildId, setSwitchChildId] = useState('');
   const [previewChildId, setPreviewChildId] = useState('');
   const previewing = user?.role === 'parent' && !!previewChildId;
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('display');
@@ -2613,6 +2620,20 @@ export default function App() {
   async function checkSession() {
     try {
       setStartupError('');
+      // A newly opened child window starts from the parent's existing session.
+      const url = new URL(window.location.href);
+      const requestedChild = url.searchParams.get('switchChild');
+      if (requestedChild) {
+        url.searchParams.delete('switchChild');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        selectAccountContext('');
+        pendingChildSwitch = request<{ context: string }>('/switch-child', { childId: requestedChild })
+          .then((result) => selectAccountContext(result.context));
+      }
+      if (pendingChildSwitch) {
+        try { await pendingChildSwitch; }
+        finally { pendingChildSwitch = null; }
+      }
       const s = await request<{ user: Profile | null }>('/session');
       setUser(s.user);
       setPreviewChildId('');
@@ -2686,6 +2707,43 @@ export default function App() {
   useEffect(() => {
     setProfileName(current?.display_name || '');
   }, [current?.id, current?.display_name]);
+  async function switchChildAccount(id: string) {
+    if (!isParent || !id || locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await request<{ context: string }>('/switch-child', { childId: id });
+      selectAccountContext(result.context);
+      window.location.reload();
+    } catch (e) {
+      setError(msg(e));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+  function openChildWindow(id: string) {
+    if (!isParent || !id) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('switchChild', id);
+    window.open(url.toString(), '_blank', 'noopener');
+  }
+  async function returnToParentAccount() {
+    if (locked.current || !accountContext) return;
+    locked.current = true;
+    setBusy(true);
+    try {
+      await request('/logout', {});
+      selectAccountContext('');
+      window.location.reload();
+    } catch (e) {
+      setError(msg(e));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
   function switchPreview(id: string) {
     if (user?.role !== 'parent' || locked.current) return;
     stopSpeaking();
@@ -4151,6 +4209,40 @@ export default function App() {
           </button>
         </section>
       )}
+      {accountContext && user?.role === 'child' && (
+        <section className="child-preview-bar">
+          <strong>{current?.display_name || user.display_name}</strong>
+          <button type="button" className="preview-return" disabled={busy}
+            onClick={() => void returnToParentAccount()}>
+            Back to parent
+          </button>
+        </section>
+      )}
+      {isParent && page === 'Home' && !!data?.children.length && (
+        <section className="panel child-preview-picker">
+          <label>
+            Switch to child account
+            <ThemedSelect
+              label="Switch to child account"
+              value={switchChildId}
+              disabled={busy}
+              onChange={setSwitchChildId}
+              options={[
+                { value: '', label: 'Choose child' },
+                ...data.children.map((c) => ({
+                  value: c.id, label: c.emoji + ' ' + c.display_name,
+                })),
+              ]}
+            />
+          </label>
+          <div className="form-actions">
+            <AnimatedButton className="add-item" disabled={busy || !switchChildId}
+              onClick={() => void switchChildAccount(switchChildId)}>Switch account</AnimatedButton>
+            <AnimatedButton className="add-item" disabled={busy || !switchChildId}
+              onClick={() => openChildWindow(switchChildId)}>Open in new tab</AnimatedButton>
+          </div>
+        </section>
+      )}
       {featureFlags.childAccountPreview &&
         isParent &&
         page === 'Home' &&
@@ -5021,9 +5113,9 @@ export default function App() {
                   <AnimatedButton
                     className="add-item"
                     disabled={busy}
-                    onClick={() => (previewing ? switchPreview('') : void logout())}
+                    onClick={() => (previewing ? switchPreview('') : accountContext && !isParent ? void returnToParentAccount() : void logout())}
                   >
-                    {previewing ? 'Back to parent' : 'Sign out / switch account'}
+                    {previewing || (accountContext && !isParent) ? 'Back to parent' : 'Sign out / switch account'}
                   </AnimatedButton>
                 </section>
               </>
