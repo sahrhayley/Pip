@@ -4892,3 +4892,40 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     justify-self: center;
   }
 }
+
+/* Mobile child balance tiles: option A, compact side-by-side cards. */
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .experiment-3d .hero .balance-grid > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 13px 8px;
+    text-align: center;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label {
+    justify-content: center;
+    gap: 4px;
+    white-space: normal;
+    font-size: calc(
+      20px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+        var(--text-balances)
+    ) !important;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-amount {
+    justify-content: center;
+    font-size: calc(
+      26px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+        var(--text-balances)
+    );
+  }
+  .experiment-3d .hero .balance-grid > div > .speak-button {
+    display: none;
+  }
+}
