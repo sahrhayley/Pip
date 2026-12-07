@@ -4925,10 +4925,10 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: repeat(3, auto);
     align-content: center;
-    justify-items: start;
+    justify-items: center;
     column-gap: 16px;
     padding: 14px 18px;
-    text-align: left;
+    text-align: center;
   }
   .experiment-3d .hero .hero-stats > div.stat-card .card-icon {
     grid-column: 1;
