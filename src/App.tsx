@@ -206,6 +206,11 @@ function PipLogo() {
             <feFlood floodColor="currentColor" result="theme" />
             <feBlend in="SourceGraphic" in2="theme" mode="luminosity" />
             <feComposite in2="SourceGraphic" operator="in" />
+            <feComponentTransfer>
+              <feFuncR type="linear" slope="0.85" />
+              <feFuncG type="linear" slope="0.85" />
+              <feFuncB type="linear" slope="0.85" />
+            </feComponentTransfer>
           </filter>
         </defs>
         <image href={pipLogoShading} width="485" height="287" filter="url(#pip-logo-theme)" />
