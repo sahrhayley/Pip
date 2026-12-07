@@ -271,6 +271,16 @@ const isStarCurrency = (currency?: Currency) =>
   (currency.minor_units === 0 &&
     ((currency.symbol === 'pts' && (!currency.name || currency.name === 'Points')) ||
       (currency.symbol === 'stars' && (!currency.name || currency.name === 'Stars'))));
+function StatText({ icon, label, unit, children }: { icon: string; label: string; unit?: string; children: ReactNode }) {
+  return (
+    <>
+      <img className="card-icon" src={icon} alt="" />
+      <span className="balance-metric-label">{label}</span>
+      {children}
+      <small className="card-unit">{unit}</small>
+    </>
+  );
+}
 function BalanceAmount({ value, currency, hideIcon = false }: { value: number; currency?: Currency; hideIcon?: boolean }) {
   return (
     <strong className="balance-metric-amount" aria-label={format(value, currency)}>
@@ -2624,9 +2634,11 @@ export default function App() {
   const greeting =
     now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
   const fmt = (v: number) => format(v, currency);
-  const todayChores = personalChores.filter((c) => choreState(c) !== 'unavailable');
-  const doneCount = todayChores.filter((c) => choreState(c) === 'completed').length;
-  const isPhone = window.matchMedia('(max-width: 550px)').matches;
+  const todayProgress = (items: Item[]) => {
+    const due = items.filter((c) => !isBonus(c) && choreState(c) !== 'unavailable');
+    return { done: due.filter((c) => choreState(c) === 'completed').length, total: due.length };
+  };
+  const myToday = todayProgress(personalChores);
 
   async function checkSession() {
     try {
@@ -4240,8 +4252,8 @@ export default function App() {
                 {homeChildren.map((c) => {
                   const b = homeBalances.find((x) => x.child_id === c.id),
                     cur = data.currencies.find((x) => x.id === c.currency_id);
-                  const today = format(b?.today || 0, cur),
-                    balance = format(b?.balance || 0, cur),
+                  const progress = todayProgress(personalAssignments.filter((a) => a.child_id === c.id));
+                  const balance = format(b?.balance || 0, cur),
                     lifetime = format(b?.lifetime || 0, cur);
                   return (
                     <section
@@ -4269,8 +4281,7 @@ export default function App() {
                           label={'Read balances for ' + c.display_name}
                           text={
                             c.display_name +
-                            '. Today earned ' +
-                            today +
+                            `. Today finished ${progress.done} of ${progress.total} chores` +
                             '. Balance ' +
                             balance +
                             '. Lifetime earned ' +
@@ -4278,24 +4289,26 @@ export default function App() {
                           }
                         />
                       </div>
-                      <div className="family-balance-values">
+                      <div className="family-balance-values hero-stats">
                         <div
+                          className="stat-card"
                           onPointerDown={(event) => {
                             if (!(event.target as Element).closest('button')) previewButtonSound();
                           }}>
-                          <span className="balance-metric-label">
-                            Today:
-                          </span>
-                          <BalanceAmount value={b?.today || 0} currency={cur} />
+                          <StatText icon={clipboardIcon} label="Today" unit="chores done">
+                            <strong className="balance-metric-amount">
+                              {progress.done} / {progress.total}
+                            </strong>
+                          </StatText>
                         </div>
                         <div
+                          className="stat-card"
                           onPointerDown={(event) => {
                             if (!(event.target as Element).closest('button')) previewButtonSound();
                           }}>
-                          <span className="balance-metric-label">
-                            Balance:
-                          </span>
-                          <BalanceAmount value={b?.balance || 0} currency={cur} />
+                          <StatText icon={coinsIcon} label="Balance" unit={isStarCurrency(cur) ? 'stars' : cur?.symbol}>
+                            <BalanceAmount value={b?.balance || 0} currency={cur} hideIcon />
+                          </StatText>
                         </div>
                       </div>
                       <p className="family-lifetime">
@@ -4307,40 +4320,31 @@ export default function App() {
               </div>
             ) : (
               <>
-                <div className="balance-grid">
+                <div className="balance-grid hero-stats">
                   <div
+                    className="stat-card"
                     onPointerDown={(event) => {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
                     }}>
-                    <img className="mobile-only card-icon" src={clipboardIcon} alt="" />
-                    <span className="balance-metric-label">Today</span>
-                    <div className="desktop-only">
-                      <BalanceAmount value={data.today} currency={currency} hideIcon />
-                    </div>
-                    <strong className="mobile-only balance-metric-amount">
-                      {doneCount} / {todayChores.length}
-                    </strong>
-                    <small className="mobile-only card-unit">chores done</small>
+                    <StatText icon={clipboardIcon} label="Today" unit="chores done">
+                      <strong className="balance-metric-amount">
+                        {myToday.done} / {myToday.total}
+                      </strong>
+                    </StatText>
                     <SpeakButton
                       compact
                       label="Read today's progress"
-                      text={
-                        isPhone
-                          ? `Today you finished ${doneCount} of ${todayChores.length} chores`
-                          : 'Today you earned ' + fmt(data.today)
-                      }
+                      text={`Today you finished ${myToday.done} of ${myToday.total} chores`}
                     />
                   </div>
                   <div
+                    className="stat-card"
                     onPointerDown={(event) => {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
                     }}>
-                    <img className="mobile-only card-icon" src={coinsIcon} alt="" />
-                    <span className="balance-metric-label">Balance</span>
-                    <BalanceAmount value={data.balance} currency={currency} hideIcon />
-                    <small className="mobile-only card-unit">
-                      {isStarCurrency(currency) ? 'stars' : currency?.symbol}
-                    </small>
+                    <StatText icon={coinsIcon} label="Balance" unit={isStarCurrency(currency) ? 'stars' : currency?.symbol}>
+                      <BalanceAmount value={data.balance} currency={currency} hideIcon />
+                    </StatText>
                     <SpeakButton compact label="Read balance" text={'Your balance is ' + fmt(data.balance)} />
                   </div>
                 </div>

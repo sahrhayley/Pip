@@ -4848,103 +4848,98 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
 }
 
 /* =========================================================
-   CHILD "Today:" / "Balance:" CARDS — THE ONLY PLACE TO EDIT THEM
-   Everything for these cards lives in this block. No !important.
-   Sizes are still multiplied by the --text-* settings at the top
-   of this file (for example --text-balances).
+   "Today" / "Balance" CARDS (child and parent) - EDIT THEM HERE
    ========================================================= */
+.experiment-3d .hero .hero-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.experiment-3d .hero .hero-stats > div.stat-card {
+  --card-ink: color-mix(in srgb, var(--pip-primary) 40%, #12081f);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 8px 11px;
+  text-align: center;
+  color: var(--card-ink);
+  background: color-mix(in srgb, var(--pip-bg) 70%, white);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 4px 8px 14px -4px #24112f55, inset 1px 2px 5px #ffffffc0;
+}
+.experiment-3d .hero .hero-stats > div.stat-card .card-icon {
+  width: 62px;
+  height: 62px;
+  margin-bottom: 3px;
+}
+.experiment-3d .hero .hero-stats > div.stat-card .balance-metric-label,
+.experiment-3d .hero .hero-stats > div.stat-card .balance-metric-amount {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--card-ink);
+  font-weight: 900;
+  font-synthesis: weight;
+  line-height: 1.05;
+  text-shadow: none;
+}
+.experiment-3d .hero .hero-stats > div.stat-card .balance-metric-label {
+  font-size: calc(26px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Card labels */
+  -webkit-text-stroke: 0.4px currentColor; /* extra boldness for Today / Balance */
+}
+.experiment-3d .hero .hero-stats > div.stat-card .balance-metric-amount {
+  font-size: calc(42px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Card numbers */
+}
+.experiment-3d .hero .hero-stats > div.stat-card .card-unit {
+  color: color-mix(in srgb, var(--card-ink) 75%, white);
+  font-size: calc(18px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Card small text */
+}
+.experiment-3d .hero .hero-stats > div.stat-card > .speak-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+}
 
-/* Phones (550px wide and narrower) */
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* iPad and web: icon on the left, text on the right */
+@media (min-width: 551px) {
+  .experiment-3d .hero .hero-stats {
+    width: 100%;
+    max-width: 700px;
+    margin-inline: auto;
+    gap: 16px;
+  }
+  .experiment-3d .hero .family-balance-values.hero-stats {
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
-    margin-top: 14px;
   }
-  .experiment-3d .hero .balance-grid > div {
-    --card-ink: color-mix(in srgb, var(--pip-primary) 40%, #12081f);
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 2px;
-    min-width: 0;
-    padding: 14px 8px 11px;
-    text-align: center;
-    color: var(--card-ink);
-    background: color-mix(in srgb, var(--pip-bg) 70%, white);
-    border: 0;
-    border-radius: 22px;
-    box-shadow: 4px 8px 14px -4px #24112f55, inset 1px 2px 5px #ffffffc0;
+  .experiment-3d .hero .hero-stats > div.stat-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: repeat(3, auto);
+    align-content: center;
+    justify-items: start;
+    column-gap: 16px;
+    padding: 14px 18px;
+    text-align: left;
   }
-  .experiment-3d .hero .balance-grid .desktop-only {
-    display: none;
-  }
-  .experiment-3d .hero .balance-grid .card-icon {
-    width: 62px;
-    height: 62px;
-    margin-bottom: 3px;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label,
-  .experiment-3d .hero .balance-grid .balance-metric-amount {
-    color: var(--card-ink);
-    font-weight: 900;
-    font-synthesis: weight;
-    line-height: 1.05;
-    text-shadow: none;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label {
-    font-size: calc(26px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Child card labels (phones) */
-    -webkit-text-stroke: 0.4px currentColor; /* extra boldness for Today / Balance */
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-amount {
-    font-size: calc(42px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Child card numbers (phones) */
-  }
-  .experiment-3d .hero .balance-grid .card-unit {
-    color: color-mix(in srgb, var(--card-ink) 75%, white);
-    font-size: calc(18px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Child card small text (phones) */
-  }
-  .experiment-3d .hero .balance-grid > div > .speak-button {
-    position: absolute;
-    top: 8px;
-    right: 8px;
+  .experiment-3d .hero .hero-stats > div.stat-card .card-icon {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: center;
     margin: 0;
   }
 }
-
-@media (min-width: 551px) {
-  .hero .balance-grid .mobile-only {
-    display: none;
-  }
-  .hero .balance-grid .desktop-only {
-    display: contents;
-  }
-  .hero .balance-grid .balance-metric-label::after {
-    content: ':';
-  }
-}
-
-/* Wider screens (551px and up): same look as before, now controlled from here */
-@media (min-width: 551px) {
-  .hero .balance-grid .balance-metric-label {
-    font-size: calc(
-      clamp(29px, 6vw, 46px) * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
-        var(--text-balances)
-    ); /* TEXT SIZE: Child "Today:" / "Balance:" labels — (min-width: 551px) */
-    font-weight: 900;
-    line-height: 1.15;
-  }
-}
-
-/* Parent dashboard "Today:" / "Balance:" labels on phones */
-@media (max-width: 550px) {
-  .experiment-3d .hero .family-balance-values .balance-metric-label {
-    font-size: calc(
-      26px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
-        var(--text-balances)
-    ); /* TEXT SIZE: Parent "Today:" / "Balance:" labels — (max-width: 550px) */
-    line-height: 1.15;
+@media (min-width: 768px) {
+  .experiment-3d .hero .balance-grid.hero-stats > div.stat-card .card-icon {
+    width: 90px;
+    height: 90px;
   }
 }
