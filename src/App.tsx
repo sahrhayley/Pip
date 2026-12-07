@@ -4331,8 +4331,7 @@ export default function App() {
                       text={'Your balance is ' + fmt(data.balance)}
                     />
                   </div>
-                </div>
-                <p className="lifetime">
+                e="lifetime">
                   Lifetime earned: <strong>{fmt(data.lifetime)}</strong>{' '}
                   <SpeakButton
                     compact
