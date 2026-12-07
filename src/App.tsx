@@ -269,7 +269,7 @@ const isStarCurrency = (currency?: Currency) =>
   (currency.minor_units === 0 &&
     ((currency.symbol === 'pts' && (!currency.name || currency.name === 'Points')) ||
       (currency.symbol === 'stars' && (!currency.name || currency.name === 'Stars'))));
-function BalanceAmount({ value, currency }: { value: number; currency?: Currency }) {
+function BalanceAmount({ value, currency, hideIcon = false }: { value: number; currency?: Currency; hideIcon?: boolean }) {
   return (
     <strong className="balance-metric-amount" aria-label={format(value, currency)}>
       {isStarCurrency(currency) ? (
@@ -4306,7 +4306,7 @@ export default function App() {
                     <span className="balance-metric-label">
                       <span aria-hidden="true">📅</span> Today:
                     </span>
-                    <BalanceAmount value={data.today} currency={currency} />
+                    <BalanceAmount value={data.today} currency={currency} hideIcon />
                     <SpeakButton
                       compact
                       label="Read today's earnings"
@@ -4320,7 +4320,7 @@ export default function App() {
                     <span className="balance-metric-label">
                       <PiggyBank /> Balance:
                     </span>
-                    <BalanceAmount value={data.balance} currency={currency} />
+                    <BalanceAmount value={data.balance} currency={currency} hideIcon />
                     <SpeakButton
                       compact
                       label="Read balance"
