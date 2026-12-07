@@ -5058,3 +5058,54 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     font-size: 1.45em;
   }
 }
+
+/* Final mobile metric-card positioning and hierarchy. */
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid > div {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 10px 14px;
+    overflow: hidden;
+  }
+  .experiment-3d .hero .balance-grid > div > .speak-button {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+    margin: 0;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    padding-top: 8px;
+    font-size: calc(
+      22px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+        var(--text-balances)
+    ) !important;
+    font-weight: 900;
+    line-height: 1.05;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
+    align-self: flex-start;
+    margin-left: 2px;
+    font-size: 2.15em;
+    line-height: 0.9;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-amount {
+    justify-content: center;
+    font-size: calc(
+      36px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+        var(--text-balances)
+    );
+    font-weight: 950;
+    line-height: 1;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-amount .balance-currency-icon {
+    font-size: 1.35em;
+    filter: drop-shadow(2px 3px 2px #24112f45);
+  }
+}
