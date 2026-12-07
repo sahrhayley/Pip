@@ -4785,3 +4785,15 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* Keep Today and Balance labels readable on phones. */
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid .balance-metric-label,
+  .experiment-3d .hero .family-balance-values .balance-metric-label {
+    font-size: calc(
+      22px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+        var(--text-balances)
+    ) !important;
+    line-height: 1.2;
+  }
+}
