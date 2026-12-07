@@ -4648,3 +4648,29 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     transition: none;
   }
 }
+
+/* Keep the dumpling sound picker inside narrow phone screens. */
+@media (max-width: 550px) {
+  .experiment-3d .dumpling-sound-controls {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .experiment-3d .dumpling-sound-controls > [role='group'] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    gap: 7px !important;
+    padding: 9px !important;
+  }
+  .experiment-3d .dumpling-sound-controls > [role='group'] > button {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .experiment-3d .dumpling-sound-controls > button {
+    max-width: 100%;
+  }
+}
