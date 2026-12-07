@@ -5040,3 +5040,21 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     display: none;
   }
 }
+
+/* Restore metric-card read-aloud controls and match mockup A's icon-over-label layout. */
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid > div > .speak-button {
+    display: inline-flex;
+    justify-self: center;
+    margin-top: auto;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label {
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
+    display: block;
+    font-size: 1.45em;
+  }
+}
