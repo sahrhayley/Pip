@@ -4577,3 +4577,74 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     padding-bottom: calc(115px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Match the parent profile's child cards to the shared 3D layout treatment. */
+.experiment-3d .child-settings-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 12% 0%, #ffffff38, transparent 74%),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--pip-primary) 72%, #ffffff),
+      color-mix(in srgb, var(--pip-secondary) 85%, #2e1e3e)
+    );
+  color: #fff;
+  box-shadow:
+    10px 17px 26px -5px #24112f70,
+    3px 6px 10px -3px #24112f65,
+    inset 2px 3px 9px #ffffff24,
+    inset -3px -5px 14px #1f122b18;
+  transition:
+    translate 0.22s ease,
+    box-shadow 0.22s ease,
+    filter 0.22s ease;
+}
+.experiment-3d .child-settings-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 34%, #ffffff16 46%, #ffffff30 50%, transparent 66%);
+  transform: translateX(-105%);
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .experiment-3d .child-settings-card:hover {
+    translate: 0 -4px;
+    filter: brightness(1.04);
+    box-shadow:
+      13px 23px 35px -6px #24112f70,
+      4px 8px 13px -4px #24112f55,
+      inset 2px 3px 9px #ffffff24;
+  }
+  .experiment-3d .child-settings-card:hover::after {
+    animation: pip-balance-glint 0.8s ease-out both;
+  }
+}
+.experiment-3d .child-settings-card:active {
+  translate: 0 1px;
+  box-shadow:
+    3px 6px 10px -3px #24112f55,
+    inset 2px 3px 7px #00000020;
+}
+.experiment-3d .child-settings-card .child-group-avatar {
+  background:
+    radial-gradient(ellipse at 25% 15%, #ffffff68, #ffffff12 70%),
+    linear-gradient(145deg, #ffffff29, #ffffff0b);
+  box-shadow:
+    4px 7px 12px #1d0b2d43,
+    1px 3px 5px #1d0b2d32,
+    inset 1px 2px 5px #ffffff40;
+}
+@media (prefers-reduced-motion: reduce) {
+  .experiment-3d .child-settings-card,
+  .experiment-3d .child-settings-card:hover {
+    translate: none;
+    transition: none;
+  }
+}
