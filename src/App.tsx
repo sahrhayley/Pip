@@ -4308,7 +4308,7 @@ export default function App() {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
                     }}>
                     <span className="balance-metric-label">
-                      Today:
+                      <strong>Today:</strong>
                     </span>
                     <BalanceAmount value={data.today} currency={currency} hideIcon />
                     <SpeakButton
@@ -4322,7 +4322,7 @@ export default function App() {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
                     }}>
                     <span className="balance-metric-label">
-                      Balance:
+                      <strong>Balance:</strong>
                     </span>
                     <BalanceAmount value={data.balance} currency={currency} hideIcon />
                     <SpeakButton
