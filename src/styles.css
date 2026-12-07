@@ -4844,3 +4844,17 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   margin-left: 8px;
   vertical-align: middle;
 }
+
+.experiment-3d .progress-card:has(> progress + .read-aloud-control) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+.experiment-3d .progress-card:has(> progress + .read-aloud-control) > div {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.experiment-3d .progress-card:has(> progress + .read-aloud-control) > progress {
+  width: 100%;
+}
