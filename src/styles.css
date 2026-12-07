@@ -4929,3 +4929,33 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     display: none;
   }
 }
+
+/* Finish mobile option A styling without removing or relocating existing controls. */
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid > div {
+    background:
+      linear-gradient(145deg, #fff8, #ffffffd9),
+      color-mix(in srgb, var(--pip-bg) 72%, white);
+    border: 0;
+    border-radius: 20px;
+    box-shadow:
+      5px 8px 14px -4px #24112f55,
+      inset 1px 2px 5px #ffffffb0,
+      inset -2px -3px 7px #24112f12;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label {
+    color: #30243e;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
+    font-size: 1.15em;
+    filter: drop-shadow(1px 2px 2px #24112f35);
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-amount {
+    color: #30243e;
+    text-shadow: none;
+  }
+  .experiment-3d .hero .balance-grid > div > .speak-button {
+    display: inline-flex;
+    justify-self: center;
+  }
+}
