@@ -5158,10 +5158,10 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   }
   .experiment-3d .hero .balance-grid .balance-metric-label {
     font-size: calc(
-      28px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+      35px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
         var(--text-balances)
     ) !important;
-    transform: translateY(7px);
+    transform: translateY(20px);
   }
   .experiment-3d .hero .balance-grid .balance-metric-amount {
     font-size: calc(
