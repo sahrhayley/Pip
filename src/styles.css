@@ -4104,7 +4104,8 @@ button.close-modal:not(.pip-action-button)::after {
     inset 0 2px 5px #ffffff80;
 }
 .experiment-3d .hero,
-.experiment-3d .bonus-toggle-action .pip-action-content {
+.experiment-3d .bonus-toggle-action .pip-action-content,
+.experiment-3d .bonus-opportunities-panel > .pip-action-button.add-item .pip-action-content {
   background:
     radial-gradient(ellipse at 10% 0%, #ffffff30, transparent 65%),
     linear-gradient(145deg, var(--pip-primary), var(--pip-secondary));
@@ -4119,7 +4120,8 @@ button.close-modal:not(.pip-action-button)::after {
   margin-bottom: 28px;
   padding-bottom: 28px;
 }
-.experiment-3d .bonus-heading-main .pip-action-button.bonus-toggle-action {
+.experiment-3d .bonus-heading-main .pip-action-button.bonus-toggle-action,
+.experiment-3d .bonus-opportunities-panel > .pip-action-button.add-item {
   --action-light: color-mix(in srgb, var(--pip-primary) 75%, white);
   --action-mid: var(--pip-primary);
   --action-dark: var(--pip-secondary);
