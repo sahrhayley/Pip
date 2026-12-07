@@ -4270,13 +4270,19 @@ export default function App() {
                         />
                       </div>
                       <div className="family-balance-values">
-                        <div>
+                        <div
+                          onPointerDown={(event) => {
+                            if (!(event.target as Element).closest('button')) previewButtonSound();
+                          }}
                           <span className="balance-metric-label">
                             <span aria-hidden="true">📅</span> Today:
                           </span>
                           <BalanceAmount value={b?.today || 0} currency={cur} />
                         </div>
-                        <div>
+                        <div
+                          onPointerDown={(event) => {
+                            if (!(event.target as Element).closest('button')) previewButtonSound();
+                          }}
                           <span className="balance-metric-label">
                             <PiggyBank /> Balance:
                           </span>
@@ -4293,7 +4299,10 @@ export default function App() {
             ) : (
               <>
                 <div className="balance-grid">
-                  <div>
+                  <div
+                    onPointerDown={(event) => {
+                      if (!(event.target as Element).closest('button')) previewButtonSound();
+                    }}
                     <span className="balance-metric-label">
                       <span aria-hidden="true">📅</span> Today:
                     </span>
@@ -4304,7 +4313,10 @@ export default function App() {
                       text={'Today you earned ' + fmt(data.today)}
                     />
                   </div>
-                  <div>
+                  <div
+                    onPointerDown={(event) => {
+                      if (!(event.target as Element).closest('button')) previewButtonSound();
+                    }}
                     <span className="balance-metric-label">
                       <PiggyBank /> Balance:
                     </span>
