@@ -5192,3 +5192,17 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     transform: none;
   }
 }
+
+
+/* Metric cards no longer use label emojis; keep the bold labels centered. */
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
+    position: static !important;
+    inset: auto !important;
+    align-self: center !important;
+    margin: 0 !important;
+    font-size: inherit !important;
+    line-height: inherit !important;
+    transform: none !important;
+  }
+}
