@@ -2291,7 +2291,6 @@ export default function App() {
   const [choreFilter, setChoreFilter] = useState('all');
   const [choreView, setChoreView] = useState<'cards' | 'daily'>('cards');
   const [familyCompleters, setFamilyCompleters] = useState<Record<string, string>>({});
-  const [homeFilter, setHomeFilter] = useState('all');
   const [rewardFilter, setRewardFilter] = useState('all');
   const [profileChildFilter, setProfileChildFilter] = useState('all');
   const [resetChildId, setResetChildId] = useState<string | null>(null);
@@ -2305,10 +2304,7 @@ export default function App() {
   const [hoveredBalance, setHoveredBalance] = useState<string | null>(null);
   useEffect(() => {
     setHoveredBalance(null);
-  }, [page, homeFilter, user?.id]);
-  useEffect(() => {
-    setHomeFilter('all');
-  }, [user?.id]);
+  }, [page, user?.id]);
   useEffect(() => {
     setChoreFilter('all');
     setChoreView('cards');
@@ -2377,8 +2373,7 @@ export default function App() {
   const theme = current?.theme || 'lavender';
   const colors = themes[theme as keyof typeof themes] || themes.lavender;
   const child = data?.child;
-  const homeAll = homeFilter === 'all';
-  const homeChildren = data?.children.filter((c) => homeAll || c.id === homeFilter) || [];
+  const homeChildren = data?.children || [];
   const homeBalances = data?.familyBalances || [];
   const rewardChildren =
     data?.children.filter((c) => rewardFilter === 'all' || c.id === rewardFilter) || [];
@@ -2829,7 +2824,6 @@ export default function App() {
       return;
     if (await mutate('/children/delete', { childId: kid.id }, kid.display_name + ' was removed.')) {
       setSelectedChild((old) => (old === kid.id ? '' : old));
-      setHomeFilter((old) => (old === kid.id ? 'all' : old));
       setChoreFilter((old) => (old === kid.id ? 'all' : old));
       setRewardFilter((old) => (old === kid.id ? 'all' : old));
       setProfileChildFilter((old) => (old === kid.id ? 'all' : old));
@@ -3058,7 +3052,7 @@ export default function App() {
     );
   }
   function familyChoreGrid(rules: Item[] = familyRules) {
-    const filter = page === 'Home' ? homeFilter : choreFilter;
+    const filter = page === 'Home' ? 'all' : choreFilter;
     return rules.length ? (
       <div className="task-grid chore-grid">
         {orderedChores(rules, familyState).map((c) => {
@@ -3245,11 +3239,7 @@ export default function App() {
           <div className={isParent ? 'chore-page-heading' : 'section-heading'}>
             <h2>
               {isParent
-                ? page === 'Home'
-                  ? homeAll
-                    ? 'All children’s chores'
-                    : 'Chores for ' + (visible[0]?.display_name || 'selected child')
-                  : choreFilter === 'all'
+                ? page === 'Home' || choreFilter === 'all'
                     ? 'All children’s chores'
                     : 'Chores for ' + (visible[0]?.display_name || 'selected child')
                 : 'Your Chores:'}
@@ -3266,7 +3256,7 @@ export default function App() {
             ) : page === 'Home' ? (
               <button
                 onClick={() => {
-                  setChoreFilter(isParent ? homeFilter : 'all');
+                  setChoreFilter('all');
                   setChoreView('cards');
                   setFlippedCards(new Set());
                   setPage('Chores');
@@ -4243,30 +4233,19 @@ export default function App() {
             </label>
           </section>
         )}
-      {isParent && (page === 'Home' || page === 'Chores' || page === 'Rewards') && (
+      {isParent && (page === 'Chores' || page === 'Rewards') && (
         <section className="panel child-selector">
           <label>
-            {page === 'Chores'
-              ? 'View chores for'
-              : page === 'Rewards'
-                ? 'View rewards for'
-                : 'View dashboard for'}{' '}
+            {page === 'Chores' ? 'View chores for' : 'View rewards for'}{' '}
             <ThemedSelect
-              label={
-                page === 'Chores'
-                  ? 'View chores for'
-                  : page === 'Rewards'
-                    ? 'View rewards for'
-                    : 'View dashboard for'
-              }
+              label={page === 'Chores' ? 'View chores for' : 'View rewards for'}
               value={
-                page === 'Chores' ? choreFilter : page === 'Rewards' ? rewardFilter : homeFilter
+                page === 'Chores' ? choreFilter : rewardFilter
               }
               disabled={busy || !data}
               onChange={(value) => {
                 if (page === 'Chores') setChoreFilter(value);
-                else if (page === 'Rewards') setRewardFilter(value);
-                else setHomeFilter(value);
+                else setRewardFilter(value);
                 setFlippedCards(new Set());
               }}
               options={[
@@ -5169,9 +5148,7 @@ export default function App() {
                 ? undefined
                 : rewardFilter
               : adding === 'bonus' && page === 'Home'
-                ? homeFilter === 'all'
-                  ? undefined
-                  : homeFilter
+                ? undefined
                 : choreFilter === 'all'
                   ? undefined
                   : choreFilter
