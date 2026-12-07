@@ -4829,3 +4829,18 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     padding-bottom: 10px;
   }
 }
+
+/* Keep the progress bar slightly shorter with its read-aloud control beside it. */
+.experiment-3d .progress-card > progress {
+  display: inline-block;
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  vertical-align: middle;
+}
+.experiment-3d .progress-card > .read-aloud-control {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-left: 8px;
+  vertical-align: middle;
+}
