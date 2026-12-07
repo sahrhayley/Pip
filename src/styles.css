@@ -4858,3 +4858,14 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
 .experiment-3d .progress-card:has(> progress + .read-aloud-control) > progress {
   width: 100%;
 }
+
+/* Raise only the lifetime row/read-aloud control and trim the hero bottom on phones. */
+@media (max-width: 550px) {
+  .experiment-3d .hero {
+    padding-bottom: 10px;
+  }
+  .experiment-3d .hero .lifetime {
+    margin-top: 8px;
+    transform: translateY(-5px);
+  }
+}
