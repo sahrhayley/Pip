@@ -274,16 +274,20 @@ function BalanceAmount({ value, currency, hideIcon = false }: { value: number; c
     <strong className="balance-metric-amount" aria-label={format(value, currency)}>
       {isStarCurrency(currency) ? (
         <>
-          <span className="balance-currency-icon" aria-hidden="true">
-            ⭐
-          </span>
+          {!hideIcon && (
+            <span className="balance-currency-icon" aria-hidden="true">
+              ⭐
+            </span>
+          )}
           <span className="balance-quantity">{value.toLocaleString()}</span>
         </>
       ) : (
         <>
-          <span className="balance-currency-icon" aria-hidden="true">
-            {currency?.symbol}
-          </span>
+          {!hideIcon && (
+            <span className="balance-currency-icon" aria-hidden="true">
+              {currency?.symbol}
+            </span>
+          )}
           <span className="balance-quantity">
             {currency?.minor_units
               ? (value / 10 ** currency.minor_units).toFixed(currency.minor_units)
