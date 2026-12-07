@@ -4179,35 +4179,6 @@ export default function App() {
           </div>
         )}
       </header>
-      {previewing && (
-        <section className="child-preview-bar" role="region" aria-label="Child account preview">
-          <div>
-            <strong>Previewing {current?.display_name || 'child account'}</strong>
-            <small>
-              {interactivePreview
-                ? 'Interactive test account · changes are saved'
-                : 'Read-only preview'}
-            </small>
-          </div>
-          <button
-            type="button"
-            className="preview-return"
-            disabled={busy}
-            onClick={() => switchPreview('')}
-          >
-            Back to parent
-          </button>
-        </section>
-      )}
-      {accountContext && user?.role === 'child' && (
-        <section className="child-preview-bar">
-          <strong>{current?.display_name || user.display_name}</strong>
-          <button type="button" className="preview-return" disabled={busy}
-            onClick={() => void returnToParentAccount()}>
-            Back to parent
-          </button>
-        </section>
-      )}
       {featureFlags.childAccountPreview &&
         isParent &&
         page === 'Home' &&
