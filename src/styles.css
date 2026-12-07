@@ -4877,3 +4877,18 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     gap: 8px;
   }
 }
+
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid > div {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label {
+    justify-content: center;
+    white-space: normal;
+  }
+  .experiment-3d .hero .balance-grid > div > .speak-button {
+    justify-self: center;
+  }
+}
