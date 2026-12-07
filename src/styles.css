@@ -5171,3 +5171,13 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     transform: translateY(7px);
   }
 }
+
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid .balance-metric-label,
+  .experiment-3d .hero .balance-grid .balance-metric-amount,
+  .experiment-3d .hero .balance-grid .balance-metric-amount * {
+    font-synthesis: weight;
+    font-weight: 900 !important;
+    text-shadow: none;
+  }
+}
