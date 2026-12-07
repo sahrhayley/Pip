@@ -5140,3 +5140,14 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
       -0.35px 0 currentColor;
   }
 }
+
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid .balance-metric-label {
+    position: static;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+  }
+}
