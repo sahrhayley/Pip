@@ -4674,3 +4674,31 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     max-width: 100%;
   }
 }
+
+@keyframes pip-balance-tap {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(3px) scale(0.97);
+  }
+  68% {
+    transform: translateY(-4px) scale(1.025);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Today and Balance tiles give immediate click/tap feedback on every dashboard. */
+.experiment-3d .balance-grid > div:active,
+.experiment-3d .family-balance-values > div:active {
+  animation: pip-balance-tap 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .experiment-3d .balance-grid > div:active,
+  .experiment-3d .family-balance-values > div:active {
+    animation: none;
+  }
+}
