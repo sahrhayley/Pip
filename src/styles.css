@@ -4772,3 +4772,16 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* Prevent accidental long-press text highlighting throughout the app.
+   Editable fields remain selectable for normal text editing. */
+.experiment-3d {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.experiment-3d :is(input, textarea, [contenteditable='true']) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
