@@ -4759,3 +4759,16 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     animation: none;
   }
 }
+
+/* Metric tiles animate on tap without triggering long-press text selection. */
+.experiment-3d .balance-grid > div,
+.experiment-3d .family-balance-values > div {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.experiment-3d .balance-grid > div button,
+.experiment-3d .family-balance-values > div button {
+  -webkit-user-select: none;
+  user-select: none;
+}
