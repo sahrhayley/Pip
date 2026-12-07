@@ -4797,3 +4797,14 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     line-height: 1.2;
   }
 }
+
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid .balance-metric-label,
+  .experiment-3d .hero .family-balance-values .balance-metric-label {
+    font-size: calc(
+      26px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+        var(--text-balances)
+    ) !important;
+    line-height: 1.15;
+  }
+}
