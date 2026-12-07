@@ -4307,9 +4307,7 @@ export default function App() {
                     onPointerDown={(event) => {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
                     }}>
-                    <span className="balance-metric-label">
-                      <strong>Today:</strong>
-                    </span>
+                    <span className="balance-metric-label">Today:</span>
                     <BalanceAmount value={data.today} currency={currency} hideIcon />
                     <SpeakButton
                       compact
@@ -4321,9 +4319,7 @@ export default function App() {
                     onPointerDown={(event) => {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
                     }}>
-                    <span className="balance-metric-label">
-                      <strong>Balance:</strong>
-                    </span>
+                    <span className="balance-metric-label">Balance:</span>
                     <BalanceAmount value={data.balance} currency={currency} hideIcon />
                     <SpeakButton
                       compact

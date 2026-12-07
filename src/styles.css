@@ -4786,29 +4786,6 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   -webkit-touch-callout: default;
 }
 
-/* Keep Today and Balance labels readable on phones. */
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid .balance-metric-label,
-  .experiment-3d .hero .family-balance-values .balance-metric-label {
-    font-size: calc(
-      22px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
-        var(--text-balances)
-    ) !important;
-    line-height: 1.2;
-  }
-}
-
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid .balance-metric-label,
-  .experiment-3d .hero .family-balance-values .balance-metric-label {
-    font-size: calc(
-      26px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
-        var(--text-balances)
-    ) !important;
-    line-height: 1.15;
-  }
-}
-
 /* Compact the hero card vertically on phones. */
 @media (max-width: 550px) {
   .experiment-3d .hero {
@@ -4870,120 +4847,43 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   }
 }
 
-/* Keep the child dashboard's Today and Balance boxes side by side on phones. */
+/* =========================================================
+   CHILD "Today:" / "Balance:" CARDS — THE ONLY PLACE TO EDIT THEM
+   Everything for these cards lives in this block. No !important.
+   Sizes are still multiplied by the --text-* settings at the top
+   of this file (for example --text-balances).
+   ========================================================= */
+
+/* Phones (550px wide and narrower) */
 @media (max-width: 550px) {
   .experiment-3d .hero .balance-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-}
-
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid > div {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    text-align: center;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label {
-    justify-content: center;
-    white-space: normal;
-  }
-  .experiment-3d .hero .balance-grid > div > .speak-button {
-    justify-self: center;
-  }
-}
-
-/* Mobile child balance tiles: option A, compact side-by-side cards. */
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .experiment-3d .hero .balance-grid > div {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    min-width: 0;
-    padding: 13px 8px;
-    text-align: center;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label {
-    justify-content: center;
-    gap: 4px;
-    white-space: normal;
-    font-size: calc(
-      20px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
-        var(--text-balances)
-    ) !important;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-amount {
-    justify-content: center;
-    font-size: calc(
-      26px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
-        var(--text-balances)
-    );
-  }
-  .experiment-3d .hero .balance-grid > div > .speak-button {
-    display: none;
-  }
-}
-
-/* Finish mobile option A styling without removing or relocating existing controls. */
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid > div {
-    background:
-      linear-gradient(145deg, #fff8, #ffffffd9),
-      color-mix(in srgb, var(--pip-bg) 72%, white);
-    border: 0;
-    border-radius: 20px;
-    box-shadow:
-      5px 8px 14px -4px #24112f55,
-      inset 1px 2px 5px #ffffffb0,
-      inset -2px -3px 7px #24112f12;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label {
-    color: #30243e;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
-    font-size: 1.15em;
-    filter: drop-shadow(1px 2px 2px #24112f35);
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-amount {
-    color: #30243e;
-    text-shadow: none;
-  }
-  .experiment-3d .hero .balance-grid > div > .speak-button {
-    display: inline-flex;
-    justify-self: center;
-  }
-}
-
-/* Final mobile hero metric-card treatment: mockup A styling, existing font family. */
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid {
+    --label-size: 35px; /* TEXT SIZE: Child "Today:" / "Balance:" labels — (max-width: 550px) */
+    --label-down: 15px; /* move those words down (bigger) or up (negative) */
+    --amount-size: 42px; /* TEXT SIZE: Child Today / Balance amounts — (max-width: 550px) */
+    --amount-down: 7px; /* move the number down (bigger) or up (negative) */
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     margin-top: 14px;
   }
   .experiment-3d .hero .balance-grid > div {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
+    gap: 7px;
     min-width: 0;
     min-height: 168px;
-    padding: 14px 8px 12px;
-    gap: 7px;
+    padding: 32px 10px 14px;
+    overflow: hidden;
     text-align: center;
+    color: #30243e;
     background:
       radial-gradient(ellipse at 18% 0%, #ffffffc8, transparent 62%),
       linear-gradient(145deg, #fffaff, #eee2fa);
     border: 0;
     border-radius: 20px;
-    color: #30243e;
     box-shadow:
       6px 10px 16px -4px #24112f55,
       2px 4px 7px -2px #24112f35,
@@ -4991,218 +4891,75 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
       inset -2px -3px 7px #24112f12;
   }
   .experiment-3d .hero .balance-grid .balance-metric-label {
+    position: relative;
+    top: var(--label-down);
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 5px;
+    width: 100%;
+    max-width: 100%;
+    padding-top: 8px;
+    overflow-wrap: anywhere;
     color: #30243e;
     font-size: calc(
-      20px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+      var(--label-size) * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
         var(--text-balances)
-    ) !important;
-    font-weight: 850;
-    line-height: 1.08;
+    ); /* TEXT SIZE: Child "Today:" / "Balance:" labels — (max-width: 550px) */
+    font-weight: 900;
+    font-synthesis: weight;
+    line-height: 1.05;
     white-space: normal;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
-    font-size: 1.25em;
-    line-height: 1;
-    filter: drop-shadow(1px 2px 2px #24112f35);
+    text-shadow: none;
   }
   .experiment-3d .hero .balance-grid .balance-metric-amount {
+    position: relative;
+    top: var(--amount-down);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 4px;
     color: #30243e;
     font-size: calc(
-      28px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+      var(--amount-size) * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
         var(--text-balances)
-    );
+    ); /* TEXT SIZE: Child Today / Balance amounts — (max-width: 550px) */
     font-weight: 900;
-    line-height: 1.05;
+    font-synthesis: weight;
+    line-height: 1;
     text-shadow: none;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-amount .balance-currency-icon {
-    font-size: 0.8em;
-  }
-  .experiment-3d .hero .balance-grid > div > .speak-button {
-    display: inline-flex;
-    justify-self: center;
-    margin-top: auto;
-  }
-}
-
-/* Mockup A keeps the metric-card faces clean; the header remains the read-aloud control. */
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid > div > .speak-button {
-    display: none;
-  }
-}
-
-/* Restore metric-card read-aloud controls and match mockup A's icon-over-label layout. */
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid > div > .speak-button {
-    display: inline-flex;
-    justify-self: center;
-    margin-top: auto;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label {
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
-    display: block;
-    font-size: 1.45em;
-  }
-}
-
-/* Final mobile metric-card positioning and hierarchy. */
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid > div {
-    position: relative;
-    align-items: center;
-    justify-content: center;
-    padding: 18px 10px 14px;
-    overflow: hidden;
   }
   .experiment-3d .hero .balance-grid > div > .speak-button {
     position: absolute;
     top: 8px;
     right: 8px;
     z-index: 2;
+    display: inline-flex;
     margin: 0;
   }
-  .experiment-3d .hero .balance-grid .balance-metric-label {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    align-items: center;
-    justify-content: center;
-    padding-top: 8px;
+}
+
+/* Wider screens (551px and up): same look as before, now controlled from here */
+@media (min-width: 551px) {
+  .hero .balance-grid .balance-metric-label {
     font-size: calc(
-      22px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+      clamp(29px, 6vw, 46px) * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
         var(--text-balances)
-    ) !important;
+    ); /* TEXT SIZE: Child "Today:" / "Balance:" labels — (min-width: 551px) */
     font-weight: 900;
-    line-height: 1.05;
+    line-height: 1.15;
   }
-  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
-    align-self: flex-start;
-    margin-left: 2px;
-    font-size: 2.15em;
-    line-height: 0.9;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-amount {
-    justify-content: center;
+}
+
+/* Parent dashboard "Today:" / "Balance:" labels on phones */
+@media (max-width: 550px) {
+  .experiment-3d .hero .family-balance-values .balance-metric-label {
     font-size: calc(
-      36px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+      26px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
         var(--text-balances)
-    );
-    font-weight: 950;
-    line-height: 1;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-amount .balance-currency-icon {
-    font-size: 1.35em;
-    filter: drop-shadow(2px 3px 2px #24112f45);
-  }
-}
-
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    align-self: auto;
-    margin: 0;
-  }
-}
-
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid .balance-metric-label,
-  .experiment-3d .hero .balance-grid .balance-metric-amount {
-    font-synthesis: weight;
-    font-weight: 900 !important;
-    -webkit-text-stroke: 0.25px currentColor;
-  }
-}
-
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid .balance-metric-label,
-  .experiment-3d .hero .balance-grid .balance-metric-amount {
-    font-synthesis: none;
-    font-weight: 800 !important;
-    -webkit-text-stroke: 0;
-    text-shadow:
-      0.35px 0 currentColor,
-      -0.35px 0 currentColor;
-  }
-}
-
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid .balance-metric-label {
-    position: static;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-  }
-}
-
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid > div {
-    padding-top: 32px;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label {
-    font-size: calc(
-      35px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
-        var(--text-balances)
-    ) !important;
-    transform: translateY(20px);
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-amount {
-    font-size: calc(
-      42px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
-        var(--text-balances)
-    );
-    transform: translateY(7px);
-  }
-}
-
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid .balance-metric-label,
-  .experiment-3d .hero .balance-grid .balance-metric-amount,
-  .experiment-3d .hero .balance-grid .balance-metric-amount * {
-    font-synthesis: weight;
-    font-weight: 900 !important;
-    text-shadow: none;
-  }
-}
-
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid .balance-metric-label {
-    transform: none;
-  }
-  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
-    top: 8px;
-    left: 8px;
-    transform: none;
-  }
-}
-
-
-/* Metric cards no longer use label emojis; keep the bold labels centered. */
-@media (max-width: 550px) {
-  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
-    position: static !important;
-    inset: auto !important;
-    align-self: center !important;
-    margin: 0 !important;
-    font-size: inherit !important;
-    line-height: inherit !important;
-    transform: none !important;
+    ); /* TEXT SIZE: Parent "Today:" / "Balance:" labels — (max-width: 550px) */
+    line-height: 1.15;
   }
 }
