@@ -5151,3 +5151,23 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     left: 8px;
   }
 }
+
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid > div {
+    padding-top: 32px;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label {
+    font-size: calc(
+      28px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+        var(--text-balances)
+    ) !important;
+    transform: translateY(7px);
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-amount {
+    font-size: calc(
+      42px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) *
+        var(--text-balances)
+    );
+    transform: translateY(7px);
+  }
+}
