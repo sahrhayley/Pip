@@ -5181,3 +5181,14 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     text-shadow: none;
   }
 }
+
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid .balance-metric-label {
+    transform: none;
+  }
+  .experiment-3d .hero .balance-grid .balance-metric-label > :first-child {
+    top: 8px;
+    left: 8px;
+    transform: none;
+  }
+}
