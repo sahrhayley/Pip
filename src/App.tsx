@@ -14,6 +14,8 @@ import pipLogoShading from './fonts/Pip-Pillow-logo.svg';
 import { prepareCompletionAudio, playPipCompletionSound } from './completion-sounds';
 import { setButtonVolume, previewButtonSound, buttonGain } from './button-sounds';
 import { speak, stopSpeaking, preloadSpeech, clearSpeechCache } from './pip-voice';
+import clipboardIcon from './assets/today-clipboard.svg';
+import coinsIcon from './assets/balance-coins.svg';
 
 // Keep the old preview picker hidden; authenticated account switching is shown instead.
 const featureFlags = { childAccountPreview: false, gamesReadPageFooter: false };
@@ -2622,6 +2624,9 @@ export default function App() {
   const greeting =
     now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
   const fmt = (v: number) => format(v, currency);
+  const todayChores = personalChores.filter((c) => choreState(c) !== 'unavailable');
+  const doneCount = todayChores.filter((c) => choreState(c) === 'completed').length;
+  const isPhone = window.matchMedia('(max-width: 550px)').matches;
 
   async function checkSession() {
     try {
@@ -4307,25 +4312,36 @@ export default function App() {
                     onPointerDown={(event) => {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
                     }}>
-                    <span className="balance-metric-label">Today:</span>
-                    <BalanceAmount value={data.today} currency={currency} hideIcon />
+                    <img className="mobile-only card-icon" src={clipboardIcon} alt="" />
+                    <span className="balance-metric-label">Today</span>
+                    <div className="desktop-only">
+                      <BalanceAmount value={data.today} currency={currency} hideIcon />
+                    </div>
+                    <strong className="mobile-only balance-metric-amount">
+                      {doneCount} / {todayChores.length}
+                    </strong>
+                    <small className="mobile-only card-unit">chores done</small>
                     <SpeakButton
                       compact
-                      label="Read today's earnings"
-                      text={'Today you earned ' + fmt(data.today)}
+                      label="Read today's progress"
+                      text={
+                        isPhone
+                          ? `Today you finished ${doneCount} of ${todayChores.length} chores`
+                          : 'Today you earned ' + fmt(data.today)
+                      }
                     />
                   </div>
                   <div
                     onPointerDown={(event) => {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
                     }}>
-                    <span className="balance-metric-label">Balance:</span>
+                    <img className="mobile-only card-icon" src={coinsIcon} alt="" />
+                    <span className="balance-metric-label">Balance</span>
                     <BalanceAmount value={data.balance} currency={currency} hideIcon />
-                    <SpeakButton
-                      compact
-                      label="Read balance"
-                      text={'Your balance is ' + fmt(data.balance)}
-                    />
+                    <small className="mobile-only card-unit">
+                      {isStarCurrency(currency) ? 'stars' : currency?.symbol}
+                    </small>
+                    <SpeakButton compact label="Read balance" text={'Your balance is ' + fmt(data.balance)} />
                   </div>
                 </div>
                 <p className="lifetime">
