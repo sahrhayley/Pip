@@ -5128,3 +5128,15 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     -webkit-text-stroke: 0.25px currentColor;
   }
 }
+
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid .balance-metric-label,
+  .experiment-3d .hero .balance-grid .balance-metric-amount {
+    font-synthesis: none;
+    font-weight: 800 !important;
+    -webkit-text-stroke: 0;
+    text-shadow:
+      0.35px 0 currentColor,
+      -0.35px 0 currentColor;
+  }
+}
