@@ -4143,9 +4143,7 @@ export default function App() {
       )}
       <header className="pip-header">
         <PipLogo />
-        {isParent ? (
-          <span className="parent-indicator">Parent</span>
-        ) : (
+        {!isParent && (
           <div className="header-read-page">
             <SpeakButton text={pageSpeech()} label={'Read ' + page + ' aloud'} compact />
             <button
