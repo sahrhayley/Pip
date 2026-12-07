@@ -4702,3 +4702,60 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     animation: none;
   }
 }
+
+@keyframes pip-balance-tap-deeper {
+  0% {
+    transform: perspective(500px) translateY(0) rotateX(0) rotateZ(0) scale(1);
+    filter: brightness(1);
+    box-shadow: inherit;
+  }
+  22% {
+    transform: perspective(500px) translateY(5px) rotateX(7deg) rotateZ(-1deg) scale(0.95);
+    filter: brightness(0.96);
+  }
+  52% {
+    transform: perspective(500px) translateY(-7px) rotateX(-4deg) rotateZ(1deg) scale(1.045);
+    filter: brightness(1.14);
+  }
+  76% {
+    transform: perspective(500px) translateY(2px) rotateX(2deg) rotateZ(0) scale(0.99);
+    filter: brightness(1.05);
+  }
+  100% {
+    transform: perspective(500px) translateY(0) rotateX(0) rotateZ(0) scale(1);
+    filter: brightness(1);
+  }
+}
+@keyframes pip-balance-icon-tap {
+  0%, 100% { transform: translateY(0) scale(1) rotate(0); }
+  35% { transform: translateY(-5px) scale(1.16) rotate(-6deg); }
+  65% { transform: translateY(1px) scale(0.94) rotate(4deg); }
+}
+@keyframes pip-balance-value-tap {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  70% { transform: scale(0.97); }
+}
+.experiment-3d .balance-grid > div:active,
+.experiment-3d .family-balance-values > div:active {
+  animation: pip-balance-tap-deeper 0.62s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: center;
+}
+.experiment-3d .balance-grid > div:active .balance-metric-label > :first-child,
+.experiment-3d .family-balance-values > div:active .balance-metric-label > :first-child {
+  animation: pip-balance-icon-tap 0.62s ease-out;
+}
+.experiment-3d .balance-grid > div:active .balance-metric-amount,
+.experiment-3d .family-balance-values > div:active .balance-metric-amount {
+  animation: pip-balance-value-tap 0.62s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .experiment-3d .balance-grid > div:active,
+  .experiment-3d .family-balance-values > div:active,
+  .experiment-3d .balance-grid > div:active .balance-metric-label > :first-child,
+  .experiment-3d .family-balance-values > div:active .balance-metric-label > :first-child,
+  .experiment-3d .balance-grid > div:active .balance-metric-amount,
+  .experiment-3d .family-balance-values > div:active .balance-metric-amount {
+    animation: none;
+  }
+}
