@@ -4808,3 +4808,24 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     line-height: 1.15;
   }
 }
+
+/* Compact the hero card vertically on phones. */
+@media (max-width: 550px) {
+  .experiment-3d .hero {
+    padding: 16px 14px 18px;
+  }
+  .experiment-3d .hero .greeting {
+    gap: 10px;
+  }
+  .experiment-3d .hero .balance-grid,
+  .experiment-3d .hero .family-balance-values {
+    margin-top: 14px;
+    gap: 7px;
+  }
+  .experiment-3d .hero .balance-grid > div,
+  .experiment-3d .hero .family-balance-values > div {
+    gap: 6px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
