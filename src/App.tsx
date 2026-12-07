@@ -2305,25 +2305,19 @@ export default function App() {
   useEffect(() => {
     setSettingsTab('display');
   }, [user?.id]);
-  const [choreFilter, setChoreFilter] = useState('all');
   const [choreView, setChoreView] = useState<'cards' | 'daily'>('cards');
   const [familyCompleters, setFamilyCompleters] = useState<Record<string, string>>({});
-  const [rewardFilter, setRewardFilter] = useState('all');
   const [profileChildFilter, setProfileChildFilter] = useState('all');
   const [resetChildId, setResetChildId] = useState<string | null>(null);
   useEffect(() => {
     setProfileChildFilter('all');
     setResetChildId(null);
   }, [user?.id]);
-  useEffect(() => {
-    setRewardFilter('all');
-  }, [user?.id]);
   const [hoveredBalance, setHoveredBalance] = useState<string | null>(null);
   useEffect(() => {
     setHoveredBalance(null);
   }, [page, user?.id]);
   useEffect(() => {
-    setChoreFilter('all');
     setChoreView('cards');
   }, [user?.id]);
   const [approvalFilter, setApprovalFilter] = useState('all');
@@ -2392,8 +2386,7 @@ export default function App() {
   const child = data?.child;
   const homeChildren = data?.children || [];
   const homeBalances = data?.familyBalances || [];
-  const rewardChildren =
-    data?.children.filter((c) => rewardFilter === 'all' || c.id === rewardFilter) || [];
+  const rewardChildren = data?.children || [];
   const profileChildren =
     data?.children.filter((c) => profileChildFilter === 'all' || c.id === profileChildFilter) || [];
   const resetChild = data?.children.find((c) => c.id === resetChildId);
@@ -2538,15 +2531,12 @@ export default function App() {
           choreLibrary.filter(
             (c) =>
               !isBonus(c) &&
-              c.recurrence === 'daily' &&
-              (c.shared ||
-                choreFilter === 'all' ||
-                personalAssignments.some((x) => x.chore_id === c.id && x.child_id === choreFilter)),
+              c.recurrence === 'daily',
           ),
         )
       );
     if (page === 'Chores' && isParent) {
-      const visible = data.children.filter((c) => choreFilter === 'all' || c.id === choreFilter);
+      const visible = data.children;
       return (
         'Chores. ' +
         visible
@@ -2841,8 +2831,6 @@ export default function App() {
       return;
     if (await mutate('/children/delete', { childId: kid.id }, kid.display_name + ' was removed.')) {
       setSelectedChild((old) => (old === kid.id ? '' : old));
-      setChoreFilter((old) => (old === kid.id ? 'all' : old));
-      setRewardFilter((old) => (old === kid.id ? 'all' : old));
       setProfileChildFilter((old) => (old === kid.id ? 'all' : old));
       setApprovalFilter((old) => (old === kid.id ? 'all' : old));
       setFlippedCards(new Set());
@@ -3069,7 +3057,6 @@ export default function App() {
     );
   }
   function familyChoreGrid(rules: Item[] = familyRules) {
-    const filter = page === 'Home' ? 'all' : choreFilter;
     return rules.length ? (
       <div className="task-grid chore-grid">
         {orderedChores(rules, familyState).map((c) => {
@@ -3083,11 +3070,9 @@ export default function App() {
           const eligible = rows.filter((x) => x.scheduled_today !== false && x.child_id);
           const chosenId = eligible.some((x) => x.child_id === familyCompleters[c.id])
             ? familyCompleters[c.id]
-            : eligible.some((x) => x.child_id === filter)
-              ? filter
-              : eligible.length === 1
-                ? eligible[0].child_id || ''
-                : '';
+            : eligible.length === 1
+              ? eligible[0].child_id || ''
+              : '';
           const selectedRow = eligible.find((x) => x.child_id === chosenId);
           const target = claimed ? claimant : selectedRow;
           const status = claimed
@@ -3256,9 +3241,7 @@ export default function App() {
           <div className={isParent ? 'chore-page-heading' : 'section-heading'}>
             <h2>
               {isParent
-                ? page === 'Home' || choreFilter === 'all'
-                    ? 'All children’s chores'
-                    : 'Chores for ' + (visible[0]?.display_name || 'selected child')
+                ? 'All children’s chores'
                 : 'Your Chores:'}
             </h2>
             {page === 'Chores' && isParent ? (
@@ -3273,7 +3256,6 @@ export default function App() {
             ) : page === 'Home' ? (
               <button
                 onClick={() => {
-                  setChoreFilter('all');
                   setChoreView('cards');
                   setFlippedCards(new Set());
                   setPage('Chores');
@@ -3354,13 +3336,7 @@ export default function App() {
   function dailyChoreManager() {
     if (!data || !isParent) return null;
     const daily = choreLibrary
-      .filter((rule) => !isBonus(rule) && rule.recurrence === 'daily')
-      .filter(
-        (rule) =>
-          rule.shared ||
-          choreFilter === 'all' ||
-          personalAssignments.some((x) => x.chore_id === rule.id && x.child_id === choreFilter),
-      );
+      .filter((rule) => !isBonus(rule) && rule.recurrence === 'daily');
     return (
       <section className="task-section daily-chore-manager">
         <div className="chore-page-heading">
@@ -3377,7 +3353,7 @@ export default function App() {
         {!daily.length && <p className="chore-empty">No daily chores yet.</p>}
         {daily.map((rule) => {
           const assigned = (data.familyAssignments || []).filter((x) => x.chore_id === rule.id);
-          const rows = assigned.filter((x) => choreFilter === 'all' || x.child_id === choreFilter);
+          const rows = assigned;
           const claim = assigned.find(
             (x) => x.completed_by_child_id && ['pending', 'approved'].includes(x.status || ''),
           );
@@ -4219,40 +4195,6 @@ export default function App() {
             </label>
           </section>
         )}
-      {isParent && (page === 'Chores' || page === 'Rewards') && (
-        <section className="panel child-selector">
-          <label>
-            {page === 'Chores' ? 'View chores for' : 'View rewards for'}{' '}
-            <ThemedSelect
-              label={page === 'Chores' ? 'View chores for' : 'View rewards for'}
-              value={
-                page === 'Chores' ? choreFilter : rewardFilter
-              }
-              disabled={busy || !data}
-              onChange={(value) => {
-                if (page === 'Chores') setChoreFilter(value);
-                else setRewardFilter(value);
-                setFlippedCards(new Set());
-              }}
-              options={[
-                { value: 'all', label: 'All children' },
-                ...(data?.children || []).map((c) => ({
-                  value: c.id,
-                  label: c.emoji + ' ' + c.display_name,
-                })),
-              ]}
-            />
-          </label>
-          <AnimatedButton
-            aria-haspopup="dialog"
-            className="add-item"
-            disabled={busy}
-            onClick={() => setChildMode('create')}
-          >
-            ＋ Add child
-          </AnimatedButton>
-        </section>
-      )}
       {error && (
         <div className="pip-error" role="alert">
           {error}{' '}
@@ -4476,7 +4418,7 @@ export default function App() {
           {isParent && choreView === 'daily'
             ? dailyChoreManager()
             : choreSections(
-                data.children.filter((c) => choreFilter === 'all' || c.id === choreFilter),
+                data.children,
               )}
         </>
       )}
@@ -4484,9 +4426,7 @@ export default function App() {
         <section className="task-section">
           <h2>
             {isParent
-              ? rewardFilter === 'all'
-                ? 'All children’s rewards'
-                : 'Rewards for ' + (rewardChildren[0]?.display_name || 'selected child')
+              ? 'All children’s rewards'
               : 'My rewards'}
           </h2>
           {isParent && (
@@ -5119,7 +5059,7 @@ export default function App() {
       )}
       {adding && isParent && data && (adding === 'chore' || data.children.length > 0) && (
         <ItemForm
-          key={adding + (adding === 'goal' ? rewardFilter : 'family')}
+          key={adding}
           kind={adding === 'bonus' ? 'chore' : adding}
           bonus={adding === 'bonus'}
           busy={busy}
@@ -5127,17 +5067,6 @@ export default function App() {
             adding === 'goal'
               ? data.currencies.find((c) => c.id === rewardChildren[0]?.currency_id) || currency
               : currency
-          }
-          selectedChildId={
-            adding === 'goal'
-              ? rewardFilter === 'all'
-                ? undefined
-                : rewardFilter
-              : adding === 'bonus' && page === 'Home'
-                ? undefined
-                : choreFilter === 'all'
-                  ? undefined
-                  : choreFilter
           }
           children={data.children}
           currencies={data.currencies}
