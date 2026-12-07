@@ -5119,3 +5119,12 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     margin: 0;
   }
 }
+
+@media (max-width: 550px) {
+  .experiment-3d .hero .balance-grid .balance-metric-label,
+  .experiment-3d .hero .balance-grid .balance-metric-amount {
+    font-synthesis: weight;
+    font-weight: 900 !important;
+    -webkit-text-stroke: 0.25px currentColor;
+  }
+}
