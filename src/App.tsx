@@ -10,6 +10,7 @@ import {
 import BreakReturnConfetti from './BreakReturnConfetti';
 import AnimatedButton from './AnimatedButton';
 import ThemedSelect from './ThemedSelect';
+import pipLogoShading from './fonts/Pip-Pillow-logo.svg';
 import { prepareCompletionAudio, playPipCompletionSound } from './completion-sounds';
 import { setButtonVolume, previewButtonSound, buttonGain } from './button-sounds';
 import { speak, stopSpeaking, preloadSpeech, clearSpeechCache } from './pip-voice';
@@ -196,6 +197,23 @@ const pictures = [
   '🐢',
   '🎈',
 ];
+function PipLogo() {
+  return (
+    <h1 aria-label="Pip.">
+      <svg aria-hidden="true" width="1.6167em" height="0.9567em" viewBox="0 0 485 287" style={{ display: 'block', overflow: 'visible' }}>
+        <defs>
+          <filter id="pip-logo-theme" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+            <feFlood floodColor="currentColor" result="theme" />
+            <feBlend in="SourceGraphic" in2="theme" mode="luminosity" />
+            <feComposite in2="SourceGraphic" operator="in" />
+          </filter>
+        </defs>
+        <image href={pipLogoShading} width="485" height="287" filter="url(#pip-logo-theme)" />
+      </svg>
+    </h1>
+  );
+}
+
 const themes = {
   lavender: { name: 'Lavender', primary: '#8250b8', secondary: '#9857b9', bg: '#faf3ff' },
   bubblegum: { name: 'Bubblegum', primary: '#db2777', secondary: '#ec4899', bg: '#fff0f6' },
@@ -1789,9 +1807,7 @@ function Recovery({ resetToken, onClose }: { resetToken: string | null; onClose:
   return (
     <main className="pip-shell login-shell">
       <header className="pip-header">
-        <h1>
-          Pip<span>.</span>
-        </h1>
+        <PipLogo />
       </header>
       <section className="panel">
         <h2>{resetToken ? 'Choose a new password' : 'Forgot your password?'}</h2>
@@ -1890,9 +1906,7 @@ function ChildSetup({ onLogin, onClose }: { onLogin: () => Promise<void>; onClos
   return (
     <main className="pip-shell login-shell">
       <header className="pip-header">
-        <h1>
-          Pip<span>.</span>
-        </h1>
+        <PipLogo />
       </header>
       <section className="panel">
         <h2>Choose your picture password!</h2>
@@ -2113,9 +2127,7 @@ function Login({ onLogin, onForgot }: { onLogin: () => Promise<void>; onForgot: 
   return (
     <main className="pip-shell login-shell">
       <header className="pip-header">
-        <h1>
-          Pip<span>.</span>
-        </h1>
+        <PipLogo />
       </header>
       <section className="hero">
         <h2>Little steps. Big rewards.</h2>
@@ -4149,9 +4161,7 @@ export default function App() {
         />
       )}
       <header className="pip-header">
-        <h1>
-          Pip<span>.</span>
-        </h1>
+        <PipLogo />
         {isParent ? (
           <span className="parent-indicator">Parent</span>
         ) : (
