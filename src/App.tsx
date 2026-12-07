@@ -4273,7 +4273,7 @@ export default function App() {
                         <div
                           onPointerDown={(event) => {
                             if (!(event.target as Element).closest('button')) previewButtonSound();
-                          }}
+                          }}>
                           <span className="balance-metric-label">
                             <span aria-hidden="true">📅</span> Today:
                           </span>
@@ -4282,7 +4282,7 @@ export default function App() {
                         <div
                           onPointerDown={(event) => {
                             if (!(event.target as Element).closest('button')) previewButtonSound();
-                          }}
+                          }}>
                           <span className="balance-metric-label">
                             <PiggyBank /> Balance:
                           </span>
@@ -4302,7 +4302,7 @@ export default function App() {
                   <div
                     onPointerDown={(event) => {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
-                    }}
+                    }}>
                     <span className="balance-metric-label">
                       <span aria-hidden="true">📅</span> Today:
                     </span>
@@ -4316,7 +4316,7 @@ export default function App() {
                   <div
                     onPointerDown={(event) => {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
-                    }}
+                    }}>
                     <span className="balance-metric-label">
                       <PiggyBank /> Balance:
                     </span>
