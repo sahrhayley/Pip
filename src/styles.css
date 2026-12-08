@@ -5532,3 +5532,11 @@ img.chore-reward-star {
 .completion-sound-picker > legend + * {
   clear: both;
 }
+/* Bottom bar: the profile emoji takes the same space as the other icons */
+.experiment-3d nav span.nav-art {
+  width: 48px;
+  height: 48px;
+  line-height: 48px;
+  border-radius: 0;
+  font-size: calc(40px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Bottom navigation profile emoji */
+}
