@@ -3540,10 +3540,9 @@ export default function App() {
   function dailyChoreManager() {
     if (!data || !isParent) return null;
     const today = new Date().toLocaleDateString('en-CA', { timeZone: data.family.timezone });
-    // Every regular chore on a schedule; one-time chores drop off after their day.
-    const scheduled = choreLibrary.filter(
-      (rule) => !isBonus(rule) && !(rule.recurrence === 'once' && (rule.starts_on || '') < today),
-    );
+    // Every regular chore on a schedule, including one-time chores whose day has passed.
+    const scheduled = choreLibrary.filter((rule) => !isBonus(rule));
+    const isPast = (rule: Item) => rule.recurrence === 'once' && (rule.starts_on || '') < today;
     const assignedTo = (rule: Item) =>
       (data.familyAssignments || []).filter((x) => x.chore_id === rule.id);
     const forEveryone = (rule: Item) =>
@@ -3557,7 +3556,8 @@ export default function App() {
     const groups = [
       { title: 'Every day', rules: visible.filter((r) => r.recurrence === 'daily') },
       { title: 'Certain days', rules: visible.filter((r) => r.recurrence === 'custom' || r.recurrence === 'weekly') },
-      { title: 'One time', rules: visible.filter((r) => r.recurrence === 'once') },
+      { title: 'One time', rules: visible.filter((r) => r.recurrence === 'once' && !isPast(r)) },
+      { title: 'Past one-time', rules: visible.filter(isPast) },
     ].filter((group) => group.rules.length > 0);
     const whoFor = (rule: Item) =>
       rule.shared
