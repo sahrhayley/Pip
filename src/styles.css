@@ -5497,3 +5497,38 @@ img.chore-reward-star {
   width: 22px;
   height: 22px;
 }
+
+/* Parent picker for the chore-complete sound */
+.completion-sound-picker {
+  margin-inline: 0;
+  min-width: 0;
+}
+.completion-sound-picker > legend {
+  font-weight: 800;
+}
+.completion-sound-picker > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+}
+.completion-sound-picker label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.completion-sound-picker input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--pip-primary, #8250b8);
+}
+.completion-sound-picker > legend {
+  float: left; /* keeps the heading inside the card instead of on its border */
+  width: 100%;
+}
+.completion-sound-picker > legend + * {
+  clear: both;
+}

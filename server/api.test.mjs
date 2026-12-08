@@ -465,6 +465,11 @@ test(
       await kid('/button-volume', { volume: 0 });
       assert.equal((await kid('/dashboard')).user.button_volume, 0);
       await kid('/button-volume', { volume: 101 }, 400);
+      assert.equal((await kid('/dashboard')).family.completion_sound, 'level-up');
+      await kid('/completion-sound', { sound: 'ta-da' }, 403);
+      await parent('/completion-sound', { sound: 'airhorn' }, 400);
+      await parent('/completion-sound', { sound: 'woo-hoo' });
+      assert.equal((await kid('/dashboard')).family.completion_sound, 'woo-hoo');
       await other('/button-volume', { childId: ch.id, volume: 50 }, 404);
       await kid('/button-volume', { childId: child2.id, volume: 50 }, 403);
       await parent('/button-volume', { volume: 75 });

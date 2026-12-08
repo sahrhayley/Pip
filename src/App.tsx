@@ -11,7 +11,13 @@ import BreakReturnConfetti from './BreakReturnConfetti';
 import AnimatedButton from './AnimatedButton';
 import ThemedSelect from './ThemedSelect';
 import pipLogoShading from './fonts/Pip-Pillow-logo.svg';
-import { prepareCompletionAudio, playPipCompletionSound, playBarSound } from './completion-sounds';
+import {
+  COMPLETION_SOUNDS,
+  prepareCompletionAudio,
+  playPipCompletionSound,
+  playBarSound,
+  type CompletionSound,
+} from './completion-sounds';
 import { setButtonVolume, previewButtonSound, buttonGain } from './button-sounds';
 import { speak, stopSpeaking, preloadSpeech, clearSpeechCache } from './pip-voice';
 import { PipIcon, pipIconGroups, pipIconLabel, pipIconUrl, starText } from './pip-icons';
@@ -132,7 +138,7 @@ type Dashboard = {
   familyApprovals?: FamilyApprovals;
   familyAssignments?: Item[];
   user: Profile;
-  family: { id: string; name: string; timezone: string };
+  family: { id: string; name: string; timezone: string; completion_sound: CompletionSound };
   children: Child[];
   currencies: Currency[];
   currency?: Currency;
@@ -1557,8 +1563,8 @@ function ButtonVolumeSettings({
   }, [value, saved, live]);
   return (
     <section className="voice-settings">
-      <h2>Button sound</h2>
-      <p>Adjust the click volume. 0% is silent.</p>
+      <h2>Sound volume</h2>
+      <p>For button clicks and chore celebrations. 0% is silent.</p>
       <form
         className="item-form"
         onSubmit={async (e) => {
@@ -1570,7 +1576,7 @@ function ButtonVolumeSettings({
         <label>
           Volume <strong>{value}%</strong>
           <input
-            aria-label="Button sound volume"
+            aria-label="Sound volume"
             type="range"
             min="0"
             max="100"
@@ -2580,6 +2586,12 @@ export default function App() {
   const theme = current?.theme || 'lavender';
   const colors = themes[theme as keyof typeof themes] || themes.lavender;
   const child = data?.child;
+  const completionSound = data?.family.completion_sound || 'level-up';
+  // The family picks the sound; each profile's own volume slider sets how loud it is.
+  const playCelebrationSound = (
+    audio: Promise<AudioContext | null>,
+    sound: CompletionSound = completionSound,
+  ) => playPipCompletionSound(audio, sound, current?.button_volume ?? 50);
   const homeChildren = data?.children || [];
   const homeBalances = data?.familyBalances || [];
   const rewardChildren = data?.children || [];
@@ -3324,7 +3336,7 @@ export default function App() {
                     ) {
                       finishCard(cardKey);
                       celebrate();
-                      playPipCompletionSound(audio);
+                      playCelebrationSound(audio);
                     }
                   }}
               />
@@ -3920,7 +3932,7 @@ export default function App() {
                           ) {
                             finishCard(cardKey);
                             celebrate();
-                            playPipCompletionSound(audio);
+                            playCelebrationSound(audio);
                           }
                         }}
                       />
@@ -4930,6 +4942,37 @@ export default function App() {
               <section className="panel profile-section settings-section">
                 <h2>Sound settings</h2>
                 <p>Adjust how Pip sounds on your account.</p>
+                {isParent && (
+                  <fieldset className="voice-settings completion-sound-picker">
+                    <legend>Chore complete sound</legend>
+                    <p>Used on every parent and child profile.</p>
+                    {COMPLETION_SOUNDS.map((sound) => (
+                      <div key={sound.id}>
+                        <label>
+                          <input
+                            type="radio"
+                            name="completion-sound"
+                            checked={completionSound === sound.id}
+                            disabled={busy}
+                            onChange={() =>
+                              void mutate('/completion-sound', { sound: sound.id }, 'Sound saved.')
+                            }
+                          />
+                          {sound.label}
+                        </label>
+                        <button
+                          type="button"
+                          data-silent-click
+                          className="speak-button"
+                          aria-label={'Play ' + sound.label}
+                          onClick={() => playCelebrationSound(prepareCompletionAudio(), sound.id)}
+                        >
+                          Play
+                        </button>
+                      </div>
+                    ))}
+                  </fieldset>
+                )}
                 {isParent && (
                   <section className="voice-settings">
                     <h2>Read aloud buttons</h2>

@@ -611,7 +611,7 @@ export function createApi(options = {}) {
         !!req.actor.parent_id &&
         req.query.previewChild !== undefined &&
         s.child_id === testPreviewChildId;
-      const family = await one(pool, 'SELECT id,name,timezone FROM families WHERE id=$1', [
+      const family = await one(pool, 'SELECT id,name,timezone,completion_sound FROM families WHERE id=$1', [
         s.family_id,
       ]);
       const children = s.parent_id
@@ -1252,6 +1252,22 @@ export function createApi(options = {}) {
           [voice, rateValue, pitch, s.family_id, id],
         );
         if (!updated) fail(404, 'Profile not found.');
+      });
+      res.json({ ok: true });
+    }),
+  );
+  app.post(
+    '/completion-sound',
+    auth,
+    wrap(async (req, res) => {
+      parent(req);
+      const s = req.actor,
+        sound = req.body.sound;
+      if (!['ta-da', 'level-up', 'bubble-party', 'woo-hoo'].includes(sound))
+        fail(400, 'Invalid completion sound.');
+      await tx(async (db) => {
+        await familyLock(db, s);
+        await db.query('UPDATE families SET completion_sound=$1 WHERE id=$2', [sound, s.family_id]);
       });
       res.json({ ok: true });
     }),
