@@ -3554,11 +3554,12 @@ export default function App() {
     const forEveryone = (rule: Item) =>
       !rule.shared && !!rule.all_children && assignedTo(rule).length >= data.children.length;
     const kidId = data.children.some((c) => c.id === manageFilter) ? manageFilter : undefined;
-    const visible = scheduled.filter((rule) =>
+    const matchesFilter = (rule: Item) =>
       manageFilter === 'family'
-        ? rule.shared
-        : !kidId || (!rule.shared && assignedTo(rule).some((x) => x.child_id === kidId)),
-    );
+        ? !!rule.shared
+        : !kidId || (!rule.shared && assignedTo(rule).some((x) => x.child_id === kidId));
+    const visible = scheduled.filter(matchesFilter);
+    const bonuses = choreLibrary.filter((rule) => isBonus(rule) && matchesFilter(rule));
     const groups = [
       { title: 'Every day', rules: visible.filter((r) => r.recurrence === 'daily') },
       { title: 'Certain days', rules: visible.filter((r) => r.recurrence === 'custom' || r.recurrence === 'weekly') },
@@ -3660,7 +3661,7 @@ export default function App() {
                   disabled={busy}
                   onClick={() => openChoreEdit(rule.id)}
                 >
-                  Edit chore
+                  {isBonus(rule) ? 'Edit bonus' : 'Edit chore'}
                 </button>
                 <button
                   type="button"
@@ -3752,6 +3753,19 @@ export default function App() {
         ))}
         {manageFilter !== 'family' && (
           <>
+            <div className="chore-page-heading">
+              <h2>Manage bonuses</h2>
+              <AnimatedButton
+                aria-haspopup="dialog"
+                className="add-item"
+                disabled={busy || !data.children.length}
+                onClick={() => setAdding('bonus')}
+              >
+                ＋ Add bonus
+              </AnimatedButton>
+            </div>
+            {!bonuses.length && <p className="chore-empty">No bonuses here yet.</p>}
+            <section className="chore-group">{bonuses.map((rule) => choreRule(rule, kidId))}</section>
             <div className="chore-page-heading">
               <h2>Manage rewards</h2>
               <AnimatedButton
