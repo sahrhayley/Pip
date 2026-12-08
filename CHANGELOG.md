@@ -1,0 +1,70 @@
+# Changelog
+
+All notable changes to Pip. Newest first.
+Versions up to 0.4.0 were labeled after the fact, using the commit history.
+
+## [0.4.0] - 2026-12-08
+
+### Added
+- Custom Pip icons in the navigation, cards, stars and chore/reward picker
+- Pip Pillow logo, colored to match the active theme
+- Reward bar on the child Home screen, with numbers, tap animation and sound
+- Manage chores view for parents: scheduled and past chores, filter and sort, quick add, save for later, delete
+- Four chore-complete sounds, picked by a parent
+- Child nicknames (parents still see the name they set)
+- Switching into child accounts from Account settings, and the child dashboard preview picker is back
+- Sound and animation when tapping the Today and Balance tiles
+- Server errors now log which request failed and why
+
+### Changed
+- Redesigned Today and Balance cards for phone, iPad and web
+- Redesigned chore cards, with bigger titles
+- Today's progress moved to the top of the child Chores tab
+- Collapsible child sound settings and a two-step password popup
+- Theme-colored 3D buttons, nameplates and parent child cards
+- Bottom navigation stays anchored on mobile, with a matching Profile button
+- App icon shrunk from 1.3 MB to 231 KB
+- Source code reformatted for readability
+
+### Fixed
+- Unreadable volume text and dropdowns in child settings
+- Dumpling sound controls running off mobile screens
+- Long-pressing no longer selects text
+
+### Removed
+- Unused fonts (Delius and the two Pip fonts remain)
+- Child selector panels on parent Home, Chores and Rewards
+- Extra labels, badges and decorations (RIP, yellow spark lines)
+
+### Database
+- Migrations `013` (hide past chores), `014` (child nickname), `015` (completion sound)
+
+## [0.3.0] - 2026-12-06
+
+### Added
+- 3D styling: raised cards, tiles and nameplates with soft shadows
+- Chore card jiggle and scroll motion
+- Delius as the default font, with fonts stored locally
+
+### Changed
+- Parent chores page: bigger child names, no background boxes
+- Voice requires local Kokoro model files (no cloud loading)
+
+## [0.2.0] - 2026-12-03
+
+### Added
+- Parent and child accounts backed by Neon, with picture passwords and password recovery
+- Individual, shared and family chores, with approvals, undo and editing
+- Rewards (one-time and repeatable), bonus opportunities, balances and history
+- Read-aloud with a local Kokoro voice
+- Sounds, confetti, card flips and animations
+- Profile settings, themes and the app icon
+- Dumpling game with click counter and selectable sounds
+
+## [0.1.0] - 2026-12-01
+
+The bare bones first look. Preserved on the `autopsy/v0.1.0` branch.
+
+### Added
+- React and Vite project with basic navigation
+- Dashboard preview with responsive task cards
