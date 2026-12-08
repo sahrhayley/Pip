@@ -3433,9 +3433,9 @@ export default function App() {
         : !kidId || (!rule.shared && assignedTo(rule).some((x) => x.child_id === kidId)),
     );
     const groups = [
-      { title: '🔁 Every day', rules: visible.filter((r) => r.recurrence === 'daily') },
-      { title: '📅 Certain days', rules: visible.filter((r) => r.recurrence === 'custom' || r.recurrence === 'weekly') },
-      { title: '1️⃣ One time', rules: visible.filter((r) => r.recurrence === 'once') },
+      { title: 'Every day', rules: visible.filter((r) => r.recurrence === 'daily') },
+      { title: 'Certain days', rules: visible.filter((r) => r.recurrence === 'custom' || r.recurrence === 'weekly') },
+      { title: 'One time', rules: visible.filter((r) => r.recurrence === 'once') },
     ].filter((group) => group.rules.length > 0);
     const whoFor = (rule: Item) =>
       rule.shared
@@ -3449,7 +3449,7 @@ export default function App() {
     const filters = [
       { id: 'all', label: 'All' },
       ...data.children.map((c) => ({ id: c.id, label: (c.emoji || '🌱') + ' ' + c.display_name })),
-      { id: 'family', label: '👨‍👩‍👧‍👧 Family' },
+      { id: 'family', label: 'Family' },
     ];
     // When filtered to one child, show only that child's status and Remove button.
     const choreRule = (rule: Item, kidId?: string) => {
@@ -4579,14 +4579,14 @@ export default function App() {
                 aria-pressed={choreView === 'cards'}
                 onClick={() => setChoreView('cards')}
               >
-                <span aria-hidden="true">✅ </span>Chores
+                Chores
               </button>
               <button
                 type="button"
                 aria-pressed={choreView === 'daily'}
                 onClick={() => setChoreView('daily')}
               >
-                <span aria-hidden="true">🛠️ </span>Manage
+                Manage
               </button>
             </div>
           )}
@@ -5438,7 +5438,7 @@ function PastChoresForm({
                   if (await onDelete(c)) setPicked((list) => list.filter((id) => id !== c.id));
                 }}
               >
-                🗑️
+                Delete
               </button>
             )}
           </div>
@@ -5882,7 +5882,7 @@ function ItemForm({
                   setError('Could not save. See the error on the dashboard.');
               }}
             >
-              💾 Save for later
+              Save for later
             </button>
           )}
         </form>

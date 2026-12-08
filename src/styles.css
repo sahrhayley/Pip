@@ -5024,7 +5024,7 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   gap: 8px;
 }
 .past-chore-delete {
-  font-size: 22px;
+  font-size: 14px;
   padding: 8px;
 }
 .chore-group {
