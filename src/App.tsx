@@ -3674,6 +3674,47 @@ export default function App() {
             </details>
           );
     };
+    const rewards = (data.familyGoals || []).filter((g) => !kidId || g.child_id === kidId);
+    const rewardRule = (g: Item) => {
+      const kid = data.children.find((c) => c.id === g.child_id);
+      const cur = data.currencies.find((x) => x.id === g.currency_id);
+      return (
+        <details className="child-settings-card daily-chore-rule" key={g.id}>
+          <summary>
+            <span className="child-group-avatar" aria-hidden="true">
+              <PipIcon value={g.icon || '🎁'} />
+            </span>
+            <span className="rule-title">
+              <strong>{g.name}</strong>
+              <small>{kid?.display_name || 'Child'}</small>
+            </span>
+            <small className="rule-points">{starText(format(g.points, cur))}</small>
+          </summary>
+          <p>
+            {g.repeatable ? 'Repeatable' : 'One-time'}
+            {g.reward_pending ? ' · Waiting for approval' : ''}
+          </p>
+          <div className="daily-chore-controls">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              disabled={busy}
+              onClick={() => openRewardEdit(g)}
+            >
+              Edit reward
+            </button>
+            <button
+              type="button"
+              className="daily-remove-all"
+              disabled={busy}
+              onClick={() => void archive('goal', g.id, g.child_id)}
+            >
+              Remove reward
+            </button>
+          </div>
+        </details>
+      );
+    };
     return (
       <section className="task-section daily-chore-manager">
         <div className="chore-page-heading">
@@ -3709,6 +3750,23 @@ export default function App() {
             {group.rules.map((rule) => choreRule(rule, kidId))}
           </section>
         ))}
+        {manageFilter !== 'family' && (
+          <>
+            <div className="chore-page-heading">
+              <h2>Manage rewards</h2>
+              <AnimatedButton
+                aria-haspopup="dialog"
+                className="add-item"
+                disabled={busy || !data.children.length}
+                onClick={() => setAdding('goal')}
+              >
+                ＋ Add reward
+              </AnimatedButton>
+            </div>
+            {!rewards.length && <p className="chore-empty">No rewards here yet.</p>}
+            <section className="chore-group">{rewards.map(rewardRule)}</section>
+          </>
+        )}
       </section>
     );
   }
@@ -3825,7 +3883,6 @@ export default function App() {
                     label={'Read ' + c.name + ' aloud'}
                     text={choreSpeech(c, taskCurrency)}
                   />
-                  {isParent && isBonus(c) && c.chore_id && editChoreButton(c.chore_id, c.name)}
                 </div>
                 <div
                   className="chore-flip-back"
@@ -3883,7 +3940,7 @@ export default function App() {
                       )}
                     </span>
                   </button>
-                  {isParent && c.chore_id && !isBonus(c) && editChoreButton(c.chore_id, c.name)}
+                  {isParent && c.chore_id && editChoreButton(c.chore_id, c.name)}
                   {isParent &&
                     !c.shared &&
                     taskChild &&
@@ -3930,16 +3987,6 @@ export default function App() {
                           }
                         }}
                       />
-                    )}
-                    {isParent && isBonus(c) && c.chore_id && (
-                      <button
-                        type="button"
-                        className="bonus-edit-button"
-                        disabled={busy}
-                        onClick={() => openChoreEdit(c.chore_id!)}
-                      >
-                        ✎ Edit bonus
-                      </button>
                     )}
                     {canUndo(c) && (
                       <button

@@ -3560,15 +3560,6 @@ button.close-modal:not(.pip-action-button)::after {
   font-size: calc(17px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-bonus)); /* TEXT SIZE: Empty bonus description */
   margin: 0;
 }
-.bonus-edit-button {
-  font-weight: 800;
-  font-size: calc(16px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Edit bonus button */
-  border-radius: 10px;
-  padding: 8px 10px;
-  color: inherit;
-  background: color-mix(in srgb, var(--pip-primary, #8250b8) 14%, white);
-  border: 1px solid color-mix(in srgb, var(--pip-primary, #8250b8) 35%, transparent);
-}
 @media (max-width: 420px) {
   .hero {
     padding: 18px 14px;
@@ -5485,4 +5476,21 @@ img.chore-reward-star {
 }
 .illustrated-chore-card.illustrated-reward .chore-flip-front .task-icon {
   font-size: calc(76px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Reward card picture */
+}
+
+/* Shorter reward cards on a child's phone */
+@media (max-width: 550px) {
+  .experiment-3d[data-dashboard='child'] .illustrated-chore-card.illustrated-reward {
+    --chore-height: 290px;
+  }
+  .experiment-3d[data-dashboard='child'] .chore-card-shell.illustrated-chore-card.illustrated-reward .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
+    grid-template-rows: 70px minmax(0, 1fr) 44px 14px 46px;
+    padding-top: 34px;
+  }
+  .experiment-3d[data-dashboard='child'] .illustrated-chore-card.illustrated-reward .chore-flip-front .task-icon {
+    font-size: calc(60px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Reward card picture on phones */
+  }
+  .experiment-3d[data-dashboard='child'] .illustrated-chore-card.illustrated-reward .chore-flip-top .chore-back-title {
+    height: 52px;
+  }
 }
