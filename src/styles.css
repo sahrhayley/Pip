@@ -5133,18 +5133,6 @@ img.chore-reward-star {
   line-height: 1;
   filter: drop-shadow(0 9px 6px #3b2a6640);
 }
-.illustrated-chore-card .chore-flip-front .task-icon::before {
-  content: '';
-  position: absolute;
-  top: 18px;
-  left: 14px;
-  width: 7px;
-  height: 22px;
-  border-radius: 9px;
-  background: #ffc928;
-  transform: rotate(-45deg);
-  box-shadow: -13px 19px 0 -0.5px #ffc928;
-}
 .chore-fitted-text {
   display: flex;
   align-items: center;
@@ -5493,9 +5481,6 @@ img.chore-reward-star {
   box-shadow: none;
   text-decoration: underline;
 }
-/* Sparks sit clear of the picture, and make way for the done / waiting badge */
-.illustrated-chore-card .chore-flip-front .task-icon::before { left: 6px; }
-.illustrated-chore-card:is(.chore-state-pending, .chore-state-completed) .chore-flip-front .task-icon::before { display: none; }
 /* Chore cards use Pip's own icons */
 img.chore-reward-star {
   width: 36px;
