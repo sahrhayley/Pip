@@ -3421,31 +3421,31 @@ export default function App() {
     const scheduled = choreLibrary.filter(
       (rule) => !isBonus(rule) && !(rule.recurrence === 'once' && (rule.starts_on || '') < today),
     );
-    return (
-      <section className="task-section daily-chore-manager">
-        <div className="chore-page-heading">
-          <h2>Manage chores</h2>
-          <AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={() => setPastOpen(true)}>
-            ＋ From past chores
-          </AnimatedButton>
-          <AnimatedButton
-            aria-haspopup="dialog"
-            className="add-item"
-            disabled={busy}
-            onClick={() => setAdding('chore')}
-          >
-            ＋ Add chore
-          </AnimatedButton>
-        </div>
-        {!scheduled.length && <p className="chore-empty">No chores yet.</p>}
-        {scheduled.map((rule) => {
-          const assigned = (data.familyAssignments || []).filter((x) => x.chore_id === rule.id);
+    const assignedTo = (rule: Item) =>
+      (data.familyAssignments || []).filter((x) => x.chore_id === rule.id);
+    const forEveryone = (rule: Item) =>
+      !rule.shared && !!rule.all_children && assignedTo(rule).length >= data.children.length;
+    const groups: { title: string; kidId?: string; rules: Item[] }[] = [
+      { title: '👨‍👩‍👧‍👧 Family chores', rules: scheduled.filter((r) => r.shared) },
+      { title: '⭐ All children', rules: scheduled.filter(forEveryone) },
+      ...data.children.map((kid) => ({
+        title: (kid.emoji || '🌱') + ' ' + kid.display_name,
+        kidId: kid.id,
+        rules: scheduled.filter(
+          (r) => !r.shared && !forEveryone(r) && assignedTo(r).some((x) => x.child_id === kid.id),
+        ),
+      })),
+    ].filter((group) => group.rules.length > 0);
+    // In a child's group, show only that child's status and Remove button.
+    const choreRule = (rule: Item, kidId?: string) => {
+          const assigned = assignedTo(rule);
+          const rows = kidId ? assigned.filter((x) => x.child_id === kidId) : assigned;
           const claim = assigned.find(
             (x) => x.completed_by_child_id && ['pending', 'approved'].includes(x.status || ''),
           );
           const cur = data.currencies.find((x) => x.id === rule.currency_id);
           return (
-            <section className="child-settings-card daily-chore-rule" key={rule.id}>
+            <section className="child-settings-card daily-chore-rule" key={rule.id + (kidId || '')}>
               <h3>
                 <span className="child-group-avatar" aria-hidden="true">
                   {rule.icon || '⭐'}
@@ -3483,7 +3483,7 @@ export default function App() {
                       : 'Not scheduled today'}
                 </p>
               ) : (
-                assigned.map((row) => {
+                rows.map((row) => {
                   const kid = data.children.find((c) => c.id === row.child_id);
                   return (
                     <div className="manage-row daily-assignment" key={row.id}>
@@ -3536,7 +3536,30 @@ export default function App() {
               </div>
             </section>
           );
-        })}
+    };
+    return (
+      <section className="task-section daily-chore-manager">
+        <div className="chore-page-heading">
+          <h2>Manage chores</h2>
+          <AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={() => setPastOpen(true)}>
+            ＋ From past chores
+          </AnimatedButton>
+          <AnimatedButton
+            aria-haspopup="dialog"
+            className="add-item"
+            disabled={busy}
+            onClick={() => setAdding('chore')}
+          >
+            ＋ Add chore
+          </AnimatedButton>
+        </div>
+        {!scheduled.length && <p className="chore-empty">No chores yet.</p>}
+        {groups.map((group) => (
+          <section className="chore-group" key={group.title}>
+            <h3 className="chore-group-title">{group.title}</h3>
+            {group.rules.map((rule) => choreRule(rule, group.kidId))}
+          </section>
+        ))}
       </section>
     );
   }
@@ -5166,6 +5189,10 @@ export default function App() {
           busy={busy}
           close={() => setPastOpen(false)}
           onAdd={(body) => mutate('/items', { ...body, kind: 'chore' }, 'Saved!')}
+          onDelete={async (chore) =>
+            confirm('Delete "' + chore.name + '" from past chores? Earned stars and history stay.') &&
+            mutate('/chores/forget', { id: chore.id }, 'Deleted.')
+          }
         />
       )}
       {balanceHistoryOpen && isParent && data && (
@@ -5326,12 +5353,14 @@ function PastChoresForm({
   busy,
   close,
   onAdd,
+  onDelete,
 }: {
   chores: PastChore[];
   children: Child[];
   busy: boolean;
   close: () => void;
   onAdd: (body: object) => Promise<boolean>;
+  onDelete: (chore: PastChore) => Promise<boolean>;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [who, setWho] = useState('all');
@@ -5371,12 +5400,27 @@ function PastChoresForm({
         <h2>Past chores</h2>
         {!chores.length && <p>No chores to reuse yet.</p>}
         {chores.map((c) => (
-          <label key={c.id}>
-            <input type="checkbox" checked={picked.includes(c.id)} onChange={() => setPicked(toggle(picked, c.id))} />
-            <span>
-              {c.icon || '⭐'} {c.name} (+{c.points}){c.in_use && <small> · already in use</small>}
-            </span>
-          </label>
+          <div className="past-chore-row" key={c.id}>
+            <label>
+              <input type="checkbox" checked={picked.includes(c.id)} onChange={() => setPicked(toggle(picked, c.id))} />
+              <span>
+                {c.icon || '⭐'} {c.name} (+{c.points}){c.in_use && <small> · already in use</small>}
+              </span>
+            </label>
+            {!c.in_use && (
+              <button
+                type="button"
+                className="past-chore-delete"
+                aria-label={'Delete ' + c.name}
+                disabled={busy}
+                onClick={async () => {
+                  if (await onDelete(c)) setPicked((list) => list.filter((id) => id !== c.id));
+                }}
+              >
+                🗑️
+              </button>
+            )}
+          </div>
         ))}
         <h3>Who</h3>
         <select aria-label="Who gets these chores" value={who} onChange={(e) => setWho(e.target.value)}>

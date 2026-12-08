@@ -639,7 +639,7 @@ export function createApi(options = {}) {
       const pastChores = s.parent_id
         ? await many(
             pool,
-            "SELECT DISTINCT ON (lower(c.title),c.emoji) c.id,c.title name,c.emoji icon,c.color,c.reward_amount::int points,(c.active AND EXISTS(SELECT 1 FROM chore_assignments a WHERE a.chore_id=c.id AND a.family_id=c.family_id AND a.active)) in_use FROM chores c WHERE c.family_id=$1 AND c.bonus_mode='none' ORDER BY lower(c.title),c.emoji,6 DESC,c.created_at DESC",
+            "SELECT DISTINCT ON (lower(c.title),c.emoji) c.id,c.title name,c.emoji icon,c.color,c.reward_amount::int points,(c.active AND EXISTS(SELECT 1 FROM chore_assignments a WHERE a.chore_id=c.id AND a.family_id=c.family_id AND a.active)) in_use FROM chores c WHERE c.family_id=$1 AND c.bonus_mode='none' AND NOT c.past_hidden ORDER BY lower(c.title),c.emoji,6 DESC,c.created_at DESC",
             [s.family_id],
           )
         : [];
@@ -1553,6 +1553,35 @@ export function createApi(options = {}) {
             );
         }
         await audit(db, s, 'edit', 'chore', id);
+      });
+      res.json({ ok: true });
+    }),
+  );
+  app.post(
+    '/chores/forget',
+    auth,
+    wrap(async (req, res) => {
+      parent(req);
+      const s = req.actor,
+        id = uid(req.body.id);
+      await tx(async (db) => {
+        await familyLock(db, s);
+        const c = await one(db, 'SELECT title,emoji FROM chores WHERE family_id=$1 AND id=$2', [
+          s.family_id,
+          id,
+        ]);
+        if (!c) fail(404, 'Chore not found.');
+        // The list shows one entry per name and emoji, so hide every copy of it.
+        const same = 'family_id=$1 AND lower(title)=lower($2) AND emoji IS NOT DISTINCT FROM $3';
+        const values = [s.family_id, c.title, c.emoji];
+        const used = await one(
+          db,
+          `SELECT id FROM chores c WHERE ${same} AND active AND EXISTS(SELECT 1 FROM chore_assignments a WHERE a.chore_id=c.id AND a.family_id=c.family_id AND a.active) LIMIT 1`,
+          values,
+        );
+        if (used) fail(409, 'Remove this chore in Manage before deleting it.');
+        await db.query(`UPDATE chores SET past_hidden=true WHERE ${same}`, values);
+        await audit(db, s, 'archive', 'chore', id);
       });
       res.json({ ok: true });
     }),

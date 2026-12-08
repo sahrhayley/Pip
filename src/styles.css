@@ -5017,3 +5017,22 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   gap: 4px 14px;
   margin-bottom: 14px;
 }
+.past-chore-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.past-chore-delete {
+  font-size: 22px;
+  padding: 8px;
+}
+.chore-group {
+  margin-top: 24px;
+}
+.chore-group-title {
+  font-size: calc(24px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Manage chores group titles */
+  font-weight: 900;
+  font-synthesis: weight;
+  margin-bottom: 10px;
+}

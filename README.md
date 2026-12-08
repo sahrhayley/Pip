@@ -106,3 +106,7 @@ Run `npm install` after pulling this update. Pip uses Kokoro 1.2.1, English Hear
 Kokoro uses CPU inference only. The project `.npmrc` skips optional CUDA downloads; if an earlier install failed, run `$env:ONNXRUNTIME_NODE_INSTALL_CUDA = 'skip'` in PowerShell before `npm install`. Voice failures are logged in the host terminal and browser console, without logging requested speech text explicitly.
 
 Pip warms the Kokoro model when the preview/production server starts. Read-aloud buttons queue the first segment for low-priority preparation; a click uses any prepared or already-generating audio immediately, and the next segment is generated during playback. Server WAV cache is family-scoped and limited to 48 MiB/256 entries; client cache is memory-only, limited to 16 MiB/100 entries, and cleared on account switches. No new database storage. Cold or previously unseen speech may still take time; performance must be measured on the actual host and devices.
+
+## Deleting past chores
+
+Apply `database/013_hide_past_chores.sql` before starting this version. It adds one column and changes no existing data.
