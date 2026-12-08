@@ -2086,7 +2086,7 @@ function ChildSetup({ onLogin, onClose }: { onLogin: () => Promise<void>; onClos
       </header>
       <section className="panel">
         <h2>Choose your picture password!</h2>
-        <SpeakButton text="Ask your parent for the setup code. Choose three pictures, then choose the same three pictures again. Tap start using Pip." />
+        <SpeakButton text="Ask a grown-up for your code. Pick three pictures, then pick them again." />
         <form className="item-form" onSubmit={submit}>
           <label>
             One-time setup code from your parent
@@ -2331,7 +2331,7 @@ function Login({ onLogin, onForgot }: { onLogin: () => Promise<void>; onForgot: 
         <SpeakButton
           text={
             mode === 'child'
-              ? 'Child login. Enter your login code, then choose your picture password and tap sign in. To create your password, tap set up my account.'
+              ? 'Type your code, tap your pictures, then tap sign in.'
               : mode === 'register'
                 ? 'Create your family. Enter your name, family name, email and password.'
                 : 'Parent login. Enter your email and password.'
@@ -2567,6 +2567,7 @@ export default function App() {
   const activeSettings = settingsTabs.some((t) => t.id === settingsTab) ? settingsTab : 'display';
   const current = data?.user || (previewing ? null : user);
   const [speakerOverride, setSpeakerOverride] = useState<boolean | null>(null);
+  const [prize, setPrize] = useState<Item | null>(null);
   const showSpeakers = !isParent || (speakerOverride ?? current?.show_speaker_buttons ?? true);
   useEffect(() => {
     setSpeakerOverride(null);
@@ -2638,41 +2639,40 @@ export default function App() {
     (c.status === 'approved' || c.status === 'pending') &&
     (isParent || !takenByOther(c));
   const choreSpeech = (c: Item, cur = currency) =>
-    c.name +
-    '. ' +
-    (isBonus(c)
-      ? 'Optional bonus. ' +
-        (c.bonus_ready === false
-          ? 'Finish your regular chores first. '
-          : 'Requires parent approval. ')
-      : c.shared
-        ? 'Family chore. Only one child can earn the reward. '
-        : '') +
-    'Earn ' +
-    format(c.points, cur) +
-    '. ' +
-    (takenByOther(c)
-      ? 'Already completed by ' + (c.completed_by_name || 'another child') + '.'
-      : c.status === 'approved'
-        ? 'All done!'
-        : c.status === 'pending'
-          ? 'Waiting for parent approval.'
-          : c.status === 'rejected'
-            ? 'Try again.'
-            : 'Complete this chore to earn rewards.');
+    [
+      c.name + '.',
+      isBonus(c)
+        ? c.bonus_ready === false
+          ? 'Bonus! Do your other chores first.'
+          : 'Bonus!'
+        : c.shared
+          ? 'Family chore. Whoever does it first earns it!'
+          : '',
+      'You get ' + format(c.points, cur) + '.',
+      takenByOther(c)
+        ? (c.completed_by_name || 'Another child') + ' already did this one.'
+        : c.status === 'approved'
+          ? 'All done!'
+          : c.status === 'pending'
+            ? 'Waiting for a grown-up to check.'
+            : c.status === 'rejected'
+              ? 'Almost! Try again.'
+              : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
   const goalSpeech = (g: Item, cur = currency, balance = data?.balance || 0) =>
     g.name +
     '. Costs ' +
     format(g.points, cur) +
     '. ' +
-    (g.repeatable ? 'Repeatable reward. ' : '') +
     (g.reward_pending
-      ? 'Already requested. Waiting for your parent.'
+      ? 'You asked! Waiting for a grown-up.'
       : balance >= g.points
-        ? 'You have enough to request this reward.'
-        : 'Keep earning rewards to unlock it.');
+        ? 'Yay! You have enough! Do you want to get it?'
+        : 'Keep going!');
   const pageSpeech = () => {
-    if (!data) return 'Pip. Loading your family.';
+    if (!data) return 'One moment!';
     const sayChores = (items: Item[]) =>
       items.length
         ? items
@@ -2690,19 +2690,13 @@ export default function App() {
         homeChildren
           .map((c) => {
             const b = homeBalances.find((x) => x.child_id === c.id),
-              cur = data.currencies.find((x) => x.id === c.currency_id);
+              cur = data.currencies.find((x) => x.id === c.currency_id),
+              progress = todayProgress(personalAssignments.filter((a) => a.child_id === c.id));
             return (
               c.display_name +
-              '. Today earned ' +
-              format(b?.today || 0, cur) +
-              '. Balance ' +
+              `. ${progress.done} of ${progress.total} chores done. Balance ` +
               format(b?.balance || 0, cur) +
-              '. Lifetime earned ' +
-              format(b?.lifetime || 0, cur) +
-              '. Bonus opportunities. ' +
-              (familyBonuses.some((x) => x.child_id === c.id)
-                ? sayChores(familyBonuses.filter((x) => x.child_id === c.id))
-                : 'No bonus opportunities yet.')
+              '.'
             );
           })
           .join(' ')
@@ -2712,32 +2706,17 @@ export default function App() {
         greeting +
         ', ' +
         (current?.display_name || '') +
-        '. Today you earned ' +
-        fmt(data.today) +
-        '. Your balance is ' +
+        '! You have ' +
         fmt(data.balance) +
-        '. Lifetime earned ' +
-        fmt(data.lifetime) +
-        '. ' +
-        (data.adjustmentHistory?.entries[0]
-          ? adjustmentSpeech(data.adjustmentHistory.entries[0]) + ' '
-          : '') +
-        done.length +
-        ' of ' +
-        chores.length +
-        ' chores completed or awaiting approval. Extra star opportunities. ' +
-        (bonuses.length ? sayChores(bonuses) : 'No bonus opportunities yet.')
+        `. You did ${done.length} of ${chores.length} chores.`
       );
     if (page === 'Chores' && isParent && choreView === 'daily')
       return (
-        'Manage daily chores. ' +
-        sayChores(
-          choreLibrary.filter(
-            (c) =>
-              !isBonus(c) &&
-              c.recurrence === 'daily',
-          ),
-        )
+        'Daily chores. ' +
+        (choreLibrary
+          .filter((c) => !isBonus(c) && c.recurrence === 'daily')
+          .map((c) => c.name + '.')
+          .join(' ') || 'No chores yet.')
       );
     if (page === 'Chores' && isParent) {
       const visible = data.children;
@@ -2765,9 +2744,9 @@ export default function App() {
       );
     }
     if (page === 'Chores')
-      return (
-        'Your chores. ' + sayChores(personalChores) + ' Family chores. ' + sayChores(sharedChores)
-      );
+      return personalChores.length || sharedChores.length
+        ? 'Your chores! Tap one to hear it.'
+        : 'No chores yet.';
     if (page === 'Rewards' && isParent)
       return (
         'Rewards. ' +
@@ -2790,31 +2769,30 @@ export default function App() {
       );
     if (page === 'Rewards')
       return (
-        'Rewards. Available balance ' +
+        'You have ' +
         fmt(data.balance) +
         '. ' +
-        (goals.length ? goals.map((g) => goalSpeech(g)).join(' ') : 'No rewards yet.')
+        (goals.length ? 'Tap a reward to hear it.' : 'No rewards yet.')
       );
     if (page === 'Games') return 'Games. Coming soon!';
     return (
-      'My profile. ' +
+      'This is your page, ' +
       (current?.display_name || '') +
       '. ' +
-      (settingsTabs.find((t) => t.id === activeSettings)?.label || 'Display') +
-      ' settings. ' +
       (activeSettings === 'display'
-        ? 'Change your name, emoji and dashboard theme.'
+        ? 'Change your name, picture and colors.'
         : activeSettings === 'sound'
-          ? 'Adjust button sound and read aloud voice.'
+          ? 'Change your sounds and voice.'
           : activeSettings === 'children'
-            ? 'Manage child profiles and picture passwords.'
+            ? 'Manage kids and picture passwords.'
             : activeSettings === 'rewards'
-              ? 'Manage approvals, balances and reward currencies.'
-              : 'Manage account security or sign out.')
+              ? 'Manage approvals, balances and money types.'
+              : 'Manage your account or sign out.')
     );
   };
   useEffect(() => {
     stopSpeaking();
+    setPrize(null);
     return stopSpeaking;
   }, [page, user?.id, previewChildId]);
   useEffect(() => () => clearSpeechCache(), [user?.id, previewChildId]);
@@ -3082,12 +3060,16 @@ export default function App() {
       )
     )
       return;
-    if (await mutate('/complete/undo', { completionId: c.completion_id }, 'Chore reopened.'))
+    if (await mutate('/complete/undo', { completionId: c.completion_id }, "Okay, it's back."))
       setCardFlipped(cardKey, false);
   }
+  function closePrizeBox() {
+    stopSpeaking();
+    setPrize(null);
+  }
   async function redeem(g: Item) {
-    if (!confirm('Request ' + g.name + ' for ' + fmt(g.points) + '?')) return;
-    await mutate('/redeem', { id: g.id, requestKey: requestKey() }, 'Reward requested!');
+    closePrizeBox();
+    await mutate('/redeem', { id: g.id, requestKey: requestKey() }, 'You asked for it!');
   }
   async function archiveFamilyChore(id: string) {
     if (
@@ -3325,7 +3307,7 @@ export default function App() {
                       await mutate(
                         '/complete',
                         { id: target.id, childId: target.child_id },
-                        'Family chore completed!',
+                        'You did it!',
                       )
                     ) {
                       finishCard(cardKey);
@@ -3989,10 +3971,10 @@ export default function App() {
                               isBonus(c)
                                 ? isParent
                                   ? 'Bonus awarded!'
-                                  : 'Bonus submitted for approval!'
+                                  : 'Great job! A grown-up will check.'
                                 : isParent
                                   ? 'Chore completed for ' + taskChild?.display_name + '!'
-                                  : 'Chore submitted!',
+                                  : 'Great job!',
                             )
                           ) {
                             finishCard(cardKey);
@@ -4078,11 +4060,10 @@ export default function App() {
               label="Read bonus opportunities"
               text={
                 isParent
-                  ? 'Bonus opportunities. Add optional tasks or chore completion bonuses.'
-                  : 'Earn extra stars. These are optional. ' +
-                    (bonuses.length
-                      ? bonuses.map((c) => choreSpeech(c)).join(' ')
-                      : 'No bonus opportunities yet.')
+                  ? 'Add bonus chores or completion bonuses.'
+                  : bonuses.length
+                    ? 'Bonus chores! Tap one to hear it.'
+                    : 'No bonus chores right now.'
               }
             />
           </div>
@@ -4135,7 +4116,7 @@ export default function App() {
                   <SpeakButton
                     compact
                     label="Read bonus message"
-                    text="No bonus opportunities yet. Check back when your parent adds one."
+                    text="No bonus chores right now."
                   />
                 </div>
               ))}
@@ -4189,7 +4170,7 @@ export default function App() {
                 type="button"
                 className="chore-done-button"
                 disabled={busy || !ready}
-                onClick={() => void redeem(g)}
+                onClick={() => setPrize(g)}
               >
                 Request reward
               </button>
@@ -4234,6 +4215,15 @@ export default function App() {
                   cancelled: 'Cancelled',
                 } as Record<string, string>
               )[r.status] || r.status;
+            const spokenStatus =
+              (
+                {
+                  pending: 'Waiting for a grown-up.',
+                  approved: "It's coming!",
+                  fulfilled: 'You got it!',
+                  rejected: 'Not this time. You got your ' + cost + ' back.',
+                } as Record<string, string>
+              )[r.status] || status;
             return (
               <div className="manage-row" key={r.id}>
                 <div>
@@ -4247,7 +4237,7 @@ export default function App() {
                 <SpeakButton
                   compact
                   label={'Read ' + r.name + ' history'}
-                  text={r.name + '. ' + cost + '. ' + date + '. ' + status}
+                  text={r.name + '. ' + spokenStatus}
                 />
               </div>
             );
@@ -4617,11 +4607,9 @@ export default function App() {
                           label={'Read balances for ' + c.display_name}
                           text={
                             c.display_name +
-                            `. Today finished ${progress.done} of ${progress.total} chores` +
-                            '. Balance ' +
+                            `. ${progress.done} of ${progress.total} chores done. Balance ` +
                             balance +
-                            '. Lifetime earned ' +
-                            lifetime
+                            '.'
                           }
                         />
                       </div>
@@ -4670,7 +4658,7 @@ export default function App() {
                     <SpeakButton
                       compact
                       label="Read today's progress"
-                      text={`Today you finished ${myToday.done} of ${myToday.total} chores`}
+                      text={`You did ${myToday.done} of ${myToday.total} chores.`}
                     />
                   </div>
                   <div
@@ -4681,7 +4669,7 @@ export default function App() {
                     <StatText icon={pipIconUrl('piggy-bank')} label="Balance" unit={isStarCurrency(currency) ? 'stars' : currency?.symbol}>
                       <BalanceAmount value={data.balance} currency={currency} hideIcon />
                     </StatText>
-                    <SpeakButton compact label="Read balance" text={'Your balance is ' + fmt(data.balance)} />
+                    <SpeakButton compact label="Read balance" text={'You have ' + fmt(data.balance)} />
                   </div>
                 </div>
                 <p className="lifetime">
@@ -4689,7 +4677,7 @@ export default function App() {
                   <SpeakButton
                     compact
                     label="Read lifetime earnings"
-                    text={'Lifetime earned ' + fmt(data.lifetime)}
+                    text={'All together you earned ' + fmt(data.lifetime)}
                   />
                 </p>
               </>
@@ -4750,7 +4738,7 @@ export default function App() {
                         <SpeakButton
                           compact
                           label="Read my rewards"
-                          text={goals.map((g) => goalSpeech(g, currency, data.balance)).join(' ')}
+                          text="Your rewards! Tap one to hear it."
                         />
                       </div>
                       <RewardBar goals={goals} balance={data.balance} currency={currency} />
@@ -4783,12 +4771,7 @@ export default function App() {
               <SpeakButton
                 compact
                 label="Read today's progress"
-                text={
-                  done.length +
-                  ' of ' +
-                  chores.length +
-                  ' chores completed or waiting for approval.'
-                }
+                text={`You did ${done.length} of ${chores.length} chores.`}
               />
             </section>
           )}
@@ -5558,6 +5541,37 @@ export default function App() {
             return ok;
           }}
         />
+      )}
+      {prize && (
+        <div className="modal-shade" onClick={closePrizeBox}>
+          <section
+            className="task-modal prize-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="prize-question"
+            onClick={(ev) => ev.stopPropagation()}
+            onKeyDown={(ev) => {
+              if (ev.key === 'Escape') closePrizeBox();
+            }}
+          >
+            <div className="modal-icon" aria-hidden="true">
+              <PipIcon value={prize.icon || '🎁'} />
+            </div>
+            <h2 id="prize-question">Do you want this prize?</h2>
+            <p>
+              {prize.name} · {starText(fmt(prize.points))}
+            </p>
+            <SpeakButton compact label="Read the question" text="Do you want this prize?" />
+            <div className="prize-choices">
+              <button type="button" autoFocus onClick={closePrizeBox}>
+                No
+              </button>
+              <button type="button" disabled={busy} onClick={() => void redeem(prize)}>
+                Yes
+              </button>
+            </div>
+          </section>
+        </div>
       )}
       {childMode && isParent && (childMode === 'create' || resetChild) && (
         <ChildForm

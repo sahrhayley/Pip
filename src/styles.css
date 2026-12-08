@@ -5494,3 +5494,23 @@ img.chore-reward-star {
     height: 52px;
   }
 }
+
+/* Prize yes/no box: two big, equal choices. */
+.prize-choices {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+}
+.prize-choices button {
+  flex: 1;
+  min-height: 64px;
+  border-radius: 20px;
+  font-size: 24px;
+  background: white;
+  color: var(--pip-primary, #8250b8);
+  border: 3px solid var(--pip-primary, #8250b8);
+}
+.prize-choices button:last-child {
+  background: var(--pip-primary, #8250b8);
+  color: white;
+}

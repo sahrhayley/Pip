@@ -59,8 +59,8 @@ export async function generatePipVoice(text) {
 export const publicSpeech = new Set([
   'Tap three pictures in order.',
   'Tap six pictures in order.',
-  'Ask your parent for the setup code. Choose three pictures, then choose the same three pictures again. Tap start using Pip.',
-  'Child login. Enter your login code, then choose your picture password and tap sign in. To create your password, tap set up my account.',
+  'Ask a grown-up for your code. Pick three pictures, then pick them again.',
+  'Type your code, tap your pictures, then tap sign in.',
   'Create your family. Enter your name, family name, email and password.',
   'Parent login. Enter your email and password.',
 ]);
