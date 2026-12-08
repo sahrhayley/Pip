@@ -55,7 +55,7 @@ Successful chore submissions play Whimble's original synthesized Warm rise melod
 Every enabled button, including navigation, emoji selectors, chore cards and modal actions, uses the supplied `506054__mellau__button-click-1.wav` by mellau. Checkboxes, radio buttons, dropdowns and links also play it on activation. The bundled MP3 is trimmed to the audible click plus a short tail (0.20 seconds) to keep playback lightweight. A small reusable audio pool supports quick successive taps. No database storage or external audio service is needed. Device audio permissions and volume still apply. Completion chimes remain separate.
 
 ## Button sound volume
-Apply `database/009_button_volume.sql`. Each profile has a saved button volume (default 50%, 0% mute), editable in Profile or by a parent managing a child. The setting synchronizes across devices; Web Audio gain controls the bundled click after decoding. Browser audio permissions and system volume still apply. Completion and voice volumes are independent.
+Apply `database/009_button_volume.sql`. Each profile has a saved button volume (default 50%, 0% mute), editable in Profile or by a parent managing a child. The setting synchronizes across devices; Web Audio gain controls the bundled click after decoding. Browser audio permissions and system volume still apply. The same slider also sets chore celebration volume (on a gentler curve, so 50% is still clear). Voice volume is independent.
 
 Button volume uses a cubic loudness taper with 1% slider increments, and Web Audio gain for every click (including the test button). This avoids mobile browsers that ignore HTML audio volume. If Web Audio is unsupported or blocked, the click stays silent instead of playing at uncontrolled volume.
 
@@ -106,3 +106,11 @@ Run `npm install` after pulling this update. Pip uses Kokoro 1.2.1, English Hear
 Kokoro uses CPU inference only. The project `.npmrc` skips optional CUDA downloads; if an earlier install failed, run `$env:ONNXRUNTIME_NODE_INSTALL_CUDA = 'skip'` in PowerShell before `npm install`. Voice failures are logged in the host terminal and browser console, without logging requested speech text explicitly.
 
 Pip warms the Kokoro model when the preview/production server starts. Read-aloud buttons queue the first segment for low-priority preparation; a click uses any prepared or already-generating audio immediately, and the next segment is generated during playback. Server WAV cache is family-scoped and limited to 48 MiB/256 entries; client cache is memory-only, limited to 16 MiB/100 entries, and cleared on account switches. No new database storage. Cold or previously unseen speech may still take time; performance must be measured on the actual host and devices.
+
+## Deleting past chores
+
+Apply `database/013_hide_past_chores.sql` before starting this version. It adds one column and changes no existing data.
+
+Apply `database/014_child_nickname.sql` before starting this version. It adds one optional column and changes no existing data. A child's name change is saved as a nickname shown on their own screens; parents keep seeing the name they set.
+
+Apply `database/015_completion_sound.sql` before starting this version. It adds one family setting (the chore-complete sound a parent picks) with a default and changes no existing data.
