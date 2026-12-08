@@ -264,7 +264,7 @@ export function createApi(options = {}) {
       pool,
       s.parent_id
         ? 'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume,show_speaker_buttons FROM parents WHERE id=$1 AND family_id=$2'
-        : 'SELECT id,display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume FROM children WHERE id=$1 AND family_id=$2',
+        : 'SELECT id,coalesce(nickname,display_name) display_name,emoji,theme,avatar_media_id,speech_voice,speech_rate,speech_pitch,button_volume FROM children WHERE id=$1 AND family_id=$2',
       [s.parent_id || s.child_id, s.family_id],
     );
     return { ...profile, role: s.parent_id ? 'parent' : 'child', family_id: s.family_id };
@@ -622,7 +622,7 @@ export function createApi(options = {}) {
           )
         : await many(
             pool,
-            'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',
+            'SELECT ch.id,coalesce(ch.nickname,ch.display_name) display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',
             [s.family_id, s.child_id],
           );
       const id = s.child_id || req.query.child || children[0]?.id;
@@ -1292,7 +1292,8 @@ export function createApi(options = {}) {
             ' WHERE family_id=$1 AND id=$2',
           [s.family_id, id],
         );
-        const name = b.name === undefined ? p.display_name : str(b.name, 80),
+        // A child's name change is only their nickname; the name the parent set is never touched.
+        const name = b.name === undefined || !s.parent_id ? p.display_name : str(b.name, 80),
           emoji = b.emoji === undefined ? p.emoji : str(b.emoji, 32),
           theme = b.theme ?? p.theme;
         if (!themes.includes(theme)) fail(400, 'Unknown theme.');
@@ -1305,6 +1306,13 @@ export function createApi(options = {}) {
             ' SET display_name=$1,emoji=$2,theme=$3,avatar_media_id=$4 WHERE family_id=$5 AND id=$6',
           [name, emoji, theme, media, s.family_id, id],
         );
+        if (!s.parent_id && b.name !== undefined) {
+          const nickname = b.name === '' ? null : str(b.name, 80);
+          await db.query(
+            'UPDATE children SET nickname=nullif($1,display_name) WHERE family_id=$2 AND id=$3',
+            [nickname, s.family_id, id],
+          );
+        }
       });
       res.json({ ok: true });
     }),

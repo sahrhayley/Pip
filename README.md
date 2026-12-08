@@ -110,3 +110,5 @@ Pip warms the Kokoro model when the preview/production server starts. Read-aloud
 ## Deleting past chores
 
 Apply `database/013_hide_past_chores.sql` before starting this version. It adds one column and changes no existing data.
+
+Apply `database/014_child_nickname.sql` before starting this version. It adds one optional column and changes no existing data. A child's name change is saved as a nickname shown on their own screens; parents keep seeing the name they set.

@@ -4722,19 +4722,19 @@ export default function App() {
                   className="item-form"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    void mutate('/profile', { name: profileName }, 'Name saved.');
+                    void mutate('/profile', { name: profileName.trim() }, 'Name saved.');
                   }}
                 >
                   <label>
                     Display name
                     <input
-                      required
+                      required={isParent}
                       maxLength={80}
                       value={profileName}
                       onChange={(e) => setProfileName(e.target.value)}
                     />
                   </label>
-                  <AnimatedButton className="add-item" disabled={busy || !profileName.trim()}>
+                  <AnimatedButton className="add-item" disabled={busy || (isParent && !profileName.trim())}>
                     Save name
                   </AnimatedButton>
                 </form>
