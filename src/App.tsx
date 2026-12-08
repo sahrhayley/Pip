@@ -281,8 +281,30 @@ function StatText({ icon, label, unit, children }: { icon: string; label: string
     </>
   );
 }
-function RewardBar({ goals, balance }: { goals: Item[]; balance: number }) {
+// Squishy wiggle when a child taps the reward bar or progress bar.
+function playBar(card: HTMLElement) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  card.querySelector('progress')?.animate(
+    { scale: ['1 1', '1.04 1.7', '0.97 0.8', '1.01 1.2', '1 1'] },
+    { duration: 600, easing: 'ease-out' },
+  );
+  card.querySelectorAll('.reward-marker').forEach((marker, index) => {
+    marker.animate(
+      { translate: ['0 0', '0 -14px', '0 3px', '0 0'], rotate: ['0deg', '-14deg', '12deg', '0deg'] },
+      { duration: 600, delay: index * 90, easing: 'ease-out' },
+    );
+  });
+}
+function RewardBar({ goals, balance, currency }: { goals: Item[]; balance: number; currency?: Currency }) {
   const max = Math.max(1, ...goals.map((g) => g.points));
+  const unit = 10 ** (currency?.minor_units || 0);
+  // Pick a round counting step (1, 2, 5, 10...) so there are never too many numbers to fit.
+  const rough = max / unit / 5;
+  const base = 10 ** Math.floor(Math.log10(Math.max(1, rough)));
+  const step = ([1, 2, 5, 10].find((n) => n * base >= rough) || 10) * base * unit;
+  const numbers: number[] = [];
+  for (let n = 0; n < max - step / 2; n += step) numbers.push(n);
+  numbers.push(max);
   const rowEnds: number[] = [];
   const markers = [...goals]
     .sort((x, y) => x.points - y.points)
@@ -297,6 +319,11 @@ function RewardBar({ goals, balance }: { goals: Item[]; balance: number }) {
   return (
     <div className="reward-bar" style={{ '--reward-rows': rowEnds.length } as CSSProperties}>
       <progress aria-label="Progress toward rewards" max={max} value={Math.max(0, Math.min(balance, max))} />
+      {numbers.map((n) => (
+        <span key={n} className="reward-number" style={{ left: (n / max) * 100 + '%' }} aria-hidden="true">
+          {n / unit}
+        </span>
+      ))}
       {markers.map(({ g, at, row }) => (
         <span
           key={g.id}
@@ -4432,7 +4459,11 @@ export default function App() {
               ) : (
                 <>
                   {goals.length > 0 && (
-                    <section className="progress-card reward-bar-card">
+                    <section
+                      className="progress-card reward-bar-card kid-bar-card"
+                      onClick={(e) => {
+                        if (!(e.target as Element).closest('button')) playBar(e.currentTarget);
+                      }}>
                       <div>
                         <strong>My rewards</strong>
                         <SpeakButton
@@ -4441,7 +4472,7 @@ export default function App() {
                           text={goals.map((g) => goalSpeech(g, currency, data.balance)).join(' ')}
                         />
                       </div>
-                      <RewardBar goals={goals} balance={data.balance} />
+                      <RewardBar goals={goals} balance={data.balance} currency={currency} />
                     </section>
                   )}
                 </>
@@ -4454,7 +4485,11 @@ export default function App() {
       {data && page === 'Chores' && (
         <>
           {!isParent && (
-            <section className="progress-card">
+            <section
+              className="progress-card kid-bar-card"
+              onClick={(e) => {
+                if (!(e.target as Element).closest('button')) playBar(e.currentTarget);
+              }}>
               <div>
                 <strong>Today's progress</strong>
                 <span>

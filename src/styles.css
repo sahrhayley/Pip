@@ -4948,14 +4948,14 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
 .reward-bar {
   position: relative;
   margin: 0 20px;
-  padding-bottom: calc(var(--reward-rows) * 46px + 6px);
+  padding-bottom: calc(var(--reward-rows) * 46px + 30px);
 }
 .reward-bar progress {
   height: 18px;
 }
 .reward-marker {
   position: absolute;
-  top: calc(24px + var(--reward-row) * 46px);
+  top: calc(48px + var(--reward-row) * 46px);
   transform: translateX(-50%);
   display: grid;
   place-items: center;
@@ -4970,4 +4970,24 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
 .reward-marker.is-reached {
   border-color: var(--pip-primary);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--pip-primary) 30%, transparent);
+}
+
+.reward-number {
+  position: absolute;
+  top: 22px;
+  transform: translateX(-50%);
+  font-size: calc(15px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Reward bar numbers */
+  font-weight: 800;
+  font-synthesis: weight;
+}
+.experiment-3d .progress-card.kid-bar-card {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.experiment-3d .progress-card.kid-bar-card > div > strong {
+  font-size: calc(26px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: My rewards / Today's progress titles */
+  font-weight: 900;
+  font-synthesis: weight;
+  -webkit-text-stroke: 0.4px currentColor;
 }
