@@ -5538,5 +5538,5 @@ img.chore-reward-star {
   height: 48px;
   line-height: 48px;
   border-radius: 0;
-  font-size: calc(40px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Bottom navigation profile emoji */
+  font-size: calc(50px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Bottom navigation profile emoji */
 }
