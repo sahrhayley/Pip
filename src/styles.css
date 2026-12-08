@@ -44,28 +44,6 @@ body {
 }
 /* End of text size settings. Original per-element proportions are retained below. */
 
-/* Bundled variable fonts. Vite resolves these local assets for every deployment. */
-@font-face {
-  font-family: 'Fredoka';
-  src: url('./fonts/Fredoka.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Nunito';
-  src: url('./fonts/Nunito.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 200 1000;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Nunito';
-  src: url('./fonts/Nunito-Italic.ttf') format('truetype');
-  font-style: italic;
-  font-weight: 200 1000;
-  font-display: swap;
-}
 :root {
   font-family: 'Delius', ui-rounded, 'Segoe UI', system-ui, sans-serif;
   color: #25233c;
@@ -4267,38 +4245,10 @@ button.close-modal:not(.pip-action-button)::after {
   font-weight: 700;
 }
 
-/* Pip fonts: retained for future use; Delius is the active site font. */
-@font-face {
-  font-family: 'Coming Soon';
-  src: url('./fonts/ComingSoon-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
+/* Pip fonts: Delius is the site font; Pip Pillow is the logo font. */
 @font-face {
   font-family: 'Delius';
   src: url('./fonts/Delius-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Shadows Into Light Two';
-  src: url('./fonts/ShadowsIntoLightTwo-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Crafty Girls';
-  src: url('./fonts/CraftyGirls-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Happy Monkey';
-  src: url('./fonts/HappyMonkey-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
