@@ -5217,3 +5217,13 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   text-align: left;
   overflow-wrap: anywhere;
 }
+/* White settings boxes inside the purple child cards keep dark text */
+.experiment-3d .child-settings-card .voice-settings :is(h2, h3, h4, p, label, legend, small, strong) {
+  color: #30243e;
+  text-shadow: none;
+}
+/* Dropdowns inside the purple child cards are solid white */
+.experiment-3d .child-settings-card button.pip-select-trigger.pip-select-trigger {
+  background-color: #fbf7fe;
+  color: #30243e;
+}
