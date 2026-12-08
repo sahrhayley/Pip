@@ -5227,3 +5227,50 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   background-color: #fbf7fe;
   color: #30243e;
 }
+
+/* Pip logo: original shading, tinted by the current theme color */
+.pip-logo-art {
+  display: block;
+  width: 1.6167em;
+  height: 0.9567em;
+  background: var(--pip-logo) center / 100% 100% no-repeat var(--pip-primary, #8250b8);
+  background-blend-mode: luminosity;
+  -webkit-mask: var(--pip-logo) center / 100% 100% no-repeat;
+  mask: var(--pip-logo) center / 100% 100% no-repeat;
+  filter: brightness(0.85);
+}
+/* Today's progress count */
+.experiment-3d .progress-card.kid-bar-card:not(.reward-bar-card) > div > span {
+  font-size: calc(23px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Today's progress chore count */
+  font-weight: 800;
+  font-synthesis: weight;
+}
+/* Collapsible Child sound settings */
+.experiment-3d .settings-section.is-collapsed > :not(.settings-child-heading) {
+  display: none;
+}
+.experiment-3d .settings-child-heading:has(.collapse-toggle) > h2 {
+  width: 100%;
+}
+.experiment-3d .settings-child-heading button.collapse-toggle.collapse-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none !important;
+  background-image: none !important;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.collapse-toggle[aria-expanded='true'] > span {
+  transform: rotate(180deg);
+}
+/* Keep popup titles clear of the close button */
+.scroll-modal > h2 {
+  padding-inline: 28px;
+}

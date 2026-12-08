@@ -204,21 +204,11 @@ const pictures = [
 function PipLogo() {
   return (
     <h1 aria-label="Pip.">
-      <svg aria-hidden="true" width="1.6167em" height="0.9567em" viewBox="0 0 485 287" style={{ display: 'block', overflow: 'visible' }}>
-        <defs>
-          <filter id="pip-logo-theme" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-            <feFlood floodColor="currentColor" result="theme" />
-            <feBlend in="SourceGraphic" in2="theme" mode="luminosity" />
-            <feComposite in2="SourceGraphic" operator="in" />
-            <feComponentTransfer>
-              <feFuncR type="linear" slope="0.85" />
-              <feFuncG type="linear" slope="0.85" />
-              <feFuncB type="linear" slope="0.85" />
-            </feComponentTransfer>
-          </filter>
-        </defs>
-        <image href={pipLogoShading} width="485" height="287" filter="url(#pip-logo-theme)" />
-      </svg>
+      <span
+        className="pip-logo-art"
+        aria-hidden="true"
+        style={{ '--pip-logo': `url("${pipLogoShading}")` } as CSSProperties}
+      />
     </h1>
   );
 }
@@ -2418,6 +2408,7 @@ export default function App() {
       return next;
     });
   }
+  const [childSoundOpen, setChildSoundOpen] = useState(false);
   const [childMode, setChildMode] = useState<'create' | 'reset' | null>(null),
     [profileName, setProfileName] = useState('');
   const locked = useRef(false);
@@ -4840,14 +4831,28 @@ export default function App() {
               (activeSettings === 'children' ||
                 activeSettings === 'rewards' ||
                 activeSettings === 'sound') && (
-                <section className="panel profile-section settings-section">
+                <section
+                  className={
+                    'panel profile-section settings-section' +
+                    (activeSettings === 'sound' && !childSoundOpen ? ' is-collapsed' : '')
+                  }
+                >
                   <div className="settings-child-heading">
                     <h2>
-                      {activeSettings === 'sound'
-                        ? 'Child sound settings'
-                        : activeSettings === 'children'
+                      {activeSettings === 'sound' ? (
+                        <button
+                          type="button"
+                          className="collapse-toggle"
+                          aria-expanded={childSoundOpen}
+                          onClick={() => setChildSoundOpen((open) => !open)}
+                        >
+                          Child sound settings <span aria-hidden="true">▾</span>
+                        </button>
+                      ) : activeSettings === 'children'
                           ? 'Manage children'
-                          : 'Child reward settings'}
+                          : (
+                        'Child reward settings'
+                      )}
                     </h2>
                     {activeSettings === 'children' && (
                       <AnimatedButton
@@ -5957,10 +5962,33 @@ function ChildForm({
             <p>Your child will choose their own pictures on their device.</p>
           ) : (
             <>
-              <strong>Picture password</strong>
-              <PicturePicker value={sequence} onChange={setSequence} showPictures />
-              <strong>Confirm the same three pictures</strong>
-              <PicturePicker value={confirmSequence} onChange={setConfirmSequence} showPictures />
+              {sequence.length < 3 ? (
+                <>
+                  <strong>Step 1 of 2: pick the password</strong>
+                  <PicturePicker key="first" value={sequence} onChange={setSequence} showPictures />
+                </>
+              ) : (
+                <>
+                  <strong>Step 2 of 2: pick the same three again</strong>
+                  <PicturePicker
+                    key="confirm"
+                    value={confirmSequence}
+                    onChange={setConfirmSequence}
+                    showPictures
+                  />
+                  <button
+                    type="button"
+                    className="text-action"
+                    onClick={() => {
+                      setSequence([]);
+                      setConfirmSequence([]);
+                      setError('');
+                    }}
+                  >
+                    Start over
+                  </button>
+                </>
+              )}
             </>
           )}
           {error && (
