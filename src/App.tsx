@@ -3551,7 +3551,7 @@ export default function App() {
         <div className="chore-page-heading">
           <h2>Manage chores</h2>
           <AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={() => setPastOpen(true)}>
-            ＋ From past chores
+            ＋ Past chores
           </AnimatedButton>
           <AnimatedButton
             aria-haspopup="dialog"
