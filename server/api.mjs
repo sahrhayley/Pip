@@ -2022,7 +2022,7 @@ export function createApi(options = {}) {
         : err.code === '22007' || err.code === '22008' || err.code === '23514'
           ? 400
           : 500);
-    if (status === 500) console.error('Pip API error:', err.code || err.name);
+    if (status === 500) console.error('Pip API error:', req.method, req.path, err.code || err.message);
     res.status(status).json({
       error:
         status === 500
