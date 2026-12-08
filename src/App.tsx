@@ -2407,6 +2407,7 @@ export default function App() {
   const [bonusOpen, setBonusOpen] = useState(false);
   const [editingChore, setEditingChore] = useState<Item | null>(null);
   const [pastOpen, setPastOpen] = useState(false);
+  const [manageFilter, setManageFilter] = useState('all');
   const [balanceHistoryOpen, setBalanceHistoryOpen] = useState(false);
   function setCardFlipped(key: string, flipped: boolean) {
     setFlippedCards((old) => {
@@ -3425,18 +3426,32 @@ export default function App() {
       (data.familyAssignments || []).filter((x) => x.chore_id === rule.id);
     const forEveryone = (rule: Item) =>
       !rule.shared && !!rule.all_children && assignedTo(rule).length >= data.children.length;
-    const groups: { title: string; kidId?: string; rules: Item[] }[] = [
-      { title: '👨‍👩‍👧‍👧 Family chores', rules: scheduled.filter((r) => r.shared) },
-      { title: '⭐ All children', rules: scheduled.filter(forEveryone) },
-      ...data.children.map((kid) => ({
-        title: (kid.emoji || '🌱') + ' ' + kid.display_name,
-        kidId: kid.id,
-        rules: scheduled.filter(
-          (r) => !r.shared && !forEveryone(r) && assignedTo(r).some((x) => x.child_id === kid.id),
-        ),
-      })),
+    const kidId = data.children.some((c) => c.id === manageFilter) ? manageFilter : undefined;
+    const visible = scheduled.filter((rule) =>
+      manageFilter === 'family'
+        ? rule.shared
+        : !kidId || (!rule.shared && assignedTo(rule).some((x) => x.child_id === kidId)),
+    );
+    const groups = [
+      { title: '🔁 Every day', rules: visible.filter((r) => r.recurrence === 'daily') },
+      { title: '📅 Certain days', rules: visible.filter((r) => r.recurrence === 'custom' || r.recurrence === 'weekly') },
+      { title: '1️⃣ One time', rules: visible.filter((r) => r.recurrence === 'once') },
     ].filter((group) => group.rules.length > 0);
-    // In a child's group, show only that child's status and Remove button.
+    const whoFor = (rule: Item) =>
+      rule.shared
+        ? 'Family chore'
+        : forEveryone(rule)
+          ? 'All children'
+          : data.children
+              .filter((c) => assignedTo(rule).some((x) => x.child_id === c.id))
+              .map((c) => c.display_name)
+              .join(', ') || 'No one yet';
+    const filters = [
+      { id: 'all', label: 'All' },
+      ...data.children.map((c) => ({ id: c.id, label: (c.emoji || '🌱') + ' ' + c.display_name })),
+      { id: 'family', label: '👨‍👩‍👧‍👧 Family' },
+    ];
+    // When filtered to one child, show only that child's status and Remove button.
     const choreRule = (rule: Item, kidId?: string) => {
           const assigned = assignedTo(rule);
           const rows = kidId ? assigned.filter((x) => x.child_id === kidId) : assigned;
@@ -3445,7 +3460,7 @@ export default function App() {
           );
           const cur = data.currencies.find((x) => x.id === rule.currency_id);
           return (
-            <section className="child-settings-card daily-chore-rule" key={rule.id + (kidId || '')}>
+            <section className="child-settings-card daily-chore-rule" key={rule.id}>
               <h3>
                 <span className="child-group-avatar" aria-hidden="true">
                   {rule.icon || '⭐'}
@@ -3453,13 +3468,7 @@ export default function App() {
                 {rule.name}
               </h3>
               <div className="daily-chore-summary">
-                <strong>
-                  {rule.shared
-                    ? 'Family chore'
-                    : rule.all_children && assigned.length >= data.children.length
-                      ? 'All children'
-                      : 'Individual assignment'}
-                </strong>
+                <strong>{whoFor(rule)}</strong>
                 <span>+{format(rule.points, cur)}</span>
               </div>
               <p>
@@ -3553,11 +3562,23 @@ export default function App() {
             ＋ Add chore
           </AnimatedButton>
         </div>
-        {!scheduled.length && <p className="chore-empty">No chores yet.</p>}
+        <div className="panel chore-view-tabs manage-filter" role="group" aria-label="Show chores for">
+          {filters.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={manageFilter === f.id}
+              onClick={() => setManageFilter(f.id)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {!visible.length && <p className="chore-empty">No chores here yet.</p>}
         {groups.map((group) => (
           <section className="chore-group" key={group.title}>
             <h3 className="chore-group-title">{group.title}</h3>
-            {group.rules.map((rule) => choreRule(rule, group.kidId))}
+            {group.rules.map((rule) => choreRule(rule, kidId))}
           </section>
         ))}
       </section>
