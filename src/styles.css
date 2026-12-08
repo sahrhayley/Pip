@@ -3073,7 +3073,7 @@ button.close-modal:not(.pip-action-button)::after {
 }
 
 /* Parent-only edit action on the back, opposite the archive icon. */
-.illustrated-chore-card .chore-flip-back > button.card-edit:not(.pip-action-button) {
+:is(.illustrated-chore-card, .reward-grid) .chore-flip-back > button.card-edit:not(.pip-action-button) {
   display: grid;
   place-items: center;
   position: absolute;
@@ -3093,15 +3093,15 @@ button.close-modal:not(.pip-action-button)::after {
   translate: none;
   scale: none;
 }
-.illustrated-chore-card .chore-flip-back > button.card-edit:hover {
+:is(.illustrated-chore-card, .reward-grid) .chore-flip-back > button.card-edit:hover {
   background: #ffffff75;
 }
-.illustrated-chore-card
+:is(.illustrated-chore-card, .reward-grid)
   .chore-flip-back:has(> button.card-edit)
   > .chore-flip-surface:not(.pip-action-button) {
   padding-top: 42px;
 }
-.illustrated-chore-card .chore-flip-back:has(> button.card-edit) .chore-flip-top {
+:is(.illustrated-chore-card, .reward-grid) .chore-flip-back:has(> button.card-edit) .chore-flip-top {
   padding-right: 0;
   height: 44px;
 }

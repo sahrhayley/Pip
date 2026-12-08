@@ -2508,6 +2508,7 @@ export default function App() {
     [adding, setAdding] = useState<ItemKind | 'bonus' | null>(null);
   const [bonusOpen, setBonusOpen] = useState(false);
   const [editingChore, setEditingChore] = useState<Item | null>(null);
+  const [editingReward, setEditingReward] = useState<Item | null>(null);
   const [pastOpen, setPastOpen] = useState(false);
   const [manageFilter, setManageFilter] = useState('all');
   const [balanceHistoryOpen, setBalanceHistoryOpen] = useState(false);
@@ -2970,6 +2971,7 @@ export default function App() {
     setFlippedCards(new Set());
     setAdding(null);
     setEditingChore(null);
+    setEditingReward(null);
     setBalanceHistoryOpen(false);
     setChildMode(null);
     setResetChildId(null);
@@ -3027,6 +3029,7 @@ export default function App() {
       setFlippedCards(new Set());
       setAdding(null);
       setEditingChore(null);
+      setEditingReward(null);
       setBalanceHistoryOpen(false);
       setChildMode(null);
     }
@@ -3110,7 +3113,15 @@ export default function App() {
     setAdding(null);
     setEditingChore(rule);
   }
+  function openRewardEdit(reward: Item) {
+    if (!isParent || busy) return;
+    setAdding(null);
+    setEditingReward(reward);
+  }
   function editChoreButton(id: string, name: string) {
+    return editCardButton(name, () => openChoreEdit(id));
+  }
+  function editCardButton(name: string, open: () => void) {
     return (
       <button
         type="button"
@@ -3119,7 +3130,7 @@ export default function App() {
         title={'Edit ' + name}
         aria-label={'Edit ' + name}
         disabled={busy}
-        onClick={() => openChoreEdit(id)}
+        onClick={open}
       >
         <svg
           aria-hidden="true"
@@ -3174,6 +3185,7 @@ export default function App() {
     remove?: () => void,
     removeLabel?: string,
     cardState?: ChoreState,
+    edit?: () => void,
   ) {
     const flipped = flippedCards.has(key),
       detailsId = 'card-details-' + key;
@@ -3264,6 +3276,7 @@ export default function App() {
               <span className="chore-flip-info">{details}</span>
             </button>
             {isParent && kind === 'family chore' && editChoreButton(item.id, item.name)}
+            {edit && editCardButton(item.name, edit)}
             {remove && deleteCardButton(removeLabel || 'Remove ' + item.name, remove)}
             <div className="chore-flip-actions">{actions}</div>
           </div>
@@ -4132,6 +4145,9 @@ export default function App() {
               </AnimatedButton>
             ),
             isParent && targetId ? () => void archive('goal', g.id, targetId) : undefined,
+            undefined,
+            undefined,
+            isParent ? () => openRewardEdit(g) : undefined,
           );
         })}
       </div>
@@ -5446,6 +5462,28 @@ export default function App() {
           }}
         />
       )}
+      {editingReward && isParent && data && (
+        <ItemForm
+          key={'edit-' + editingReward.id}
+          kind="goal"
+          initialItem={editingReward}
+          busy={busy}
+          currency={data.currencies.find((c) => c.id === editingReward.currency_id)}
+          children={data.children}
+          currencies={data.currencies}
+          selectedChildId={editingReward.child_id}
+          close={() => setEditingReward(null)}
+          onSave={async (body) => {
+            const ok = await mutate(
+              '/rewards/edit',
+              { ...body, id: editingReward.id },
+              'Reward updated.',
+            );
+            if (ok) setEditingReward(null);
+            return ok;
+          }}
+        />
+      )}
       {adding && isParent && data && (adding === 'chore' || data.children.length > 0) && (
         <ItemForm
           key={adding}
@@ -5553,6 +5591,7 @@ export default function App() {
               setFlippedCards(new Set());
               setAdding(null);
               setEditingChore(null);
+              setEditingReward(null);
               setBalanceHistoryOpen(false);
             }}
           >
@@ -5725,7 +5764,7 @@ function ItemForm({
       ? initialItem.bonus_mode
       : 'manual',
   );
-  const [repeatable, setRepeatable] = useState(false);
+  const [repeatable, setRepeatable] = useState(initialItem?.repeatable || false);
   const [name, setName] = useState(initialItem?.name || ''),
     [points, setPoints] = useState(
       initialItem
@@ -5793,7 +5832,9 @@ function ItemForm({
                 days,
                 ...(bonus ? { bonusMode } : {}),
                 ...(initialItem
-                  ? {}
+                  ? kind === 'goal'
+                    ? { repeatable }
+                    : {}
                   : kind === 'chore'
                     ? { scope, childIds }
                     : { childIds, repeatable }),
@@ -5802,7 +5843,7 @@ function ItemForm({
               setError('Could not save. See the error on the dashboard.');
           }}
         >
-          {kind === 'goal' && (
+          {kind === 'goal' && !initialItem && (
             <fieldset className="assignment-options">
               <legend>Available to</legend>
               <p>
@@ -5874,15 +5915,18 @@ function ItemForm({
             <fieldset className="assignment-options">
               <legend>Assigned to</legend>
               <strong>
-                {initialItem.shared
-                  ? 'Family chore'
-                  : initialItem.all_children
-                    ? 'All children'
-                    : initialItem.assigned_names?.join(', ') || 'Assigned child'}
+                {kind === 'goal'
+                  ? children.find((c) => c.id === selectedChildId)?.display_name
+                  : initialItem.shared
+                    ? 'Family chore'
+                    : initialItem.all_children
+                      ? 'All children'
+                      : initialItem.assigned_names?.join(', ') || 'Assigned child'}
               </strong>
               <p>
-                Edits apply to every assigned copy. Existing completions and earned rewards are
-                preserved.
+                {kind === 'goal'
+                  ? 'Only this child’s reward changes. A pending request keeps its original cost.'
+                  : 'Edits apply to every assigned copy. Existing completions and earned rewards are preserved.'}
               </p>
             </fieldset>
           )}

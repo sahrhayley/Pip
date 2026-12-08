@@ -384,6 +384,27 @@ test(
       );
       await parent('/items', { kind: 'goal', childIds: [], name: 'Nobody', points: 5 }, 400);
       await kid('/redeem', { id: reward2.id, requestKey: randomUUID() }, 404);
+      const rewardEdit = {
+        id: reward1.id,
+        name: 'Edited reward',
+        points: 7,
+        icon: '🎁',
+        color: '#abcdef',
+        repeatable: true,
+      };
+      await kid('/rewards/edit', rewardEdit, 403);
+      await other('/rewards/edit', rewardEdit, 404);
+      await parent('/rewards/edit', { ...rewardEdit, points: 0 }, 400);
+      await parent('/rewards/edit', rewardEdit);
+      const edited = (await kid('/dashboard')).goals.find((x) => x.id === reward1.id);
+      assert.deepEqual(
+        [edited.name, edited.points, edited.color, edited.repeatable],
+        ['Edited reward', 7, '#abcdef', true],
+      );
+      assert.equal(
+        (await kid2('/dashboard')).goals.find((x) => x.id === reward2.id).name,
+        'Both children reward',
+      );
       await parent('/items/archive', { kind: 'goal', id: reward1.id, childId: ch.id });
       assert.ok((await kid2('/dashboard')).goals.some((x) => x.id === reward2.id));
       await parent('/items/archive', { kind: 'goal', id: reward2.id, childId: child2.id });

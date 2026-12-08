@@ -1598,6 +1598,38 @@ export function createApi(options = {}) {
     }),
   );
   app.post(
+    '/rewards/edit',
+    auth,
+    wrap(async (req, res) => {
+      parent(req);
+      const s = req.actor,
+        b = req.body,
+        id = uid(b.id);
+      const name = str(b.name, 120),
+        icon = str(b.icon || '🎁', 32),
+        points = amount(b.points);
+      if (typeof b.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(b.color))
+        fail(400, 'Invalid card color.');
+      if (typeof b.repeatable !== 'boolean') fail(400, 'Invalid reward type.');
+      await tx(async (db) => {
+        await familyLock(db, s);
+        const old = await one(
+          db,
+          "SELECT g.child_id,g.prize_id FROM goals g JOIN prizes p ON p.id=g.prize_id AND p.family_id=g.family_id WHERE g.id=$1 AND g.family_id=$2 AND g.status='active' AND p.active",
+          [id, s.family_id],
+        );
+        if (!old) fail(404, 'Reward not found.');
+        // Pending requests keep the cost they reserved; only the reward itself changes.
+        await db.query(
+          'UPDATE prizes SET title=$1,emoji=$2,color=$3,cost=$4,media_id=CASE WHEN emoji=$2 THEN media_id ELSE NULL END,repeatable=$5 WHERE id=$6 AND family_id=$7',
+          [name, icon, b.color, points, b.repeatable, old.prize_id, s.family_id],
+        );
+        await audit(db, s, 'edit', 'goal', id, old.child_id);
+      });
+      res.json({ ok: true });
+    }),
+  );
+  app.post(
     '/chores/forget',
     auth,
     wrap(async (req, res) => {
