@@ -5086,12 +5086,16 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
 }
 .experiment-3d .daily-chore-manager .chore-page-heading > h2 {
   grid-column: 1 / -1;
-  text-align: center;
-  font-size: calc(34px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Manage chores title */
+  /* Same look as the "All children's chores" heading on the Chores tab */
+  text-align: left;
+  font-size: calc(clamp(26px, 4.8vw, 34px) * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-headings)); /* TEXT SIZE: Manage chores title */
+  line-height: 1.2;
   font-weight: 900;
-  font-synthesis: weight;
-  -webkit-text-stroke: 0.5px currentColor;
-  color: color-mix(in srgb, var(--pip-primary, #8250b8) 45%, #12081f);
+  letter-spacing: -0.025em;
+  color: color-mix(in srgb, var(--pip-primary, #8250b8) 72%, #242035);
+  margin: 0;
+  padding: 0 0 10px;
+  border-bottom: 2px solid color-mix(in srgb, var(--pip-primary, #8250b8) 40%, transparent);
 }
 .experiment-3d .daily-chore-manager .chore-page-heading > button {
   width: 100%;
