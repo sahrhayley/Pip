@@ -11,7 +11,7 @@ import BreakReturnConfetti from './BreakReturnConfetti';
 import AnimatedButton from './AnimatedButton';
 import ThemedSelect from './ThemedSelect';
 import pipLogoShading from './fonts/Pip-Pillow-logo.svg';
-import { prepareCompletionAudio, playPipCompletionSound } from './completion-sounds';
+import { prepareCompletionAudio, playPipCompletionSound, playBarSound } from './completion-sounds';
 import { setButtonVolume, previewButtonSound, buttonGain } from './button-sounds';
 import { speak, stopSpeaking, preloadSpeech, clearSpeechCache } from './pip-voice';
 import clipboardIcon from './assets/today-clipboard.svg';
@@ -4462,7 +4462,9 @@ export default function App() {
                     <section
                       className="progress-card reward-bar-card kid-bar-card"
                       onClick={(e) => {
-                        if (!(e.target as Element).closest('button')) playBar(e.currentTarget);
+                        if ((e.target as Element).closest('button')) return;
+                        playBar(e.currentTarget);
+                        playBarSound(buttonGain(current?.button_volume ?? 50));
                       }}>
                       <div>
                         <strong>My rewards</strong>
@@ -4488,7 +4490,9 @@ export default function App() {
             <section
               className="progress-card kid-bar-card"
               onClick={(e) => {
-                if (!(e.target as Element).closest('button')) playBar(e.currentTarget);
+                if ((e.target as Element).closest('button')) return;
+                        playBar(e.currentTarget);
+                        playBarSound(buttonGain(current?.button_volume ?? 50));
               }}>
               <div>
                 <strong>Today's progress</strong>

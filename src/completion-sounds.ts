@@ -101,3 +101,35 @@ export function playPipCompletionSound(prepared: Promise<AudioContext | null>): 
     })
     .catch(() => {});
 }
+
+// Bubbly rising "boing-boing-ding" for tapping the child's reward and progress bars.
+export function playBarSound(amount: number): void {
+  if (amount <= 0) return;
+  void prepareCompletionAudio().then((context) => {
+    if (context?.state !== 'running') return;
+    const now = context.currentTime;
+    [
+      [0, 260, 520],
+      [0.12, 330, 660],
+      [0.24, 523, 1046],
+    ].forEach(([start, from, to]) => {
+      const osc = context.createOscillator(),
+        gain = context.createGain();
+      const begin = now + start,
+        end = begin + 0.16;
+      osc.frequency.setValueAtTime(from, begin);
+      osc.frequency.exponentialRampToValueAtTime(to, end);
+      gain.gain.setValueAtTime(0.00001, begin);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.00002, amount), begin + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.00001, end);
+      osc.connect(gain);
+      gain.connect(context.destination);
+      osc.start(begin);
+      osc.stop(end + 0.02);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
+    });
+  });
+}
