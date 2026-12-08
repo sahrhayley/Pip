@@ -4991,3 +4991,29 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   font-synthesis: weight;
   -webkit-text-stroke: 0.4px currentColor;
 }
+
+/* Parent: add several past chores at once */
+.past-chores label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  text-align: left;
+}
+.past-chores input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.past-chores select {
+  font: inherit;
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+}
+.past-chore-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 14px;
+}

@@ -140,6 +140,7 @@ type Dashboard = {
   child: Child | null;
   chores: Item[];
   choreLibrary?: Item[];
+  pastChores?: PastChore[];
   goals: Item[];
   pending: { id: string; name: string; points: number; day: string }[];
   redemptions: RewardHistory[];
@@ -148,6 +149,7 @@ type Dashboard = {
   lifetime: number;
 };
 type ItemKind = 'chore' | 'goal';
+type PastChore = { id: string; name: string; icon: string | null; color: string; points: number; in_use: boolean };
 type ChoreState = 'todo' | 'pending' | 'completed' | 'unavailable';
 function choreState(item: Item): ChoreState {
   if (item.status === 'approved') return 'completed';
@@ -2404,6 +2406,7 @@ export default function App() {
     [adding, setAdding] = useState<ItemKind | 'bonus' | null>(null);
   const [bonusOpen, setBonusOpen] = useState(false);
   const [editingChore, setEditingChore] = useState<Item | null>(null);
+  const [pastOpen, setPastOpen] = useState(false);
   const [balanceHistoryOpen, setBalanceHistoryOpen] = useState(false);
   function setCardFlipped(key: string, flipped: boolean) {
     setFlippedCards((old) => {
@@ -3413,12 +3416,18 @@ export default function App() {
   }
   function dailyChoreManager() {
     if (!data || !isParent) return null;
-    const daily = choreLibrary
-      .filter((rule) => !isBonus(rule) && rule.recurrence === 'daily');
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: data.family.timezone });
+    // Every regular chore on a schedule; one-time chores drop off after their day.
+    const scheduled = choreLibrary.filter(
+      (rule) => !isBonus(rule) && !(rule.recurrence === 'once' && (rule.starts_on || '') < today),
+    );
     return (
       <section className="task-section daily-chore-manager">
         <div className="chore-page-heading">
-          <h2>Manage daily chores</h2>
+          <h2>Manage chores</h2>
+          <AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={() => setPastOpen(true)}>
+            ＋ From past chores
+          </AnimatedButton>
           <AnimatedButton
             aria-haspopup="dialog"
             className="add-item"
@@ -3428,10 +3437,9 @@ export default function App() {
             ＋ Add chore
           </AnimatedButton>
         </div>
-        {!daily.length && <p className="chore-empty">No daily chores yet.</p>}
-        {daily.map((rule) => {
+        {!scheduled.length && <p className="chore-empty">No chores yet.</p>}
+        {scheduled.map((rule) => {
           const assigned = (data.familyAssignments || []).filter((x) => x.chore_id === rule.id);
-          const rows = assigned;
           const claim = assigned.find(
             (x) => x.completed_by_child_id && ['pending', 'approved'].includes(x.status || ''),
           );
@@ -3448,14 +3456,21 @@ export default function App() {
                 <strong>
                   {rule.shared
                     ? 'Family chore'
-                    : rule.all_children
+                    : rule.all_children && assigned.length >= data.children.length
                       ? 'All children'
                       : 'Individual assignment'}
                 </strong>
                 <span>+{format(rule.points, cur)}</span>
               </div>
               <p>
-                Daily · Starts {rule.starts_on}
+                {rule.recurrence === 'daily'
+                  ? 'Daily'
+                  : rule.recurrence === 'custom'
+                    ? (rule.days || []).map((d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ')
+                    : rule.recurrence === 'weekly'
+                      ? 'Weekly'
+                      : 'One time'}{' '}
+                · Starts {rule.starts_on}
                 {rule.ends_on ? ' · Ends ' + rule.ends_on : ''}
               </p>
               {rule.shared ? (
@@ -3468,7 +3483,7 @@ export default function App() {
                       : 'Not scheduled today'}
                 </p>
               ) : (
-                rows.map((row) => {
+                assigned.map((row) => {
                   const kid = data.children.find((c) => c.id === row.child_id);
                   return (
                     <div className="manage-row daily-assignment" key={row.id}>
@@ -4527,7 +4542,7 @@ export default function App() {
                 aria-pressed={choreView === 'daily'}
                 onClick={() => setChoreView('daily')}
               >
-                Daily chores
+                Manage
               </button>
             </div>
           )}
@@ -5144,6 +5159,15 @@ export default function App() {
           </div>
         </>
       )}
+      {pastOpen && isParent && data && (
+        <PastChoresForm
+          chores={data.pastChores || []}
+          children={data.children}
+          busy={busy}
+          close={() => setPastOpen(false)}
+          onAdd={(body) => mutate('/items', { ...body, kind: 'chore' }, 'Saved!')}
+        />
+      )}
       {balanceHistoryOpen && isParent && data && (
         <ParentBalanceHistory
           children={data.children}
@@ -5296,6 +5320,90 @@ export default function App() {
   );
 }
 
+function PastChoresForm({
+  chores,
+  children,
+  busy,
+  close,
+  onAdd,
+}: {
+  chores: PastChore[];
+  children: Child[];
+  busy: boolean;
+  close: () => void;
+  onAdd: (body: object) => Promise<boolean>;
+}) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const [who, setWho] = useState('all');
+  const [days, setDays] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
+  const toggle = <T,>(list: T[], value: T) =>
+    list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
+  async function addPicked() {
+    for (const chore of chores.filter((c) => picked.includes(c.id))) {
+      const added = await onAdd({
+        name: chore.name,
+        icon: chore.icon || '⭐',
+        color: chore.color,
+        points: chore.points,
+        scope: who === 'all' || who === 'shared' ? who : 'selected',
+        childIds: who === 'all' || who === 'shared' ? undefined : [who],
+        recurrence: days.length === 7 ? 'daily' : 'custom',
+        days: days.length === 7 ? undefined : days,
+      });
+      // Stop on an error and keep only what still needs adding ticked.
+      if (!added) return;
+      setPicked((list) => list.filter((id) => id !== chore.id));
+    }
+    close();
+  }
+  return (
+    <div className="modal-shade" onClick={close}>
+      <section
+        className="task-modal scroll-modal past-chores"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add from past chores"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button type="button" className="close-modal" aria-label="Close" onClick={close}>
+          ×
+        </button>
+        <h2>Past chores</h2>
+        {!chores.length && <p>No chores to reuse yet.</p>}
+        {chores.map((c) => (
+          <label key={c.id}>
+            <input type="checkbox" checked={picked.includes(c.id)} onChange={() => setPicked(toggle(picked, c.id))} />
+            <span>
+              {c.icon || '⭐'} {c.name} (+{c.points}){c.in_use && <small> · already in use</small>}
+            </span>
+          </label>
+        ))}
+        <h3>Who</h3>
+        <select aria-label="Who gets these chores" value={who} onChange={(e) => setWho(e.target.value)}>
+          <option value="all">All children</option>
+          <option value="shared">Family chore</option>
+          {children.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.display_name}
+            </option>
+          ))}
+        </select>
+        <h3>Days</h3>
+        <div className="past-chore-days">
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, day) => (
+            <label key={label}>
+              <input type="checkbox" checked={days.includes(day)} onChange={() => setDays(toggle(days, day))} />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+        <AnimatedButton className="complete-btn" disabled={busy || !picked.length || !days.length} onClick={() => void addPicked()}>
+          Add {picked.length || ''} {picked.length === 1 ? 'chore' : 'chores'}
+        </AnimatedButton>
+      </section>
+    </div>
+  );
+}
 function ItemForm({
   kind,
   busy,

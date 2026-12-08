@@ -635,6 +635,14 @@ export function createApi(options = {}) {
           )
         : [];
       const choreLibrary = await familyChores(s);
+      // Every regular chore this family has used, including removed ones, for quick re-adding.
+      const pastChores = s.parent_id
+        ? await many(
+            pool,
+            "SELECT DISTINCT ON (lower(c.title),c.emoji) c.id,c.title name,c.emoji icon,c.color,c.reward_amount::int points,(c.active AND EXISTS(SELECT 1 FROM chore_assignments a WHERE a.chore_id=c.id AND a.family_id=c.family_id AND a.active)) in_use FROM chores c WHERE c.family_id=$1 AND c.bonus_mode='none' ORDER BY lower(c.title),c.emoji,6 DESC,c.created_at DESC",
+            [s.family_id],
+          )
+        : [];
       const familyApprovals = s.parent_id
         ? await Promise.all([
             many(
@@ -682,6 +690,7 @@ export function createApi(options = {}) {
           child: null,
           chores: [],
           choreLibrary,
+          pastChores,
           goals: [],
           pending: [],
           redemptions: [],
@@ -753,6 +762,7 @@ export function createApi(options = {}) {
         child: children.find((x) => x.id === ch.id),
         chores: choreRows.filter((x) => x.child_id === ch.id),
         choreLibrary,
+        pastChores,
         goals: goalRows.filter((x) => x.child_id === ch.id),
         pending,
         redemptions: redemptionRows.filter((x) => x.child_id === ch.id),
