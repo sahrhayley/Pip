@@ -164,17 +164,22 @@ const choreStateRank: Record<ChoreState, number> = {
 function orderedChores(items: Item[], state: (item: Item) => ChoreState = choreState) {
   return [...items].sort((a, b) => choreStateRank[state(a)] - choreStateRank[state(b)]);
 }
-function choreCardColor(item: Item, state: ChoreState) {
-  return state === 'completed'
-    ? 'color-mix(in srgb,var(--pip-primary,#8250b8) 20%,var(--pip-bg,#faf3ff))'
-    : item.color;
-}
 function choreCardStyle(item: Item, state: ChoreState): CSSProperties {
   return {
-    '--pip-control-color': choreCardColor(item, state),
-    '--chore-ink': state === 'completed' ? '#272339' : choreInk(item.color),
+    '--pip-control-color': item.color,
   } as CSSProperties;
 }
+const choreColors = [
+  ['Pink', '#ff8fbd'],
+  ['Coral', '#ff8a80'],
+  ['Peach', '#ffab5e'],
+  ['Yellow', '#ffd43b'],
+  ['Mint', '#63d996'],
+  ['Teal', '#4fd1d1'],
+  ['Sky', '#5cbcff'],
+  ['Blue', '#8298ff'],
+  ['Lavender', '#b48cf7'],
+];
 const tabs: [Page, string][] = [
   ['Home', 'pip:house'],
   ['Chores', 'pip:broom'],
@@ -336,6 +341,56 @@ function RewardBar({ goals, balance, currency }: { goals: Item[]; balance: numbe
         </span>
       ))}
     </div>
+  );
+}
+// Card-back version of the rewards bar: the nearest prizes on one short line.
+// Solid fill is earned; the striped part is still waiting for approval.
+function MiniRewardBar({
+  goals,
+  balance,
+  waiting,
+}: {
+  goals: Item[];
+  balance: number;
+  waiting: number;
+}) {
+  const sorted = [...goals].sort((x, y) => x.points - y.points);
+  const found = sorted.findIndex((g) => g.points > balance);
+  const next = found < 0 ? sorted.length - 1 : found;
+  const near = sorted.slice(Math.max(0, next - 1), next + 2);
+  const max = Math.max(1, near[near.length - 1].points);
+  // The next prize always shows; its neighbors only if their icons won't overlap.
+  const markers = [sorted[next]];
+  for (const g of near)
+    if (markers.every((m) => Math.abs(m.points - g.points) / max >= 0.24)) markers.push(g);
+  const width = (v: number) => (Math.max(0, Math.min(v, max)) / max) * 100 + '%';
+  return (
+    <span className="mini-reward-bar">
+      <span className="mini-reward-track">
+        <span
+          className="mini-reward-line"
+          role="progressbar"
+          aria-label="Progress toward rewards"
+          aria-valuemin={0}
+          aria-valuemax={max}
+          aria-valuenow={Math.max(0, Math.min(balance, max))}
+        >
+          <span className="mini-reward-waiting" style={{ width: width(balance + waiting) }} />
+          <span className="mini-reward-earned" style={{ width: width(balance) }} />
+        </span>
+        {markers.map((g) => (
+          <span
+            key={g.id}
+            className={'reward-marker' + (balance >= g.points ? ' is-reached' : '')}
+            style={{ left: (g.points / max) * 100 + '%' }}
+            role="img"
+            aria-label={g.name}
+          >
+            <PipIcon value={g.icon || '🎁'} />
+          </span>
+        ))}
+      </span>
+    </span>
   );
 }
 function BalanceAmount({ value, currency, hideIcon = false }: { value: number; currency?: Currency; hideIcon?: boolean }) {
@@ -1720,18 +1775,50 @@ function ChoreReward({
     minimumFractionDigits: currency?.minor_units || 0,
     maximumFractionDigits: currency?.minor_units || 0,
   });
+  // 1-5 stars are drawn one by one so a child can count them.
+  const whole = points / 10 ** (currency?.minor_units || 0);
+  const countable = stars && Number.isInteger(whole) && whole >= 1 && whole <= 5;
   return (
     <span
       className="chore-reward-box"
+      role="img"
       aria-label={(completed ? 'Completed chore reward: ' : 'Earn ') + format(points, currency)}
     >
       {stars ? (
-        <img className="chore-reward-star" src={pipIconUrl('star')} alt="" />
+        Array.from({ length: countable ? whole : 1 }, (_, i) => (
+          <img key={i} className="chore-reward-star" src={pipIconUrl('star')} alt="" />
+        ))
       ) : (
         <FittedChoreText className="chore-reward-symbol" text={currencyLabel(currency)} />
       )}
-      <FittedChoreText className="chore-reward-amount" text={'+' + number} />
+      {!countable && <FittedChoreText className="chore-reward-amount" text={'+' + number} />}
     </span>
+  );
+}
+// Purple empty box until the chore is marked complete, then green with a check.
+function ChoreDoneButton({
+  done,
+  label,
+  disabled,
+  onClick,
+}: {
+  done: boolean;
+  label?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={'chore-done-button' + (done ? ' is-done' : '')}
+      disabled={done || disabled}
+      onClick={onClick}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {done ? <path d="m4 13 5 5L20 6" /> : <rect x="4" y="4" width="16" height="16" rx="4" />}
+      </svg>
+      {label || (done ? 'Done!' : 'Done')}
+    </button>
   );
 }
 function bounceProfileEmoji(container: HTMLElement) {
@@ -2410,6 +2497,7 @@ export default function App() {
   const [revision, setRevision] = useState(0),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const [heldCards, setHeldCards] = useState<Set<string>>(() => new Set());
   const [flippedCards, setFlippedCards] = useState<Set<string>>(() => new Set()),
     [adding, setAdding] = useState<ItemKind | 'bonus' | null>(null);
   const [bonusOpen, setBonusOpen] = useState(false);
@@ -2417,6 +2505,28 @@ export default function App() {
   const [pastOpen, setPastOpen] = useState(false);
   const [manageFilter, setManageFilter] = useState('all');
   const [balanceHistoryOpen, setBalanceHistoryOpen] = useState(false);
+  // Shows the green button and the bar going up, turns the card over, then drops it to Done.
+  // The timers start when fresh data arrives, so a slow connection can't skip the animation.
+  const finishing = useRef(new Set<string>());
+  function holdCard(key: string, on: boolean) {
+    setHeldCards((old) => {
+      const next = new Set(old);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }
+  function finishCard(key: string) {
+    finishing.current.add(key);
+    holdCard(key, true);
+  }
+  useEffect(() => {
+    finishing.current.forEach((key) => {
+      window.setTimeout(() => setCardFlipped(key, false), 2200);
+      window.setTimeout(() => holdCard(key, false), 3300);
+    });
+    finishing.current.clear();
+  }, [data]);
   function setCardFlipped(key: string, flipped: boolean) {
     setFlippedCards((old) => {
       if (old.has(key) === flipped) return old;
@@ -3070,7 +3180,9 @@ export default function App() {
         className={
           'editable-card chore-card-shell' +
           (kind === 'family chore'
-            ? ' illustrated-chore-card chore-state-' + (cardState || 'todo')
+            ? ' illustrated-chore-card chore-state-' +
+              (cardState || 'todo') +
+              (isDoneState(cardState || 'todo') ? ' is-faded' : '')
             : '') +
           (flipped ? ' is-flipped' : '')
         }
@@ -3094,7 +3206,7 @@ export default function App() {
             <button
               type="button"
               className="task-card chore-card-toggle"
-              style={{ backgroundColor: cardState ? choreCardColor(item, cardState) : item.color }}
+              style={cardState ? undefined : { backgroundColor: item.color }}
               aria-expanded={flipped}
               aria-controls={detailsId}
               onClick={(ev) =>
@@ -3147,10 +3259,15 @@ export default function App() {
       </div>
     );
   }
+  const isDoneState = (state: ChoreState) =>
+    state === 'completed' || (!isParent && state === 'pending');
+  const choreKey = (c: Item) => 'chore-' + ((isParent ? c.child_id : child?.id) || 'self') + '-' + c.id;
+  const inDone = (c: Item) => !heldCards.has(choreKey(c)) && isDoneState(choreState(c));
+  const ruleInDone = (c: Item) => !heldCards.has('family-' + c.id) && isDoneState(familyState(c));
   function familyChoreGrid(rules: Item[] = familyRules) {
     return rules.length ? (
       <div className="task-grid chore-grid">
-        {orderedChores(rules, familyState).map((c) => {
+        {orderedChores(rules, (c) => (heldCards.has('family-' + c.id) ? 'todo' : familyState(c))).map((c) => {
           const rows = familyAssignments.filter((x) => x.chore_id === c.id),
             cur = data?.currencies.find((x) => x.id === c.currency_id),
             cardKey = 'family-' + c.id;
@@ -3191,12 +3308,11 @@ export default function App() {
                   options={options}
                 />
               )}
-              {((!claimed && eligible.length > 0) || (claimed?.status === 'pending' && target)) && (
-                <AnimatedButton
-                  type="button"
-                  className="complete-btn"
-                  disabled={busy || !target || target.scheduled_today === false}
-                  onClick={async () => {
+              <ChoreDoneButton
+                done={claimed?.status === 'approved' || (claimed?.status === 'pending' && !target)}
+                label={claimed?.status === 'pending' && target ? 'Approve' : undefined}
+                disabled={busy || !target || target.scheduled_today === false}
+                onClick={async () => {
                     if (!target?.child_id) return;
                     const audio = prepareCompletionAudio();
                     if (
@@ -3206,15 +3322,12 @@ export default function App() {
                         'Family chore completed!',
                       )
                     ) {
-                      setCardFlipped(cardKey, false);
+                      finishCard(cardKey);
                       celebrate();
                       playPipCompletionSound(audio);
                     }
                   }}
-                >
-                  {claimed?.status === 'pending' ? '✓ Approve' : '✓ Complete'}
-                </AnimatedButton>
-              )}
+              />
               {claimed && canUndo(claimed) && (
                 <button
                   type="button"
@@ -3244,7 +3357,7 @@ export default function App() {
                       ' · ' +
                       (claimed.completed_by_name || 'another child')
                     : cardState === 'todo'
-                      ? '✕ Not Done'
+                      ? ''
                       : status
                 }
               />
@@ -3273,7 +3386,7 @@ export default function App() {
       .map((c) => ({ child: c, all: personalAssignments.filter((a) => a.child_id === c.id) }))
       .map((g) => ({
         ...g,
-        assigned: g.all.filter((a) => (choreState(a) === 'completed') === completed),
+        assigned: g.all.filter((a) => inDone(a) === completed),
       }))
       .filter((g) => !completed || g.assigned.length > 0);
     return groups.length ? (
@@ -3313,15 +3426,15 @@ export default function App() {
     );
   }
   function choreSections(visible: Child[]) {
-    const openPersonal = personalChores.filter((c) => choreState(c) !== 'completed'),
-      completedPersonal = personalChores.filter((c) => choreState(c) === 'completed');
-    const openShared = sharedChores.filter((c) => choreState(c) !== 'completed'),
-      completedShared = sharedChores.filter((c) => choreState(c) === 'completed');
-    const openRules = familyRules.filter((c) => familyState(c) !== 'completed'),
-      completedRules = familyRules.filter((c) => familyState(c) === 'completed');
+    const openPersonal = personalChores.filter((c) => !inDone(c)),
+      completedPersonal = personalChores.filter((c) => inDone(c));
+    const openShared = sharedChores.filter((c) => !inDone(c)),
+      completedShared = sharedChores.filter((c) => inDone(c));
+    const openRules = familyRules.filter((c) => !ruleInDone(c)),
+      completedRules = familyRules.filter((c) => ruleInDone(c));
     const completedIndividualCount = isParent
       ? personalAssignments.filter(
-          (c) => visible.some((v) => v.id === c.child_id) && choreState(c) === 'completed',
+          (c) => visible.some((v) => v.id === c.child_id) && inDone(c),
         ).length
       : completedPersonal.length;
     const completedFamilyCount = isParent ? completedRules.length : completedShared.length;
@@ -3396,10 +3509,10 @@ export default function App() {
               isParent ? 'pip-motion-anchor chore-group-motion-anchor' : 'child-completed-wrap'
             }
           >
-            <section className="task-section completed-chore-section" aria-label="Completed chores">
+            <section className="task-section completed-chore-section" aria-label="Done">
               <div className="completed-chore-heading">
                 <h2>
-                  <span aria-hidden="true">✓ </span>Completed chores
+                  <span aria-hidden="true">✓ </span>Done
                 </h2>
                 <span>{completedCount} done</span>
               </div>
@@ -3596,7 +3709,9 @@ export default function App() {
   function taskGrid(items: Item[] = chores, target: Child | null | undefined = child) {
     return (
       <div className="task-grid chore-grid">
-        {orderedChores(items).map((c) => {
+        {orderedChores(items, (c) =>
+          heldCards.has('chore-' + (target?.id || 'self') + '-' + c.id) ? 'todo' : choreState(c),
+        ).map((c) => {
           const cardState = choreState(c),
             taskChild = target,
             taskCurrency = isParent
@@ -3644,6 +3759,7 @@ export default function App() {
               className={
                 'editable-card chore-card-shell illustrated-chore-card chore-state-' +
                 cardState +
+                (isDoneState(cardState) ? ' is-faded' : '') +
                 (flipped ? ' is-flipped' : '')
               }
               key={c.id}
@@ -3660,7 +3776,6 @@ export default function App() {
                   <button
                     type="button"
                     className="task-card chore-card-toggle"
-                    style={{ backgroundColor: choreCardColor(c, cardState) }}
                     aria-expanded={flipped}
                     aria-controls={detailsId}
                     onClick={(e) =>
@@ -3678,7 +3793,9 @@ export default function App() {
                       as="small"
                       className="chore-front-status"
                       text={
-                        cardState === 'pending'
+                        !takenByOther(c) && (cardState === 'pending' || cardState === 'completed')
+                          ? ''
+                          : cardState === 'pending'
                           ? takenByOther(c)
                             ? '⏳ Waiting · ' + (c.completed_by_name || 'another child')
                             : '⏳ Waiting for approval'
@@ -3692,7 +3809,7 @@ export default function App() {
                                   ? '🔒 Finish chores'
                                   : isBonus(c)
                                     ? '✨ Extra stars'
-                                    : '✕ Not Done'
+                                    : ''
                       }
                     />
                   </button>
@@ -3731,21 +3848,33 @@ export default function App() {
                       <FittedChoreText as="strong" className="chore-back-title" text={c.name} />
                     </span>
                     <span className="chore-flip-info">
-                      <FittedChoreText
-                        className="point-pill chore-back-amount"
-                        text={'+' + taskAmount(c.points)}
-                      />
-                      <FittedChoreText className="chore-flip-status" text={status} />
-                      {isParent &&
-                        taskChild &&
-                        status !== 'Complete for ' + taskChild.display_name && (
-                          <FittedChoreText
-                            as="small"
-                            className="chore-back-child"
-                            text={taskChild.display_name}
+                      {!isParent ? (
+                        goals.length > 0 && (
+                          <MiniRewardBar
+                            goals={goals}
+                            balance={data?.balance || 0}
+                            waiting={(data?.pending || []).reduce((sum, x) => sum + x.points, 0)}
                           />
-                        )}
-                      {c.shared && <small>🤝 Family · one reward</small>}
+                        )
+                      ) : (
+                        <>
+                          <FittedChoreText
+                            className="point-pill chore-back-amount"
+                            text={'+' + taskAmount(c.points)}
+                          />
+                          <FittedChoreText className="chore-flip-status" text={status} />
+                          {isParent &&
+                            taskChild &&
+                            status !== 'Complete for ' + taskChild.display_name && (
+                              <FittedChoreText
+                                as="small"
+                                className="chore-back-child"
+                                text={taskChild.display_name}
+                              />
+                            )}
+                          {c.shared && <small>🤝 Family · one reward</small>}
+                        </>
+                      )}
                     </span>
                   </button>
                   {isParent && c.chore_id && !isBonus(c) && editChoreButton(c.chore_id, c.name)}
@@ -3757,10 +3886,22 @@ export default function App() {
                       () => void archive('chore', c.id, taskChild.id),
                     )}
                   <div className="chore-flip-actions">
-                    {(!isParent || taskChild) && !unavailable && (
-                      <AnimatedButton
-                        type="button"
-                        className="complete-btn"
+                    {(((!isParent || taskChild) && !unavailable) ||
+                      cardState === 'completed' ||
+                      cardState === 'pending') && (
+                      <ChoreDoneButton
+                        done={unavailable}
+                        label={
+                          unavailable
+                            ? undefined
+                            : isParent && c.status === 'pending'
+                              ? 'Approve'
+                              : isBonus(c)
+                                ? isParent
+                                  ? 'Award'
+                                  : 'Claim bonus'
+                                : undefined
+                        }
                         disabled={busy}
                         onClick={async () => {
                           const audio = prepareCompletionAudio();
@@ -3777,20 +3918,12 @@ export default function App() {
                                   : 'Chore submitted!',
                             )
                           ) {
-                            setCardFlipped(cardKey, false);
+                            finishCard(cardKey);
                             celebrate();
                             playPipCompletionSound(audio);
                           }
                         }}
-                      >
-                        {isParent && c.status === 'pending'
-                          ? '✓ Approve'
-                          : isBonus(c)
-                            ? isParent
-                              ? '✓ Award'
-                              : '⭐ Claim bonus'
-                            : '✓ Complete'}
-                      </AnimatedButton>
+                      />
                     )}
                     {isParent && isBonus(c) && c.chore_id && (
                       <button
@@ -5567,7 +5700,7 @@ function ItemForm({
     [icon, setIcon] = useState(
       initialItem?.icon || (bonus || kind === 'chore' ? 'pip:star' : 'pip:rewards'),
     ),
-    [color, setColor] = useState(initialItem?.color || (kind === 'chore' ? '#b6ffcc' : '#ffdfb6')),
+    [color, setColor] = useState(initialItem?.color || (kind === 'chore' ? '#63d996' : '#ffdfb6')),
     [recurrence, setRecurrence] = useState(initialItem?.recurrence || 'daily'),
     [startsOn, setStartsOn] = useState(initialItem?.starts_on || ''),
     [endsOn, setEndsOn] = useState(initialItem?.ends_on || ''),
@@ -5829,10 +5962,40 @@ function ItemForm({
             icons={kind === 'chore' ? 'chore' : 'reward'}
             disabled={busy}
           />
-          <label>
-            Card color
-            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
-          </label>
+          {kind === 'chore' ? (
+            <fieldset className="chore-color-picker">
+              <legend>Card color</legend>
+              {choreColors.map(([label, value]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={color === value}
+                  style={{ '--swatch': value } as CSSProperties}
+                  onClick={() => setColor(value)}
+                />
+              ))}
+              <label
+                className={choreColors.some(([, value]) => value === color) ? '' : 'is-picked'}
+                style={{ '--swatch': color } as CSSProperties}
+                title="Any other color"
+              >
+                <span aria-hidden="true">＋</span>
+                <input
+                  type="color"
+                  aria-label="Any other color"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                />
+              </label>
+            </fieldset>
+          ) : (
+            <label>
+              Card color
+              <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+            </label>
+          )}
           {kind === 'chore' && (
             <>
               <label>
