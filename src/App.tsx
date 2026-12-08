@@ -5866,6 +5866,25 @@ function ItemForm({
           >
             Save {itemLabel}
           </AnimatedButton>
+          {kind === 'chore' && !bonus && !initialItem && (
+            <button
+              type="button"
+              className="save-for-later"
+              disabled={busy || !name.trim()}
+              onClick={async () => {
+                setError('');
+                const value = toMinor(points, currency);
+                if (!Number.isSafeInteger(value) || value <= 0) {
+                  setError('Enter a positive reward amount.');
+                  return;
+                }
+                if (!(await onSave({ name, points: value, icon, color, saveOnly: true })))
+                  setError('Could not save. See the error on the dashboard.');
+              }}
+            >
+              💾 Save for later
+            </button>
+          )}
         </form>
       </section>
     </div>

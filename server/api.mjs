@@ -1328,6 +1328,22 @@ export function createApi(options = {}) {
           media = null;
         if (b.image !== undefined && b.image !== null)
           fail(400, 'Picture uploads are disabled. Choose an emoji instead.');
+        if (kind === 'chore' && b.saveOnly === true) {
+          // Stored like a removed chore: listed under past chores, assigned to no one.
+          const cur = await one(
+            db,
+            'SELECT id FROM currencies WHERE family_id=$1 ORDER BY created_at LIMIT 1',
+            [s.family_id],
+          );
+          if (!cur) fail(409, 'Create a reward currency first.');
+          const c = await one(
+            db,
+            'INSERT INTO chores(family_id,title,emoji,color,currency_id,reward_amount,active) VALUES($1,$2,$3,$4,$5,$6,false) RETURNING id',
+            [s.family_id, name, icon, color, cur.id, points],
+          );
+          await audit(db, s, 'create', 'chore', c.id);
+          return { id: c.id, choreId: c.id, assignmentIds: [] };
+        }
         if (kind === 'chore') {
           const scope = b.scope ?? (b.childId ? 'selected' : 'all');
           if (!['all', 'selected', 'shared'].includes(scope))

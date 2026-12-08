@@ -5061,3 +5061,16 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   font-weight: 900;
   font-synthesis: weight;
 }
+.save-for-later {
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 2px solid var(--pip-primary, #8250b8);
+  background: white;
+  color: #30243e;
+  font-weight: 800;
+}
+.save-for-later:disabled {
+  opacity: 0.55;
+}
