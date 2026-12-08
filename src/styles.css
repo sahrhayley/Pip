@@ -1883,19 +1883,6 @@ input:is([type='checkbox'], [type='radio']):active {
 .chore-flip-actions:empty {
   display: none;
 }
-.chore-flip-actions .pip-action-button.complete-btn {
-  width: 100%;
-  margin: 2px 0 4px;
-  min-height: 40px;
-  font-size: calc(12px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Complete chore button */
-}
-.chore-flip-actions .pip-action-content {
-  padding: 7px 4px;
-  gap: 3px;
-}
-.chore-flip-actions .pip-action-arrow {
-  display: none;
-}
 .chore-flip-actions .undo-chore {
   width: 100%;
   min-height: 36px;
@@ -2393,13 +2380,9 @@ button.pip-select-trigger[aria-expanded='true'] {
 .chore-flip-back > .chore-flip-actions {
   padding: 0 10px 12px;
 }
-.chore-flip-actions .pip-action-button.complete-btn,
 .chore-flip-actions .undo-chore {
   font-size: calc(15px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Complete and undo buttons */
   min-height: 44px;
-}
-.chore-flip-actions .pip-action-content {
-  padding: 9px 5px;
 }
 .child-chore-group {
   margin: 18px 0 26px;
@@ -2837,9 +2820,6 @@ button.pip-select-trigger:not(.pip-action-button)::after,
   overflow: visible;
   flex: 1 0 auto;
 }
-.chore-flip-back > .chore-flip-actions .pip-action-button.complete-btn {
-  margin-bottom: 4px;
-}
 
 /* Keep the chore creation action alongside the filtered page title. */
 .chore-page-heading {
@@ -3073,7 +3053,7 @@ button.close-modal:not(.pip-action-button)::after {
 }
 
 /* Parent-only edit action on the back, opposite the archive icon. */
-:is(.illustrated-chore-card, .reward-grid) .chore-flip-back > button.card-edit:not(.pip-action-button) {
+.illustrated-chore-card .chore-flip-back > button.card-edit:not(.pip-action-button) {
   display: grid;
   place-items: center;
   position: absolute;
@@ -3093,15 +3073,15 @@ button.close-modal:not(.pip-action-button)::after {
   translate: none;
   scale: none;
 }
-:is(.illustrated-chore-card, .reward-grid) .chore-flip-back > button.card-edit:hover {
+.illustrated-chore-card .chore-flip-back > button.card-edit:hover {
   background: #ffffff75;
 }
-:is(.illustrated-chore-card, .reward-grid)
+.illustrated-chore-card
   .chore-flip-back:has(> button.card-edit)
   > .chore-flip-surface:not(.pip-action-button) {
   padding-top: 42px;
 }
-:is(.illustrated-chore-card, .reward-grid) .chore-flip-back:has(> button.card-edit) .chore-flip-top {
+.illustrated-chore-card .chore-flip-back:has(> button.card-edit) .chore-flip-top {
   padding-right: 0;
   height: 44px;
 }
@@ -5486,4 +5466,23 @@ img.chore-reward-star {
 /* The emoji has its own inner span, which "nav span" would otherwise hold at 24px */
 .experiment-3d nav span.nav-art > span {
   font-size: inherit;
+}
+
+/* Reward cards share the chore card look, plus a progress bar */
+.illustrated-chore-card.illustrated-reward {
+  --chore-text: calc(var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-rewards));
+}
+.experiment-3d .chore-card-shell.illustrated-chore-card.illustrated-reward .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
+  grid-template-rows: 90px minmax(0, 1fr) 44px 14px 46px; /* picture, name, cost, progress, speaker */
+  padding-top: 36px; /* keeps the status tag above the picture */
+}
+.illustrated-reward progress {
+  width: 100%;
+  flex-shrink: 0;
+}
+.experiment-3d .illustrated-reward .chore-flip-actions > button.chore-done-button:not(.pip-action-button):disabled {
+  opacity: 0.5;
+}
+.illustrated-chore-card.illustrated-reward .chore-flip-front .task-icon {
+  font-size: calc(76px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Reward card picture */
 }

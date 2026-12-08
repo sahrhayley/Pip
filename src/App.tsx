@@ -1673,16 +1673,6 @@ function PiggyBank() {
   );
 }
 // Choose legible lettering against the user-selected card color.
-function choreInk(color: string) {
-  const match = /^#([0-9a-f]{6})$/i.exec(color);
-  if (!match) return '#272339';
-  const channels = [0, 2, 4]
-    .map((i) => parseInt(match[1].slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2] < 0.18
-    ? '#fff'
-    : '#272339';
-}
 // Fit actual rendered text to a reserved area without changing card dimensions.
 function FittedChoreText({
   text,
@@ -1771,10 +1761,12 @@ function ChoreReward({
   points,
   currency,
   completed = false,
+  cost = false,
 }: {
   points: number;
   currency?: Currency;
   completed?: boolean;
+  cost?: boolean;
 }) {
   const stars = isStarCurrency(currency);
   const number = (points / 10 ** (currency?.minor_units || 0)).toLocaleString(undefined, {
@@ -1788,7 +1780,10 @@ function ChoreReward({
     <span
       className="chore-reward-box"
       role="img"
-      aria-label={(completed ? 'Completed chore reward: ' : 'Earn ') + format(points, currency)}
+      aria-label={
+        (cost ? 'Costs ' : completed ? 'Completed chore reward: ' : 'Earn ') +
+        format(points, currency)
+      }
     >
       {stars ? (
         Array.from({ length: countable ? whole : 1 }, (_, i) => (
@@ -1797,7 +1792,7 @@ function ChoreReward({
       ) : (
         <FittedChoreText className="chore-reward-symbol" text={currencyLabel(currency)} />
       )}
-      {!countable && <FittedChoreText className="chore-reward-amount" text={'+' + number} />}
+      {!countable && <FittedChoreText className="chore-reward-amount" text={(cost ? '' : '+') + number} />}
     </span>
   );
 }
@@ -3184,7 +3179,7 @@ export default function App() {
     actions: ReactNode,
     remove?: () => void,
     removeLabel?: string,
-    cardState?: ChoreState,
+    cardState: ChoreState = 'todo',
     edit?: () => void,
   ) {
     const flipped = flippedCards.has(key),
@@ -3202,22 +3197,13 @@ export default function App() {
       <div
         key={key}
         className={
-          'editable-card chore-card-shell' +
-          (kind === 'family chore'
-            ? ' illustrated-chore-card chore-state-' +
-              (cardState || 'todo') +
-              (isDoneState(cardState || 'todo') ? ' is-faded' : '')
-            : '') +
+          'editable-card chore-card-shell illustrated-chore-card chore-state-' +
+          cardState +
+          (isDoneState(cardState) ? ' is-faded' : '') +
+          (kind === 'reward' ? ' illustrated-reward' : '') +
           (flipped ? ' is-flipped' : '')
         }
-        style={
-          cardState
-            ? choreCardStyle(item, cardState)
-            : ({
-                '--pip-control-color': item.color,
-                '--chore-ink': choreInk(item.color),
-              } as CSSProperties)
-        }
+        style={choreCardStyle(item, cardState)}
         onKeyDown={(ev) => {
           if (ev.key === 'Escape' && flipped) {
             ev.stopPropagation();
@@ -3230,7 +3216,6 @@ export default function App() {
             <button
               type="button"
               className="task-card chore-card-toggle"
-              style={cardState ? undefined : { backgroundColor: item.color }}
               aria-expanded={flipped}
               aria-controls={detailsId}
               onClick={(ev) =>
@@ -3267,11 +3252,7 @@ export default function App() {
               }
             >
               <span className="chore-flip-top">
-                {kind === 'family chore' ? (
-                  <FittedChoreText as="strong" className="chore-back-title" text={item.name} />
-                ) : (
-                  <strong>{item.name}</strong>
-                )}
+                <FittedChoreText as="strong" className="chore-back-title" text={item.name} />
               </span>
               <span className="chore-flip-info">{details}</span>
             </button>
@@ -4104,7 +4085,7 @@ export default function App() {
   }
   function rewardGrid(items: Item[], balance: number, cur?: Currency, targetId?: string) {
     return items.length ? (
-      <div className="task-grid reward-grid">
+      <div className="task-grid chore-grid reward-grid">
         {items.map((g) => {
           const ready = balance >= g.points && !g.reward_pending,
             cost = format(g.points, cur),
@@ -4115,34 +4096,42 @@ export default function App() {
             'reward',
             <>
               <Art className="task-icon" emoji={g.icon || '🎁'} />
-              <strong>{g.name}</strong>
-              <span className="point-pill">
-                {starText(cost)} · {g.reward_pending ? 'Requested' : ready ? 'Ready' : '🔒'}
-              </span>
-              {g.repeatable && <small>🔁 Repeatable</small>}
+              <FittedChoreText as="strong" className="chore-front-title" text={g.name} />
+              <ChoreReward points={g.points} currency={cur} cost />
               <progress aria-label={g.name + ' reward progress'} max={g.points} value={progress} />
+              <FittedChoreText
+                as="small"
+                className="chore-front-status"
+                text={
+                  (g.reward_pending ? 'Requested' : ready ? 'Ready' : '🔒') +
+                  (g.repeatable ? ' · 🔁 Repeatable' : '')
+                }
+              />
             </>,
             <>
-              <span className="point-pill">{starText(cost)}</span>
-              <span className="chore-flip-status">
-                {g.reward_pending
-                  ? 'Waiting for parent'
-                  : ready
-                    ? 'Ready to request'
-                    : starText(format(Math.max(0, g.points - balance), cur) + ' to go')}
-              </span>
+              <FittedChoreText className="point-pill chore-back-amount" text={cost} />
+              <FittedChoreText
+                className="chore-flip-status"
+                text={
+                  g.reward_pending
+                    ? 'Waiting for parent'
+                    : ready
+                      ? 'Ready to request'
+                      : format(Math.max(0, g.points - balance), cur) + ' to go'
+                }
+              />
               <progress aria-label={g.name + ' reward progress'} max={g.points} value={progress} />
             </>,
             goalSpeech(g, cur, balance),
             isParent ? null : (
-              <AnimatedButton
+              <button
                 type="button"
-                className="complete-btn"
+                className="chore-done-button"
                 disabled={busy || !ready}
                 onClick={() => void redeem(g)}
               >
                 Request reward
-              </AnimatedButton>
+              </button>
             ),
             isParent && targetId ? () => void archive('goal', g.id, targetId) : undefined,
             undefined,
@@ -5782,7 +5771,7 @@ function ItemForm({
     [icon, setIcon] = useState(
       initialItem?.icon || (bonus || kind === 'chore' ? 'pip:star' : 'pip:rewards'),
     ),
-    [color, setColor] = useState(initialItem?.color || (kind === 'chore' ? '#63d996' : '#ffdfb6')),
+    [color, setColor] = useState(initialItem?.color || (kind === 'chore' ? '#63d996' : '#ffab5e')),
     [recurrence, setRecurrence] = useState(initialItem?.recurrence || 'daily'),
     [startsOn, setStartsOn] = useState(initialItem?.starts_on || ''),
     [endsOn, setEndsOn] = useState(initialItem?.ends_on || ''),
@@ -6049,40 +6038,33 @@ function ItemForm({
             icons={kind === 'chore' ? 'chore' : 'reward'}
             disabled={busy}
           />
-          {kind === 'chore' ? (
-            <fieldset className="chore-color-picker">
-              <legend>Card color</legend>
-              {choreColors.map(([label, value]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-label={label}
-                  title={label}
-                  aria-pressed={color === value}
-                  style={{ '--swatch': value } as CSSProperties}
-                  onClick={() => setColor(value)}
-                />
-              ))}
-              <label
-                className={choreColors.some(([, value]) => value === color) ? '' : 'is-picked'}
-                style={{ '--swatch': color } as CSSProperties}
-                title="Any other color"
-              >
-                <span aria-hidden="true">＋</span>
-                <input
-                  type="color"
-                  aria-label="Any other color"
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                />
-              </label>
-            </fieldset>
-          ) : (
-            <label>
-              Card color
-              <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+          <fieldset className="chore-color-picker">
+            <legend>Card color</legend>
+            {choreColors.map(([label, value]) => (
+              <button
+                key={value}
+                type="button"
+                aria-label={label}
+                title={label}
+                aria-pressed={color === value}
+                style={{ '--swatch': value } as CSSProperties}
+                onClick={() => setColor(value)}
+              />
+            ))}
+            <label
+              className={choreColors.some(([, value]) => value === color) ? '' : 'is-picked'}
+              style={{ '--swatch': color } as CSSProperties}
+              title="Any other color"
+            >
+              <span aria-hidden="true">＋</span>
+              <input
+                type="color"
+                aria-label="Any other color"
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+              />
             </label>
-          )}
+          </fieldset>
           {kind === 'chore' && (
             <>
               <label>
