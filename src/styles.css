@@ -4079,6 +4079,7 @@ button.close-modal:not(.pip-action-button)::after {
 }
 .read-page-footer > .read-page-bar {
   margin: 0 0 6px;
+  background: none;
 }
 .dumpling-sound-controls {
   display: grid;
