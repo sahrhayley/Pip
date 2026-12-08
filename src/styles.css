@@ -5472,10 +5472,18 @@ img.chore-reward-star {
   width: auto;
   height: 24px;
 }
-/* Name on the back of the child's card */
+/* Big names on the front and back of the child's card */
+.experiment-3d[data-dashboard='child'] .chore-card-shell.illustrated-chore-card .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
+  grid-template-rows: 104px minmax(0, 1fr) 44px 46px; /* picture, name, stars, speaker */
+  gap: 2px;
+  padding: 8px 6px 8px;
+}
+.experiment-3d[data-dashboard='child'] .illustrated-chore-card .chore-flip-front .task-card strong.chore-front-title {
+  font-size: calc(40px * var(--chore-text)); /* TEXT SIZE: Chore front title (maximum) */
+}
 .experiment-3d[data-dashboard='child'] .illustrated-chore-card .chore-flip-top .chore-back-title {
-  height: 58px;
-  font-size: calc(28px * var(--chore-text)); /* TEXT SIZE: Chore back title (maximum) */
+  height: 92px;
+  font-size: calc(40px * var(--chore-text)); /* TEXT SIZE: Chore back title (maximum) */
 }
 /* Undo stays available on the child's card, but quiet */
 .experiment-3d[data-dashboard='child'] .illustrated-chore-card .chore-flip-actions > button.undo-chore:not(.pip-action-button) {
