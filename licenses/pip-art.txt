@@ -1,0 +1,3 @@
+Pip font, icons, logo and app icon (c) 2026 Hayley. Created with AI assistance (ChatGPT). All rights reserved to the extent permitted by law.
+
+Covers: src/fonts/Pip-Pillow.woff2, src/fonts/Pip-Pillow-logo.svg, src/assets/icons/, public/pip-icon.png
