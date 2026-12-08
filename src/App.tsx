@@ -14,8 +14,7 @@ import pipLogoShading from './fonts/Pip-Pillow-logo.svg';
 import { prepareCompletionAudio, playPipCompletionSound, playBarSound } from './completion-sounds';
 import { setButtonVolume, previewButtonSound, buttonGain } from './button-sounds';
 import { speak, stopSpeaking, preloadSpeech, clearSpeechCache } from './pip-voice';
-import clipboardIcon from './assets/today-clipboard.svg';
-import coinsIcon from './assets/balance-coins.svg';
+import { PipIcon, pipIconGroups, pipIconLabel, pipIconUrl, starText } from './pip-icons';
 
 // Keep the old preview picker hidden; authenticated account switching is shown instead.
 const featureFlags = { childAccountPreview: false, gamesReadPageFooter: false };
@@ -177,10 +176,10 @@ function choreCardStyle(item: Item, state: ChoreState): CSSProperties {
   } as CSSProperties;
 }
 const tabs: [Page, string][] = [
-  ['Home', '🏠'],
-  ['Chores', '🧹'],
-  ['Rewards', '🎁'],
-  ['Games', '🎮'],
+  ['Home', 'pip:house'],
+  ['Chores', 'pip:broom'],
+  ['Rewards', 'pip:rewards'],
+  ['Games', 'pip:games'],
   ['Profile', '🌱'],
 ];
 const pictures = [
@@ -269,7 +268,13 @@ function StatText({ icon, label, unit, children }: { icon: string; label: string
       <img className="card-icon" src={icon} alt="" />
       <span className="balance-metric-label">{label}</span>
       {children}
-      <small className="card-unit">{unit}</small>
+      <small className="card-unit">
+        {unit === 'stars' ? (
+          <img className="pip-star" src={pipIconUrl('star')} alt="stars" />
+        ) : (
+          unit
+        )}
+      </small>
     </>
   );
 }
@@ -324,7 +329,7 @@ function RewardBar({ goals, balance, currency }: { goals: Item[]; balance: numbe
           role="img"
           aria-label={g.name}
         >
-          {g.icon || '🎁'}
+          <PipIcon value={g.icon || '🎁'} />
         </span>
       ))}
     </div>
@@ -337,7 +342,7 @@ function BalanceAmount({ value, currency, hideIcon = false }: { value: number; c
         <>
           {!hideIcon && (
             <span className="balance-currency-icon" aria-hidden="true">
-              ⭐
+              <img className="pip-star" src={pipIconUrl('star')} alt="" />
             </span>
           )}
           <span className="balance-quantity">{value.toLocaleString()}</span>
@@ -1013,7 +1018,9 @@ function EmojiChooser({
   initialGroup = 'Favorites',
   required = false,
   disabled = false,
+  icons,
 }: {
+  icons?: 'chore' | 'reward';
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -1023,17 +1030,25 @@ function EmojiChooser({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false),
-    [group, setGroup] = useState(initialGroup);
-  const options = emojiGroups.find((g) => g.name === group)?.items || emojiGroups[0].items;
+    [group, setGroup] = useState(icons ? (icons === 'chore' ? 'Cleaning' : 'Basics') : initialGroup);
+  // Chores use only Pip icons. Rewards keep emojis until there are Pip reward icons.
+  const groups =
+    icons === 'chore'
+      ? pipIconGroups
+      : icons === 'reward'
+        ? [...pipIconGroups, ...emojiGroups]
+        : emojiGroups;
+  const options = groups.find((g) => g.name === group)?.items || groups[0].items;
+  const noun = icons ? 'icon' : maxLength === 8 ? 'symbol' : 'emoji';
   return (
     <fieldset className="emoji-chooser" disabled={disabled}>
       <legend>{label}</legend>
       <div className="emoji-chooser-summary">
         <span
           className="emoji-chooser-current"
-          aria-label={value ? 'Selected ' + value : 'Nothing selected'}
+          aria-label={value ? 'Selected ' + pipIconLabel(value) : 'Nothing selected'}
         >
-          {value || '＋'}
+          {value ? icons ? <PipIcon value={value} /> : value : '＋'}
         </span>
         <button
           type="button"
@@ -1041,14 +1056,14 @@ function EmojiChooser({
           aria-expanded={open}
           onClick={() => setOpen((x) => !x)}
         >
-          {open ? 'Close picker' : 'Choose ' + (maxLength === 8 ? 'symbol' : 'emoji')}{' '}
+          {open ? 'Close picker' : 'Choose ' + noun}{' '}
           {open ? '▴' : '▾'}
         </button>
       </div>
       {open && (
         <div className="emoji-chooser-panel">
-          <div className="emoji-chooser-tabs" aria-label="Emoji categories">
-            {emojiGroups.map((g) => (
+          <div className="emoji-chooser-tabs" aria-label="Categories">
+            {groups.map((g) => (
               <button
                 key={g.name}
                 type="button"
@@ -1066,29 +1081,32 @@ function EmojiChooser({
                 <button
                   type="button"
                   key={e}
-                  aria-label={'Choose ' + e}
+                  aria-label={'Choose ' + pipIconLabel(e)}
+                  title={pipIconLabel(e)}
                   aria-pressed={value === e}
                   onClick={() => {
                     onChange(e);
                     setOpen(false);
                   }}
                 >
-                  {e}
+                  <PipIcon value={e} />
                 </button>
               ))}
           </div>
         </div>
       )}
+      {icons !== 'chore' && (
       <label className="emoji-chooser-custom">
         Or enter a custom {maxLength === 8 ? 'symbol' : 'emoji'}
         <input
           required={required}
           maxLength={maxLength}
-          value={value}
+          value={value.startsWith('pip:') ? '' : value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={maxLength === 8 ? '⭐' : '🌈'}
         />
       </label>
+      )}
     </fieldset>
   );
 }
@@ -1681,7 +1699,7 @@ function FittedChoreText({
       className={className + ' chore-fitted-text'}
       title={text}
     >
-      <span ref={inner}>{text}</span>
+      <span ref={inner}>{starText(text)}</span>
     </Tag>
   );
 }
@@ -1705,15 +1723,7 @@ function ChoreReward({
       aria-label={(completed ? 'Completed chore reward: ' : 'Earn ') + format(points, currency)}
     >
       {stars ? (
-        <svg className="chore-reward-star" viewBox="0 0 48 48" aria-hidden="true">
-          <path
-            d="M24 2 30.5 16.8 47 18.2 34.5 29 38.4 45 24 36.4 9.6 45 13.5 29 1 18.2 17.5 16.8Z"
-            fill="#ffca63"
-            stroke="#e8a536"
-            strokeWidth="1.4"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <img className="chore-reward-star" src={pipIconUrl('star')} alt="" />
       ) : (
         <FittedChoreText className="chore-reward-symbol" text={currencyLabel(currency)} />
       )}
@@ -1745,7 +1755,12 @@ function bounceProfileEmoji(container: HTMLElement) {
 function Art({ emoji, className = '' }: { emoji: string; className?: string }) {
   const profile = className === 'hero-avatar' || className === 'profile-art';
   const nav = className === 'nav-art';
-  if (!profile && !nav) return <span className={className}>{emoji}</span>;
+  if (!profile && !nav)
+    return (
+      <span className={className}>
+        <PipIcon value={emoji} />
+      </span>
+    );
   const icon = (
     <span
       data-profile-emoji-motion
@@ -2429,7 +2444,7 @@ export default function App() {
     ...(isParent
       ? [
           { id: 'children' as const, label: 'Children', icon: '👥' },
-          { id: 'rewards' as const, label: 'Rewards', icon: '⭐' },
+          { id: 'rewards' as const, label: 'Rewards', icon: 'pip:rewards' },
         ]
       : []),
     { id: 'account', label: 'Account', icon: '🔐' },
@@ -3454,13 +3469,13 @@ export default function App() {
             <details className="child-settings-card daily-chore-rule" key={rule.id}>
               <summary>
                 <span className="child-group-avatar" aria-hidden="true">
-                  {rule.icon || '⭐'}
+                  <PipIcon value={rule.icon || '⭐'} />
                 </span>
                 <span className="rule-title">
                   <strong>{rule.name}</strong>
                   <small>{whoFor(rule)}</small>
                 </span>
-                <small className="rule-points">+{format(rule.points, cur)}</small>
+                <small className="rule-points">{starText('+' + format(rule.points, cur))}</small>
               </summary>
               <p>
                 {rule.recurrence === 'daily'
@@ -3842,7 +3857,7 @@ export default function App() {
                   aria-controls="bonus-opportunity-content"
                   onClick={() => setBonusOpen((old) => !old)}
                 >
-                  🌟 Earn Extra Stars
+                  <img className="pip-star" src={pipIconUrl('star')} alt="" /> Earn Extra Stars
                 </AnimatedButton>
               </h2>
               <p className="bonus-toggle-status">
@@ -3941,19 +3956,19 @@ export default function App() {
               <Art className="task-icon" emoji={g.icon || '🎁'} />
               <strong>{g.name}</strong>
               <span className="point-pill">
-                {cost} · {g.reward_pending ? 'Requested' : ready ? 'Ready' : '🔒'}
+                {starText(cost)} · {g.reward_pending ? 'Requested' : ready ? 'Ready' : '🔒'}
               </span>
               {g.repeatable && <small>🔁 Repeatable</small>}
               <progress aria-label={g.name + ' reward progress'} max={g.points} value={progress} />
             </>,
             <>
-              <span className="point-pill">{cost}</span>
+              <span className="point-pill">{starText(cost)}</span>
               <span className="chore-flip-status">
                 {g.reward_pending
                   ? 'Waiting for parent'
                   : ready
                     ? 'Ready to request'
-                    : format(Math.max(0, g.points - balance), cur) + ' to go'}
+                    : starText(format(Math.max(0, g.points - balance), cur) + ' to go')}
               </span>
               <progress aria-label={g.name + ' reward progress'} max={g.points} value={progress} />
             </>,
@@ -4009,7 +4024,7 @@ export default function App() {
               <div className="manage-row" key={r.id}>
                 <div>
                   <strong>
-                    {r.icon || '🎁'} {r.name} · {cost}
+                    <PipIcon value={r.icon || '🎁'} /> {r.name} · {starText(cost)}
                   </strong>
                   <p>
                     {date} · {status}
@@ -4096,7 +4111,7 @@ export default function App() {
                     </small>
                     <strong>{x.name}</strong>
                     <p>
-                      {x.day} · {amount(x)}
+                      {x.day} · {starText(amount(x))}
                     </p>
                   </div>
                   <div className="form-actions">
@@ -4140,7 +4155,7 @@ export default function App() {
                     </small>
                     <strong>🎁 {x.name}</strong>
                     <p>
-                      {amount(x)} ·{' '}
+                      {starText(amount(x))} ·{' '}
                       {x.status === 'approved' ? 'Ready to deliver' : 'Awaiting approval'}
                     </p>
                   </div>
@@ -4402,7 +4417,7 @@ export default function App() {
                           onPointerDown={(event) => {
                             if (!(event.target as Element).closest('button')) previewButtonSound();
                           }}>
-                          <StatText icon={clipboardIcon} label="Today" unit="chores done">
+                          <StatText icon={pipIconUrl('calendar')} label="Today" unit="chores done">
                             <strong className="balance-metric-amount">
                               {progress.done} / {progress.total}
                             </strong>
@@ -4413,13 +4428,13 @@ export default function App() {
                           onPointerDown={(event) => {
                             if (!(event.target as Element).closest('button')) previewButtonSound();
                           }}>
-                          <StatText icon={coinsIcon} label="Balance" unit={isStarCurrency(cur) ? 'stars' : cur?.symbol}>
+                          <StatText icon={pipIconUrl('piggy-bank')} label="Balance" unit={isStarCurrency(cur) ? 'stars' : cur?.symbol}>
                             <BalanceAmount value={b?.balance || 0} currency={cur} hideIcon />
                           </StatText>
                         </div>
                       </div>
                       <p className="family-lifetime">
-                        Lifetime earned: <strong>{lifetime}</strong>
+                        Lifetime earned: <strong>{starText(lifetime)}</strong>
                       </p>
                     </section>
                   );
@@ -4433,7 +4448,7 @@ export default function App() {
                     onPointerDown={(event) => {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
                     }}>
-                    <StatText icon={clipboardIcon} label="Today" unit="chores done">
+                    <StatText icon={pipIconUrl('calendar')} label="Today" unit="chores done">
                       <strong className="balance-metric-amount">
                         {myToday.done} / {myToday.total}
                       </strong>
@@ -4449,14 +4464,14 @@ export default function App() {
                     onPointerDown={(event) => {
                       if (!(event.target as Element).closest('button')) previewButtonSound();
                     }}>
-                    <StatText icon={coinsIcon} label="Balance" unit={isStarCurrency(currency) ? 'stars' : currency?.symbol}>
+                    <StatText icon={pipIconUrl('piggy-bank')} label="Balance" unit={isStarCurrency(currency) ? 'stars' : currency?.symbol}>
                       <BalanceAmount value={data.balance} currency={currency} hideIcon />
                     </StatText>
                     <SpeakButton compact label="Read balance" text={'Your balance is ' + fmt(data.balance)} />
                   </div>
                 </div>
                 <p className="lifetime">
-                  Lifetime earned: <strong>{fmt(data.lifetime)}</strong>{' '}
+                  Lifetime earned: <strong>{starText(fmt(data.lifetime))}</strong>{' '}
                   <SpeakButton
                     compact
                     label="Read lifetime earnings"
@@ -4617,7 +4632,7 @@ export default function App() {
                     </span>
                     {c.display_name}
                   </h3>
-                  <p className="goal-intro">Available: {format(balance, cur)}</p>
+                  <p className="goal-intro">Available: {starText(format(balance, cur))}</p>
                   {rewardGrid(
                     (data.familyGoals || []).filter((g) => g.child_id === c.id),
                     balance,
@@ -4630,7 +4645,7 @@ export default function App() {
             })
           ) : (
             <>
-              <p className="goal-intro">Available: {fmt(data.balance)}</p>
+              <p className="goal-intro">Available: {starText(fmt(data.balance))}</p>
               {rewardGrid(goals, data.balance, currency, child?.id)}
               {rewardHistory(data.redemptions)}
             </>
@@ -4702,7 +4717,9 @@ export default function App() {
                   disabled={busy}
                   onClick={() => setSettingsTab(t.id)}
                 >
-                  <span aria-hidden="true">{t.icon}</span>
+                  <span aria-hidden="true">
+                    <PipIcon value={t.icon} />
+                  </span>
                   <span>{t.label}</span>
                 </button>
               ))}
@@ -5363,7 +5380,9 @@ export default function App() {
             {name === 'Profile' ? (
               <Art className="nav-art" emoji={current?.emoji || '🌱'} />
             ) : (
-              <span>{icon}</span>
+              <span>
+                <PipIcon value={icon} />
+              </span>
             )}
             {name}
           </button>
@@ -5430,7 +5449,7 @@ function PastChoresForm({
             <label>
               <input type="checkbox" checked={picked.includes(c.id)} onChange={() => setPicked(toggle(picked, c.id))} />
               <span>
-                {c.icon || '⭐'} {c.name} (+{c.points}){c.in_use && <small> · already in use</small>}
+                <PipIcon value={c.icon || '⭐'} /> {c.name} (+{c.points}){c.in_use && <small> · already in use</small>}
               </span>
             </label>
             {!c.in_use && (
@@ -5543,7 +5562,7 @@ function ItemForm({
             : '10',
     ),
     [icon, setIcon] = useState(
-      initialItem?.icon || (bonus ? '🌟' : kind === 'chore' ? '⭐' : '🎁'),
+      initialItem?.icon || (bonus || kind === 'chore' ? 'pip:star' : 'pip:rewards'),
     ),
     [color, setColor] = useState(initialItem?.color || (kind === 'chore' ? '#b6ffcc' : '#ffdfb6')),
     [recurrence, setRecurrence] = useState(initialItem?.recurrence || 'daily'),
@@ -5784,7 +5803,13 @@ function ItemForm({
             />
           </label>
           <label>
-            {kind === 'chore' ? 'Reward' : 'Cost'} ({currencyLabel(currency)})
+            {kind === 'chore' ? 'Reward' : 'Cost'} (
+            {currencyLabel(currency) === 'stars' ? (
+              <img className="pip-star" src={pipIconUrl('star')} alt="stars" />
+            ) : (
+              currencyLabel(currency)
+            )}
+            )
             <input
               type="number"
               min={currency?.minor_units ? '0.01' : '1'}
@@ -5795,10 +5820,10 @@ function ItemForm({
             />
           </label>
           <EmojiChooser
-            label="Emoji"
+            label="Icon"
             value={icon}
             onChange={setIcon}
-            initialGroup={kind === 'chore' ? 'Chores' : 'Rewards'}
+            icons={kind === 'chore' ? 'chore' : 'reward'}
             disabled={busy}
           />
           <label>
@@ -6041,7 +6066,7 @@ function BalanceChangeRow({
         <small>{date}</small>
       </div>
       <div className="balance-change-right">
-        <strong>{adjustmentAmount(entry)}</strong>
+        <strong>{starText(adjustmentAmount(entry))}</strong>
         {!parent && (
           <SpeakButton compact label="Read balance update" text={adjustmentSpeech(entry)} />
         )}

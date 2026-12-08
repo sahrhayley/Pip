@@ -5274,3 +5274,38 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
 .scroll-modal > h2 {
   padding-inline: 28px;
 }
+
+/* Hayley's icons: sized to match the text or emoji they replace */
+.pip-icon {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  object-fit: contain;
+  vertical-align: middle;
+}
+.pip-star {
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  margin-left: 0.15em;
+  object-fit: contain;
+  vertical-align: -0.3em;
+}
+.balance-currency-icon > .pip-star {
+  margin: 0;
+}
+img.chore-reward-star {
+  object-fit: contain;
+}
+.experiment-3d nav .pip-icon {
+  width: 1.8em;
+  height: 1.8em;
+}
+.emoji-chooser .emoji-grid .pip-icon {
+  width: 1.7em;
+  height: 1.7em;
+}
+.reward-marker .pip-icon {
+  width: 1.8em;
+  height: 1.8em;
+}
