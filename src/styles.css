@@ -5477,6 +5477,14 @@ img.chore-reward-star {
 .illustrated-chore-card.illustrated-reward .chore-flip-front .task-icon {
   font-size: calc(76px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Reward card picture */
 }
+/* Locked rewards: lock icon in the top right corner of the card */
+.illustrated-reward .chore-flip-front .reward-lock {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+}
 
 /* Shorter reward cards on a child's phone */
 @media (max-width: 550px) {

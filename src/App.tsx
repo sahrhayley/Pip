@@ -1773,9 +1773,9 @@ function ChoreReward({
     minimumFractionDigits: currency?.minor_units || 0,
     maximumFractionDigits: currency?.minor_units || 0,
   });
-  // 1-5 stars are drawn one by one so a child can count them.
+  // Chores worth 1-5 stars draw each star so a child can count them; reward costs show one star and the number.
   const whole = points / 10 ** (currency?.minor_units || 0);
-  const countable = stars && Number.isInteger(whole) && whole >= 1 && whole <= 5;
+  const countable = !cost && stars && Number.isInteger(whole) && whole >= 1 && whole <= 5;
   return (
     <span
       className="chore-reward-box"
@@ -3867,9 +3867,7 @@ export default function App() {
                                 ? 'Not due today'
                                 : c.bonus_ready === false
                                   ? '🔒 Finish chores'
-                                  : isBonus(c)
-                                    ? '✨ Extra stars'
-                                    : ''
+                                  : ''
                       }
                     />
                   </button>
@@ -4045,15 +4043,15 @@ export default function App() {
                   <img className="pip-star" src={pipIconUrl('star')} alt="" /> Earn Extra Stars
                 </AnimatedButton>
               </h2>
-              <p className="bonus-toggle-status">
-                {isParent
-                  ? 'Manage bonus opportunities'
-                  : available
+              {!isParent && (
+                <p className="bonus-toggle-status">
+                  {available
                     ? available + ' ready to claim'
                     : bonuses.length
                       ? 'See your bonus opportunities'
                       : 'No bonuses yet'}
-              </p>
+                </p>
+              )}
             </div>
             <SpeakButton
               compact
@@ -4141,14 +4139,13 @@ export default function App() {
               <FittedChoreText as="strong" className="chore-front-title" text={g.name} />
               <ChoreReward points={g.points} currency={cur} cost />
               <progress aria-label={g.name + ' reward progress'} max={g.points} value={progress} />
-              <FittedChoreText
-                as="small"
-                className="chore-front-status"
-                text={
-                  (g.reward_pending ? 'Requested' : ready ? 'Ready' : '🔒') +
-                  (g.repeatable ? ' · 🔁 Repeatable' : '')
-                }
-              />
+              {g.reward_pending ? (
+                <FittedChoreText as="small" className="chore-front-status" text="Requested" />
+              ) : (
+                !ready && (
+                  <img className="reward-lock" src={pipIconUrl('lock')} alt="Locked" draggable={false} />
+                )
+              )}
             </>,
             <>
               <FittedChoreText className="point-pill chore-back-amount" text={cost} />
