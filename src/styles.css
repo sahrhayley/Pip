@@ -5130,3 +5130,89 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   background: color-mix(in srgb, var(--pip-bg, #faf3ff) 40%, white);
   color: #30243e;
 }
+
+/* Chores / Manage: one sliding segmented switch */
+.experiment-3d .panel.chore-view-tabs.chore-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  width: 100%;
+  max-width: 460px;
+  margin: 8px auto 14px;
+  padding: 4px;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--pip-primary, #8250b8) 18%, var(--pip-bg, #faf3ff));
+  box-shadow: inset 0 2px 6px #24112f33;
+}
+.experiment-3d .chore-switch::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 99px;
+  background: var(--pip-primary, #8250b8);
+  box-shadow: 0 3px 8px #24112f55;
+  transition: transform 0.25s ease;
+}
+.experiment-3d .chore-switch:has(> button:last-child[aria-pressed='true'])::before {
+  transform: translateX(100%);
+}
+.experiment-3d .panel.chore-view-tabs.chore-switch > button[aria-pressed],
+.experiment-3d .panel.chore-view-tabs.chore-switch > button[aria-pressed]:is(:hover, :active) {
+  translate: none;
+  background-image: none;
+  position: relative;
+  z-index: 1;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 99px;
+  color: #30243e;
+  font-weight: 800;
+}
+.experiment-3d .panel.chore-view-tabs.chore-switch > button[aria-pressed='true'],
+.experiment-3d .panel.chore-view-tabs.chore-switch > button[aria-pressed='true']:is(:hover, :active) {
+  color: white;
+}
+@media (prefers-reduced-motion: reduce) {
+  .experiment-3d .chore-switch::before {
+    transition: none;
+  }
+}
+/* Manage: compact chore rows that open on tap */
+.experiment-3d .child-settings-card.daily-chore-rule {
+  padding: 10px 12px;
+  margin-block: 10px;
+}
+.daily-chore-rule > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  cursor: pointer;
+}
+.daily-chore-rule > summary::-webkit-details-marker {
+  display: none;
+}
+.daily-chore-rule > summary::after {
+  content: '▾';
+  color: white;
+  font-size: 20px;
+  transition: transform 0.2s;
+}
+.daily-chore-rule[open] > summary::after {
+  transform: rotate(180deg);
+}
+.rule-title {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}

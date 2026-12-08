@@ -3460,17 +3460,17 @@ export default function App() {
           );
           const cur = data.currencies.find((x) => x.id === rule.currency_id);
           return (
-            <section className="child-settings-card daily-chore-rule" key={rule.id}>
-              <h3>
+            <details className="child-settings-card daily-chore-rule" key={rule.id}>
+              <summary>
                 <span className="child-group-avatar" aria-hidden="true">
                   {rule.icon || '⭐'}
                 </span>
-                {rule.name}
-              </h3>
-              <div className="daily-chore-summary">
-                <strong>{whoFor(rule)}</strong>
-                <span>+{format(rule.points, cur)}</span>
-              </div>
+                <span className="rule-title">
+                  <strong>{rule.name}</strong>
+                  <small>{whoFor(rule)}</small>
+                </span>
+                <small className="rule-points">+{format(rule.points, cur)}</small>
+              </summary>
               <p>
                 {rule.recurrence === 'daily'
                   ? 'Daily'
@@ -3543,7 +3543,7 @@ export default function App() {
                   {rule.shared ? 'Remove family chore' : 'Remove for everyone'}
                 </button>
               </div>
-            </section>
+            </details>
           );
     };
     return (
@@ -4573,20 +4573,20 @@ export default function App() {
             </section>
           )}
           {isParent && (
-            <div className="panel chore-view-tabs" role="group" aria-label="Chore views">
+            <div className="panel chore-view-tabs chore-switch" role="group" aria-label="Chore views">
               <button
                 type="button"
                 aria-pressed={choreView === 'cards'}
                 onClick={() => setChoreView('cards')}
               >
-                Chores
+                <span aria-hidden="true">✅ </span>Chores
               </button>
               <button
                 type="button"
                 aria-pressed={choreView === 'daily'}
                 onClick={() => setChoreView('daily')}
               >
-                Manage
+                <span aria-hidden="true">🛠️ </span>Manage
               </button>
             </div>
           )}
