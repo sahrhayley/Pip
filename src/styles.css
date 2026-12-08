@@ -4943,3 +4943,31 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
     height: 90px;
   }
 }
+
+/* Child Home: reward bar with an emoji at each reward's price */
+.reward-bar {
+  position: relative;
+  margin: 0 20px;
+  padding-bottom: calc(var(--reward-rows) * 46px + 6px);
+}
+.reward-bar progress {
+  height: 18px;
+}
+.reward-marker {
+  position: absolute;
+  top: calc(24px + var(--reward-row) * 46px);
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pip-bg) 70%, white);
+  border: 3px solid color-mix(in srgb, var(--pip-primary) 25%, var(--pip-bg));
+  font-size: 24px;
+  line-height: 1;
+}
+.reward-marker.is-reached {
+  border-color: var(--pip-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pip-primary) 30%, transparent);
+}

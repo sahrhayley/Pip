@@ -281,6 +281,36 @@ function StatText({ icon, label, unit, children }: { icon: string; label: string
     </>
   );
 }
+function RewardBar({ goals, balance }: { goals: Item[]; balance: number }) {
+  const max = Math.max(1, ...goals.map((g) => g.points));
+  const rowEnds: number[] = [];
+  const markers = [...goals]
+    .sort((x, y) => x.points - y.points)
+    .map((g) => {
+      const at = (g.points / max) * 100;
+      // Rewards with close prices drop to another row so the emojis don't overlap.
+      let row = rowEnds.findIndex((end) => at - end >= 14);
+      if (row < 0) row = rowEnds.length;
+      rowEnds[row] = at;
+      return { g, at, row };
+    });
+  return (
+    <div className="reward-bar" style={{ '--reward-rows': rowEnds.length } as CSSProperties}>
+      <progress aria-label="Progress toward rewards" max={max} value={Math.max(0, Math.min(balance, max))} />
+      {markers.map(({ g, at, row }) => (
+        <span
+          key={g.id}
+          className={'reward-marker' + (balance >= g.points ? ' is-reached' : '')}
+          style={{ left: at + '%', '--reward-row': row } as CSSProperties}
+          role="img"
+          aria-label={g.name}
+        >
+          {g.icon || '🎁'}
+        </span>
+      ))}
+    </div>
+  );
+}
 function BalanceAmount({ value, currency, hideIcon = false }: { value: number; currency?: Currency; hideIcon?: boolean }) {
   return (
     <strong className="balance-metric-amount" aria-label={format(value, currency)}>
@@ -4400,6 +4430,20 @@ export default function App() {
               {isParent ? (
                 approvals()
               ) : (
+                <>
+                  {goals.length > 0 && (
+                    <section className="progress-card reward-bar-card">
+                      <div>
+                        <strong>My rewards</strong>
+                        <SpeakButton
+                          compact
+                          label="Read my rewards"
+                          text={goals.map((g) => goalSpeech(g, currency, data.balance)).join(' ')}
+                        />
+                      </div>
+                      <RewardBar goals={goals} balance={data.balance} />
+                    </section>
+                  )}
                 <section className="progress-card">
                   <div>
                     <strong>Today's progress</strong>
@@ -4419,6 +4463,7 @@ export default function App() {
                     }
                   />
                 </section>
+                </>
               )}
               {bonusSection(homeChildren)}
             </>
