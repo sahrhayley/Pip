@@ -5098,3 +5098,21 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   margin: 0;
   justify-content: center;
 }
+
+/* Manage filter: no white bar, each name is its own raised button */
+.experiment-3d .daily-chore-manager .panel.chore-view-tabs.manage-filter {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  justify-content: center;
+  gap: 12px;
+}
+.experiment-3d .daily-chore-manager .manage-filter > button {
+  flex: 1 1 auto;
+  border: 2px solid color-mix(in srgb, var(--pip-primary, #8250b8) 45%, white);
+}
+.experiment-3d .daily-chore-manager .manage-filter > button[aria-pressed='false'] {
+  background: color-mix(in srgb, var(--pip-bg, #faf3ff) 40%, white);
+  color: #30243e;
+}
