@@ -267,14 +267,17 @@ function StatText({ icon, label, unit, children }: { icon: string; label: string
     <>
       <img className="card-icon" src={icon} alt="" />
       <span className="balance-metric-label">{label}</span>
-      {children}
-      <small className="card-unit">
-        {unit === 'stars' ? (
+      {unit === 'stars' ? (
+        <span className="card-star-row">
+          {children}
           <img className="pip-star" src={pipIconUrl('star')} alt="stars" />
-        ) : (
-          unit
-        )}
-      </small>
+        </span>
+      ) : (
+        <>
+          {children}
+          <small className="card-unit">{unit}</small>
+        </>
+      )}
     </>
   );
 }

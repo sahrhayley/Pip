@@ -5309,3 +5309,16 @@ img.chore-reward-star {
   width: 1.8em;
   height: 1.8em;
 }
+/* Balance card: star sits to the right of the number */
+.card-star-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.card-star-row > .pip-star {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: calc(30px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Balance card star */
+}
