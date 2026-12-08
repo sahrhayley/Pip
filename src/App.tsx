@@ -4444,25 +4444,6 @@ export default function App() {
                       <RewardBar goals={goals} balance={data.balance} />
                     </section>
                   )}
-                <section className="progress-card">
-                  <div>
-                    <strong>Today's progress</strong>
-                    <span>
-                      {done.length} of {chores.length} chores
-                    </span>
-                  </div>
-                  <progress max={Math.max(1, chores.length)} value={done.length} />
-                  <SpeakButton
-                    compact
-                    label="Read today's progress"
-                    text={
-                      done.length +
-                      ' of ' +
-                      chores.length +
-                      ' chores completed or waiting for approval.'
-                    }
-                  />
-                </section>
                 </>
               )}
               {bonusSection(homeChildren)}
@@ -4472,6 +4453,27 @@ export default function App() {
       )}
       {data && page === 'Chores' && (
         <>
+          {!isParent && (
+            <section className="progress-card">
+              <div>
+                <strong>Today's progress</strong>
+                <span>
+                  {done.length} of {chores.length} chores
+                </span>
+              </div>
+              <progress max={Math.max(1, chores.length)} value={done.length} />
+              <SpeakButton
+                compact
+                label="Read today's progress"
+                text={
+                  done.length +
+                  ' of ' +
+                  chores.length +
+                  ' chores completed or waiting for approval.'
+                }
+              />
+            </section>
+          )}
           {isParent && (
             <div className="panel chore-view-tabs" role="group" aria-label="Chore views">
               <button
