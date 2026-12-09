@@ -5684,13 +5684,11 @@ img.chore-reward-star {
 /* Phones only: fit the child Home on one screen. Space comes from padding, gaps and
    decoration; buttons and prize icons keep their size. */
 @media (max-width: 550px) {
-  /* !important beats the shared bottom-menu spacing rule above. */
+  /* !important beats the shared bottom-menu spacing rule above.
+     dvh is the visible screen, so a page that fits doesn't scroll on iPhone. */
   .experiment-3d[data-dashboard='child'][data-page='Home'] {
-    padding-top: 10px;
+    min-height: 100dvh;
     padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
-  }
-  .experiment-3d[data-dashboard='child'][data-page='Home'] .pip-header {
-    margin-bottom: 8px;
   }
   .experiment-3d[data-dashboard='child'][data-page='Home'] .hero .hero-stats > div.stat-card .balance-metric-label {
     font-size: calc(21px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Child Home Today / Balance labels on phones */
