@@ -5523,6 +5523,36 @@ img.chore-reward-star {
   height: 34px;
 }
 
+/* Repeatable bonus: one dot per allowed repeat, top right */
+.chore-flip-front .bonus-dots {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+}
+
+.chore-flip-front .bonus-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.chore-flip-front .bonus-dots i.is-filled {
+  background: currentColor;
+}
+
+/* A repeatable bonus can show song, claim and undo together; trim them so the reward bar stays visible */
+@media (max-width: 550px) {
+  .experiment-3d .illustrated-chore-card .chore-flip-actions:has(> .chore-song-button):has(> .undo-chore) > button:is(.chore-done-button, .chore-song-button):not(.pip-action-button) {
+    min-height: 50px;
+    padding-block: 2px;
+    margin-block: 0 4px;
+    line-height: 1;
+  }
+}
+
 /* Shorter cards on phones, parent and child: chores, bonuses and rewards are all one size. */
 @media (max-width: 550px) {
   .experiment-3d[data-dashboard] .illustrated-chore-card {

@@ -770,6 +770,85 @@ test(
       assert.equal(editedBonus.bonus_mode, 'daily');
       assert.equal((await kid('/dashboard')).balance, bonusBalance + 3);
       await secondParent('/chores/archive', { id: bonus.choreId });
+
+      // A manual bonus repeats up to its daily limit; every repeat is approved and paid on its own.
+      const repeatable = {
+        kind: 'chore',
+        scope: 'all',
+        name: 'Pick up trash',
+        points: 2,
+        bonusMode: 'manual',
+      };
+      for (const dailyLimit of [0, 6, 2.5, '3'])
+        await secondParent('/items', { ...repeatable, dailyLimit }, 400);
+      const trash = await secondParent('/items', { ...repeatable, dailyLimit: 3 }, 201);
+      const trashCard = async (who = kid) =>
+        (await who('/dashboard')).chores.find((x) => x.chore_id === trash.choreId);
+      const trashWaiting = async () =>
+        (await secondParent('/dashboard?child=' + ch.id)).pending.filter(
+          (x) => x.name === 'Pick up trash',
+        );
+      const trashId = (await trashCard()).id;
+      const trashBalance = (await kid('/dashboard')).balance;
+      const trashEarned = async () => (await kid('/dashboard')).balance - trashBalance;
+      await kid('/complete', { id: trashId, timesDone: 0 });
+      await kid('/complete', { id: trashId, timesDone: 0 });
+      let card = await trashCard();
+      assert.deepEqual([card.times_done, card.daily_limit, card.status], [1, 3, null]);
+      await kid('/complete', { id: trashId, timesDone: 1 });
+      await Promise.all([
+        kid('/complete', { id: trashId, timesDone: 2 }),
+        kid('/complete', { id: trashId, timesDone: 2 }),
+      ]);
+      await kid('/complete', { id: trashId, timesDone: 3 });
+      await kid('/complete', { id: trashId });
+      card = await trashCard();
+      assert.deepEqual([card.times_done, card.status], [3, 'pending']);
+      assert.equal((await trashCard(kid2)).times_done, 0);
+      let waiting = await trashWaiting();
+      assert.equal(waiting.length, 3);
+      await secondParent('/review', { id: waiting[0].id, approve: true });
+      await secondParent('/review', { id: waiting[1].id, approve: false });
+      card = await trashCard();
+      assert.deepEqual([card.times_done, card.status], [2, 'rejected']);
+      assert.equal(await trashEarned(), 2);
+      await kid('/complete', { id: trashId, timesDone: 2 });
+      waiting = await trashWaiting();
+      assert.equal(waiting.length, 2);
+      for (const row of waiting) await secondParent('/review', { id: row.id, approve: true });
+      card = await trashCard();
+      assert.deepEqual([card.times_done, card.status], [3, 'approved']);
+      assert.equal(await trashEarned(), 6);
+      await kid('/complete/undo', { completionId: card.completion_id });
+      card = await trashCard();
+      assert.deepEqual([card.times_done, card.status], [2, 'undone']);
+      assert.equal(await trashEarned(), 4);
+      await kid('/complete', { id: trashId, timesDone: 2 });
+      // A parent tapping Done approves the waiting repeat instead of adding another one.
+      await secondParent('/complete', { id: trashId, childId: ch.id, timesDone: 3 });
+      card = await trashCard();
+      assert.deepEqual([card.times_done, card.status], [3, 'approved']);
+      assert.equal(await trashEarned(), 6);
+      // Editing without a limit keeps it, and lowering it never removes earned repeats.
+      const editTrash = {
+        id: trash.choreId,
+        name: 'Pick up trash',
+        icon: '✨',
+        color: '#b6ffcc',
+        points: 2,
+        recurrence: 'daily',
+        bonusMode: 'manual',
+      };
+      await secondParent('/chores/edit', editTrash);
+      assert.equal((await trashCard()).daily_limit, 3);
+      await secondParent('/chores/edit', { ...editTrash, dailyLimit: 1 });
+      await kid('/complete', { id: trashId });
+      card = await trashCard();
+      assert.deepEqual([card.times_done, card.daily_limit, card.status], [3, 1, 'approved']);
+      assert.equal(await trashEarned(), 6);
+      await secondParent('/chores/edit', { ...editTrash, bonusMode: 'daily', dailyLimit: 5 });
+      assert.equal((await trashCard()).daily_limit, 1);
+      await secondParent('/chores/archive', { id: trash.choreId });
       const required = await secondParent(
         '/items',
         { kind: 'chore', childId: ch.id, name: 'Required for bonus', points: 1 },

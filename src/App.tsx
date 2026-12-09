@@ -82,6 +82,10 @@ type Item = {
   repeatable?: boolean;
   reward_pending?: boolean;
   bonus_mode?: 'none' | 'manual' | 'daily' | 'weekly';
+  daily_limit?: number;
+  times_done?: number;
+  times_waiting?: number;
+  latest_status?: string | null;
   bonus_ready?: boolean;
 };
 type Currency = { id: string; name: string; symbol: string; kind: string; minor_units: number };
@@ -1909,6 +1913,16 @@ function ChoreReward({
   );
 }
 // Purple empty box until the chore is marked complete, then green with a check.
+// One dot per allowed repeat, filled as they are done, so non-readers can follow along.
+function BonusDots({ done, limit }: { done: number; limit: number }) {
+  return (
+    <span className="bonus-dots" role="img" aria-label={`${done} of ${limit} done`}>
+      {Array.from({ length: limit }, (_, i) => (
+        <i key={i} className={i < done ? 'is-filled' : undefined} />
+      ))}
+    </span>
+  );
+}
 function ChoreDoneButton({
   done,
   label,
@@ -2746,10 +2760,11 @@ export default function App() {
         ? 'todo'
         : 'unavailable';
   };
+  const isRepeatable = (c: Item) => (c.daily_limit || 1) > 1;
   const canUndo = (c: Item) =>
     !!c.completion_id &&
     c.scheduled_today !== false &&
-    (c.status === 'approved' || c.status === 'pending') &&
+    (c.status === 'approved' || c.status === 'pending' || !!(isRepeatable(c) && c.times_done)) &&
     (isParent || !takenByOther(c));
   const choreSpeech = (c: Item, cur = currency) =>
     [
@@ -2762,6 +2777,9 @@ export default function App() {
           ? 'Family chore. Whoever does it first earns it!'
           : '',
       'You get ' + format(c.points, cur) + '.',
+      isRepeatable(c) && c.times_done !== undefined
+        ? `You did ${c.times_done} of ${c.daily_limit}.`
+        : '',
       takenByOther(c)
         ? (c.completed_by_name || 'Another child') + ' already did this one.'
         : c.status === 'approved'
@@ -3167,7 +3185,7 @@ export default function App() {
     if (!canUndo(c)) return;
     if (
       !confirm(
-        c.status === 'approved'
+        (isRepeatable(c) ? c.latest_status : c.status) === 'approved'
           ? 'Undo this chore and remove its earned rewards?'
           : 'Undo this chore submission?',
       )
@@ -3962,6 +3980,9 @@ export default function App() {
                       currency={taskCurrency}
                       completed={cardState === 'completed'}
                     />
+                    {isRepeatable(c) && (
+                      <BonusDots done={c.times_done || 0} limit={c.daily_limit || 1} />
+                    )}
                     <FittedChoreText
                       as="small"
                       className="chore-front-status"
@@ -4070,7 +4091,8 @@ export default function App() {
                         label={
                           unavailable
                             ? undefined
-                            : isParent && c.status === 'pending'
+                            : isParent &&
+                                (c.status === 'pending' || (isRepeatable(c) && c.times_waiting))
                               ? 'Approve'
                               : isBonus(c)
                                 ? isParent
@@ -4084,7 +4106,11 @@ export default function App() {
                           if (
                             await mutate(
                               '/complete',
-                              { id: c.id, ...(isParent ? { childId: taskChild?.id } : {}) },
+                              {
+                                id: c.id,
+                                ...(isParent ? { childId: taskChild?.id } : {}),
+                                ...(isRepeatable(c) ? { timesDone: c.times_done || 0 } : {}),
+                              },
                               isBonus(c)
                                 ? isParent
                                   ? 'Bonus awarded!'
@@ -5807,7 +5833,18 @@ export default function App() {
           onDone={async (c) => {
             const audio = prepareCompletionAudio();
             const message = isBonus(c) ? 'Great job! A grown-up will check.' : 'Great job!';
-            if (await mutate('/complete', { id: c.id }, message)) {
+            // The count may have changed while the song played, so send today's current one.
+            const latest = data?.chores.find((x) => x.id === c.id) || c;
+            if (
+              await mutate(
+                '/complete',
+                {
+                  id: c.id,
+                  ...(isRepeatable(latest) ? { timesDone: latest.times_done || 0 } : {}),
+                },
+                message,
+              )
+            ) {
               finishCard(choreKey(c));
               celebrate();
               playCelebrationSound(audio);
@@ -5974,6 +6011,7 @@ function ItemForm({
       : 'manual',
   );
   const [repeatable, setRepeatable] = useState(initialItem?.repeatable || false);
+  const [dailyLimit, setDailyLimit] = useState(String(initialItem?.daily_limit || 1));
   const [name, setName] = useState(initialItem?.name || ''),
     [points, setPoints] = useState(
       initialItem
@@ -6039,7 +6077,9 @@ function ItemForm({
                 startsOn,
                 endsOn,
                 days,
-                ...(bonus ? { bonusMode } : {}),
+                ...(bonus
+                  ? { bonusMode, dailyLimit: bonusMode === 'manual' ? Number(dailyLimit) : 1 }
+                  : {}),
                 ...(initialItem
                   ? kind === 'goal'
                     ? { repeatable }
@@ -6223,6 +6263,21 @@ function ItemForm({
                     : 'Unlocks after seven consecutive days of approved regular chores, on the chosen weekly due day.'}{' '}
                 Parent approval is always required.
               </p>
+              {bonusMode === 'manual' && (
+                <label>
+                  Times per day
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    required
+                    min={1}
+                    max={5}
+                    step={1}
+                    value={dailyLimit}
+                    onChange={(e) => setDailyLimit(e.target.value)}
+                  />
+                </label>
+              )}
             </fieldset>
           )}
           <label>

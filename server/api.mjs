@@ -52,6 +52,12 @@ const amount = (v) => {
     fail(400, 'Enter a positive whole number.');
   return v;
 };
+// Only manual bonuses repeat; regular, daily and weekly chores stay once a day.
+const repeatLimit = (bonusMode, v) => {
+  if (bonusMode !== 'manual') return 1;
+  if (!Number.isInteger(v) || v < 1 || v > 5) fail(400, 'Choose 1 to 5 times per day.');
+  return v;
+};
 const email = (v) => {
   const x = str(v, 254).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)) fail(400, 'Enter a valid email.');
@@ -242,7 +248,7 @@ export function createApi(options = {}) {
     s.parent_id
       ? many(
           pool,
-          'SELECT c.id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,c.currency_id,c.bonus_mode,coalesce(r.recurrence,a.recurrence) recurrence,coalesce(r.starts_on,a.starts_on)::text starts_on,coalesce(r.ends_on,a.ends_on)::text ends_on,CASE WHEN r.chore_id IS NOT NULL THEN ARRAY(SELECT weekday FROM family_chore_rule_days d WHERE d.chore_id=c.id AND d.family_id=c.family_id ORDER BY weekday) ELSE ARRAY(SELECT weekday FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.family_id=c.family_id ORDER BY weekday) END days,(r.chore_id IS NOT NULL AND NOT r.shared) all_children,coalesce(r.shared,false) shared,ARRAY(SELECT DISTINCT ch.display_name FROM chore_assignments ca JOIN children ch ON ch.id=ca.child_id WHERE ca.chore_id=c.id AND ca.active AND ch.active ORDER BY ch.display_name) assigned_names FROM chores c LEFT JOIN family_chore_rules r ON r.chore_id=c.id LEFT JOIN LATERAL (SELECT id,recurrence,starts_on,ends_on FROM chore_assignments WHERE chore_id=c.id AND family_id=c.family_id AND active ORDER BY created_at LIMIT 1) a ON true WHERE c.family_id=$1 AND c.active AND (r.chore_id IS NOT NULL OR a.recurrence IS NOT NULL) ORDER BY c.created_at',
+          'SELECT c.id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,c.currency_id,c.bonus_mode,c.daily_limit,coalesce(r.recurrence,a.recurrence) recurrence,coalesce(r.starts_on,a.starts_on)::text starts_on,coalesce(r.ends_on,a.ends_on)::text ends_on,CASE WHEN r.chore_id IS NOT NULL THEN ARRAY(SELECT weekday FROM family_chore_rule_days d WHERE d.chore_id=c.id AND d.family_id=c.family_id ORDER BY weekday) ELSE ARRAY(SELECT weekday FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.family_id=c.family_id ORDER BY weekday) END days,(r.chore_id IS NOT NULL AND NOT r.shared) all_children,coalesce(r.shared,false) shared,ARRAY(SELECT DISTINCT ch.display_name FROM chore_assignments ca JOIN children ch ON ch.id=ca.child_id WHERE ca.chore_id=c.id AND ca.active AND ch.active ORDER BY ch.display_name) assigned_names FROM chores c LEFT JOIN family_chore_rules r ON r.chore_id=c.id LEFT JOIN LATERAL (SELECT id,recurrence,starts_on,ends_on FROM chore_assignments WHERE chore_id=c.id AND family_id=c.family_id AND active ORDER BY created_at LIMIT 1) a ON true WHERE c.family_id=$1 AND c.active AND (r.chore_id IS NOT NULL OR a.recurrence IS NOT NULL) ORDER BY c.created_at',
           [s.family_id],
         )
       : [];
@@ -706,7 +712,7 @@ export function createApi(options = {}) {
         await Promise.all([
           many(
             pool,
-            "SELECT a.id,a.child_id,c.currency_id,c.id chore_id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,c.bonus_mode,CASE WHEN c.bonus_mode IN ('daily','weekly') THEN pip_bonus_ready(a.family_id,a.child_id,c.currency_id,$3::date,c.bonus_mode) ELSE true END bonus_ready,a.recurrence,a.starts_on::text,a.ends_on::text,coalesce(shared_done.status,x.status) status,coalesce(shared_done.id,x.id) completion_id,coalesce(rule.shared,false) shared,shared_done.child_id completed_by_child_id,shared_done.display_name completed_by_name,(a.starts_on<=$3::date AND (a.ends_on IS NULL OR a.ends_on>=$3::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$3::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $3::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $3::date)))) AS scheduled_today FROM chore_assignments a JOIN chores c ON c.id=a.chore_id JOIN children assigned_child ON assigned_child.id=a.child_id AND assigned_child.family_id=a.family_id AND assigned_child.active JOIN child_settings assigned_settings ON assigned_settings.child_id=a.child_id LEFT JOIN chore_completions x ON x.assignment_id=a.id AND x.occurrence_date=$3::date LEFT JOIN family_chore_rules rule ON rule.chore_id=c.id AND rule.family_id=c.family_id LEFT JOIN LATERAL (SELECT cc.id,cc.status,cc.child_id,ch.display_name FROM chore_completions cc JOIN children ch ON ch.id=cc.child_id AND ch.family_id=cc.family_id WHERE rule.shared AND cc.family_id=c.family_id AND cc.shared_chore_id=c.id AND cc.occurrence_date=$3::date AND cc.status IN ('pending','approved') LIMIT 1) shared_done ON true WHERE a.family_id=$1 AND ($5::boolean OR a.child_id=$2) AND a.active AND c.active AND c.currency_id=assigned_settings.currency_id AND ($5::boolean OR c.currency_id=$4) AND ($5::boolean OR (a.starts_on<=$3::date AND (a.ends_on IS NULL OR a.ends_on>=$3::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$3::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $3::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $3::date))))) ORDER BY a.created_at",
+            "SELECT a.id,a.child_id,c.currency_id,c.id chore_id,c.title name,c.emoji icon,c.color,c.media_id,c.reward_amount::int points,c.bonus_mode,c.daily_limit,coalesce(x.times_done,0) times_done,coalesce(x.times_waiting,0) times_waiting,x.latest_status,CASE WHEN c.bonus_mode IN ('daily','weekly') THEN pip_bonus_ready(a.family_id,a.child_id,c.currency_id,$3::date,c.bonus_mode) ELSE true END bonus_ready,a.recurrence,a.starts_on::text,a.ends_on::text,coalesce(shared_done.status,x.status) status,coalesce(shared_done.id,x.id) completion_id,coalesce(rule.shared,false) shared,shared_done.child_id completed_by_child_id,shared_done.display_name completed_by_name,(a.starts_on<=$3::date AND (a.ends_on IS NULL OR a.ends_on>=$3::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$3::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $3::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $3::date)))) AS scheduled_today FROM chore_assignments a JOIN chores c ON c.id=a.chore_id JOIN children assigned_child ON assigned_child.id=a.child_id AND assigned_child.family_id=a.family_id AND assigned_child.active JOIN child_settings assigned_settings ON assigned_settings.child_id=a.child_id LEFT JOIN LATERAL (SELECT count(*) FILTER (WHERE r.status IN ('pending','approved'))::int times_done,count(*) FILTER (WHERE r.status='pending')::int times_waiting,CASE WHEN count(*) FILTER (WHERE r.status IN ('pending','approved'))>=c.daily_limit THEN CASE WHEN bool_or(r.status='pending') THEN 'pending' ELSE 'approved' END ELSE nullif(nullif((array_agg(r.status ORDER BY coalesce(r.reviewed_at,r.created_at) DESC))[1],'pending'),'approved') END status,(array_agg(r.id ORDER BY (r.status IN ('pending','approved')) DESC,coalesce(r.reviewed_at,r.created_at) DESC))[1] id,(array_agg(r.status ORDER BY (r.status IN ('pending','approved')) DESC,coalesce(r.reviewed_at,r.created_at) DESC))[1] latest_status FROM chore_completions r WHERE r.assignment_id=a.id AND r.occurrence_date=$3::date) x ON true LEFT JOIN family_chore_rules rule ON rule.chore_id=c.id AND rule.family_id=c.family_id LEFT JOIN LATERAL (SELECT cc.id,cc.status,cc.child_id,ch.display_name FROM chore_completions cc JOIN children ch ON ch.id=cc.child_id AND ch.family_id=cc.family_id WHERE rule.shared AND cc.family_id=c.family_id AND cc.shared_chore_id=c.id AND cc.occurrence_date=$3::date AND cc.status IN ('pending','approved') LIMIT 1) shared_done ON true WHERE a.family_id=$1 AND ($5::boolean OR a.child_id=$2) AND a.active AND c.active AND c.currency_id=assigned_settings.currency_id AND ($5::boolean OR c.currency_id=$4) AND ($5::boolean OR (a.starts_on<=$3::date AND (a.ends_on IS NULL OR a.ends_on>=$3::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$3::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $3::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $3::date))))) ORDER BY a.created_at",
             [s.family_id, ch.id, day, cs.currency_id, !!s.parent_id],
           ),
           many(
@@ -1501,6 +1507,7 @@ export function createApi(options = {}) {
           const bonusMode = b.bonusMode ?? 'none';
           if (!['none', 'manual', 'daily', 'weekly'].includes(bonusMode))
             fail(400, 'Invalid bonus type.');
+          const dailyLimit = repeatLimit(bonusMode, b.dailyLimit ?? 1);
           const rec = b.recurrence || 'daily';
           if (!['daily', 'once', 'weekly', 'custom'].includes(rec)) fail(400, 'Invalid schedule.');
           if (bonusMode !== 'none' && scope === 'shared')
@@ -1554,8 +1561,8 @@ export function createApi(options = {}) {
             );
           const c = await one(
             db,
-            'INSERT INTO chores(family_id,title,emoji,color,currency_id,reward_amount,media_id,bonus_mode) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
-            [s.family_id, name, icon, color, currencyId, points, media, bonusMode],
+            'INSERT INTO chores(family_id,title,emoji,color,currency_id,reward_amount,media_id,bonus_mode,daily_limit) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id',
+            [s.family_id, name, icon, color, currencyId, points, media, bonusMode, dailyLimit],
           );
           if (scope !== 'selected') {
             await db.query(
@@ -1651,7 +1658,7 @@ export function createApi(options = {}) {
         await familyLock(db, s);
         const old = await one(
           db,
-          'SELECT id,emoji,bonus_mode FROM chores WHERE id=$1 AND family_id=$2 AND active FOR UPDATE',
+          'SELECT id,emoji,bonus_mode,daily_limit FROM chores WHERE id=$1 AND family_id=$2 AND active FOR UPDATE',
           [id, s.family_id],
         );
         if (!old) fail(404, 'Chore not found.');
@@ -1681,10 +1688,11 @@ export function createApi(options = {}) {
           (ends && (typeof ends !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(ends) || ends < starts))
         )
           fail(400, 'Invalid schedule dates.');
+        const dailyLimit = repeatLimit(mode, b.dailyLimit ?? old.daily_limit);
         // Update definitions in place, retaining assignment IDs and immutable completion/ledger records.
         await db.query(
-          'UPDATE chores SET title=$1,emoji=$2,color=$3,reward_amount=$4,media_id=CASE WHEN emoji=$2 THEN media_id ELSE NULL END,bonus_mode=$7 WHERE id=$5 AND family_id=$6',
-          [name, icon, b.color, points, id, s.family_id, mode],
+          'UPDATE chores SET title=$1,emoji=$2,color=$3,reward_amount=$4,media_id=CASE WHEN emoji=$2 THEN media_id ELSE NULL END,bonus_mode=$7,daily_limit=$8 WHERE id=$5 AND family_id=$6',
+          [name, icon, b.color, points, id, s.family_id, mode, dailyLimit],
         );
         const rule = await one(
           db,
@@ -1885,7 +1893,7 @@ export function createApi(options = {}) {
           day = await dateFor(db, s);
         const a = await one(
           db,
-          "SELECT a.id,c.id chore_id,c.currency_id,c.reward_amount,c.bonus_mode,coalesce(rule.shared,false) shared FROM chore_assignments a JOIN chores c ON c.id=a.chore_id LEFT JOIN family_chore_rules rule ON rule.chore_id=c.id AND rule.family_id=c.family_id WHERE a.family_id=$1 AND a.child_id=$2 AND a.id=$3 AND a.active AND c.active AND c.currency_id=$5 AND a.starts_on<=$4::date AND (a.ends_on IS NULL OR a.ends_on>=$4::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$4::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $4::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $4::date)))",
+          "SELECT a.id,c.id chore_id,c.currency_id,c.reward_amount,c.bonus_mode,c.daily_limit,coalesce(rule.shared,false) shared FROM chore_assignments a JOIN chores c ON c.id=a.chore_id LEFT JOIN family_chore_rules rule ON rule.chore_id=c.id AND rule.family_id=c.family_id WHERE a.family_id=$1 AND a.child_id=$2 AND a.id=$3 AND a.active AND c.active AND c.currency_id=$5 AND a.starts_on<=$4::date AND (a.ends_on IS NULL OR a.ends_on>=$4::date) AND (a.recurrence='daily' OR a.recurrence='once' AND a.starts_on=$4::date OR a.recurrence='weekly' AND extract(dow from a.starts_on)=extract(dow from $4::date) OR a.recurrence='custom' AND EXISTS(SELECT 1 FROM chore_schedule_days d WHERE d.assignment_id=a.id AND d.weekday=extract(dow from $4::date)))",
           [s.family_id, ch.id, id, day, cs.currency_id],
         );
         if (!a) fail(404, 'Chore is not scheduled today.');
@@ -1913,9 +1921,25 @@ export function createApi(options = {}) {
           s.parent_id || (a.bonus_mode === 'none' && !cs.require_chore_approval)
             ? 'approved'
             : 'pending';
+        // Each repeat of a bonus is its own row; a once-a-day chore only ever needs row 1.
+        const rows = await many(
+          db,
+          'SELECT repeat_number,status FROM chore_completions WHERE family_id=$1 AND assignment_id=$2 AND occurrence_date=$3::date ORDER BY repeat_number',
+          [s.family_id, id, day],
+        );
+        const done = rows.filter((r) => r.status === 'pending' || r.status === 'approved').length;
+        // A repeated tap or retried request carries an old count and must not count twice.
+        if (req.body.timesDone !== undefined && req.body.timesDone !== done) return;
+        // A parent approves a waiting claim first, then a freed row is reused, then a new one.
+        const reuse =
+          (s.parent_id && rows.find((r) => r.status === 'pending')) ||
+          (done < a.daily_limit &&
+            rows.find((r) => r.status === 'rejected' || r.status === 'undone'));
+        if (!reuse && done >= a.daily_limit) return;
+        const repeat = reuse ? reuse.repeat_number : (rows.at(-1)?.repeat_number || 0) + 1;
         const x = await one(
           db,
-          "INSERT INTO chore_completions(family_id,assignment_id,child_id,occurrence_date,currency_id,reward_amount,status,reviewed_at,approved_by) VALUES($1,$2,$3,$4,$5,$6,$7,CASE WHEN $7='approved' THEN now() ELSE NULL END,$8) ON CONFLICT(assignment_id,occurrence_date) DO UPDATE SET status=excluded.status,reviewed_at=excluded.reviewed_at,approved_by=excluded.approved_by WHERE chore_completions.status IN ('rejected','undone') OR (chore_completions.status='pending' AND excluded.approved_by IS NOT NULL) RETURNING *",
+          "INSERT INTO chore_completions(family_id,assignment_id,child_id,occurrence_date,currency_id,reward_amount,status,reviewed_at,approved_by,repeat_number) VALUES($1,$2,$3,$4,$5,$6,$7,CASE WHEN $7='approved' THEN now() ELSE NULL END,$8,$9) ON CONFLICT(assignment_id,occurrence_date,repeat_number) DO UPDATE SET status=excluded.status,reviewed_at=excluded.reviewed_at,approved_by=excluded.approved_by WHERE chore_completions.status IN ('rejected','undone') OR (chore_completions.status='pending' AND excluded.approved_by IS NOT NULL) RETURNING *",
           [
             s.family_id,
             id,
@@ -1925,6 +1949,7 @@ export function createApi(options = {}) {
             a.reward_amount,
             status,
             s.parent_id || null,
+            repeat,
           ],
         );
         if (x && x.status === 'approved') await credit(db, s, x);

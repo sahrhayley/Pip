@@ -114,3 +114,5 @@ Apply `database/013_hide_past_chores.sql` before starting this version. It adds 
 Apply `database/014_child_nickname.sql` before starting this version. It adds one optional column and changes no existing data. A child's name change is saved as a nickname shown on their own screens; parents keep seeing the name they set.
 
 Apply `database/015_completion_sound.sql` before starting this version. It adds one family setting (the chore-complete sound a parent picks) with a default and changes no existing data.
+
+Apply `database/016_repeatable_bonuses.sql` together with this version: take a Neon backup branch, stop the old server, apply the file, then start the new one. The old code cannot complete chores on the new schema, and the new code cannot load the dashboard on the old one. Manual bonuses get a parent-set daily limit (1 to 5, default 1). Each completion is its own record, so each one is approved, rejected, undone and paid separately. Regular, daily and weekly chores stay once a day.
