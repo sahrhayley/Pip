@@ -5523,28 +5523,28 @@ img.chore-reward-star {
   height: 34px;
 }
 
-/* Shorter cards on a child's phone: chores, bonuses and rewards are all one size. */
+/* Shorter cards on phones, parent and child: chores, bonuses and rewards are all one size. */
 @media (max-width: 550px) {
-  .experiment-3d[data-dashboard='child'] .illustrated-chore-card {
+  .experiment-3d[data-dashboard] .illustrated-chore-card {
     --chore-height: 290px;
   }
-  .experiment-3d[data-dashboard='child'] .chore-card-shell.illustrated-chore-card .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
+  .experiment-3d[data-dashboard] .chore-card-shell.illustrated-chore-card .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
     grid-template-rows: 86px minmax(0, 1fr) 44px 46px; /* picture, name, stars, speaker */
   }
-  .experiment-3d[data-dashboard='child'] .chore-card-shell.illustrated-chore-card.illustrated-reward .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
+  .experiment-3d[data-dashboard] .chore-card-shell.illustrated-chore-card.illustrated-reward .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
     grid-template-rows: 70px minmax(0, 1fr) 44px 14px 46px;
     padding-top: 34px;
   }
-  .experiment-3d[data-dashboard='child'] .illustrated-chore-card .chore-flip-front .task-icon {
+  .experiment-3d[data-dashboard] .illustrated-chore-card .chore-flip-front .task-icon {
     font-size: calc(72px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Chore card picture on phones */
   }
-  .experiment-3d[data-dashboard='child'] .illustrated-chore-card.illustrated-reward .chore-flip-front .task-icon {
+  .experiment-3d[data-dashboard] .illustrated-chore-card.illustrated-reward .chore-flip-front .task-icon {
     font-size: calc(60px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Reward card picture on phones */
   }
-  .experiment-3d[data-dashboard='child'] .illustrated-chore-card .chore-flip-top .chore-back-title {
+  .experiment-3d[data-dashboard] .illustrated-chore-card .chore-flip-top .chore-back-title {
     height: 48px;
   }
-  .experiment-3d[data-dashboard='child'] .illustrated-chore-card .chore-flip-back > .chore-flip-surface:not(.pip-action-button) {
+  .experiment-3d[data-dashboard] .illustrated-chore-card .chore-flip-back > .chore-flip-surface:not(.pip-action-button) {
     padding-top: 8px;
     gap: 2px;
   }
@@ -5815,5 +5815,45 @@ img.chore-reward-star {
   }
   .experiment-3d[data-dashboard='child'][data-page='Chores'] .personal-chore-section {
     margin-top: 12px;
+  }
+}
+
+/* Phones only: parent cards look like the child's from the front */
+@media (max-width: 550px) {
+  .experiment-3d[data-dashboard='parent'] .chore-card-shell.illustrated-chore-card .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
+    gap: 2px;
+    padding-inline: 6px;
+    padding-bottom: 8px;
+  }
+  .experiment-3d[data-dashboard='parent'] .illustrated-chore-card .chore-flip-front .task-card strong.chore-front-title {
+    font-size: calc(40px * var(--chore-text)); /* TEXT SIZE: Parent card front title on phones (maximum) */
+  }
+  /* Reward backs: the name sits under the edit and delete buttons, at full width */
+  .experiment-3d[data-dashboard='parent'] .illustrated-chore-card.illustrated-reward .chore-flip-back:has(> button.card-edit, > button.card-delete) .chore-flip-top {
+    height: auto;
+    padding: 30px 0 0;
+  }
+  .experiment-3d[data-dashboard='parent'] .illustrated-chore-card.illustrated-reward .chore-flip-top .chore-back-title {
+    font-size: calc(40px * var(--chore-text)); /* TEXT SIZE: Parent reward back title on phones (maximum) */
+  }
+}
+
+/* Phones only: less empty space on the parent Chores and Profile pages */
+@media (max-width: 550px) {
+  .experiment-3d[data-dashboard='parent'][data-page='Chores'] .panel.chore-view-tabs {
+    margin-bottom: 10px;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Chores'] .personal-chore-section {
+    margin-top: 6px;
+    margin-bottom: 0;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Chores'] .task-section.shared-chore-section {
+    margin-top: 8px;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Profile'] .settings-header {
+    margin-bottom: 6px;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Profile'] .profile-settings-panel > :first-child {
+    margin-top: 6px;
   }
 }

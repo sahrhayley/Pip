@@ -11,7 +11,9 @@ Versions up to 0.4.0 were labeled after the fact, using the commit history.
 - Beat the Song: on the back of a child's chore or extra-task card, pick a 1, 2 or 5 minute song, then finish before the rainbow ring runs out
 
 ### Changed
-- Bonus chores are no longer on the child Home screen
+- Bonus chores are no longer on the child or parent Home screens
+- On phones, parent chore and reward cards are now the same height and front style as the child's, with a bigger name on reward backs
+- On phones, less empty space on the parent Chores and Profile pages
 - Tighter child and parent Home screens on phones
 - The child Rewards page heading now matches the chore headings
 - On phones, a slimmer Today's progress card on the child Chores page, with less space around the Extra Stars button

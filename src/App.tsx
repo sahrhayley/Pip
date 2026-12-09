@@ -4836,7 +4836,6 @@ export default function App() {
                   )}
                 </>
               )}
-              {isParent && bonusSection(homeChildren)}
             </>
           )}
         </>
