@@ -5741,11 +5741,11 @@ img.chore-reward-star {
     transform: none;
   }
   .experiment-3d[data-dashboard='child'][data-page='Home'] .hero {
-    margin-bottom: 6px;
+    margin-bottom: 11px;
   }
   .experiment-3d[data-dashboard='child'][data-page='Home'] .hero ~ :is(.pip-motion-anchor, .reward-bar-card, .saving-card) {
-    margin-top: 6px;
-    margin-bottom: 6px;
+    margin-top: 11px;
+    margin-bottom: 11px;
   }
   .experiment-3d[data-dashboard='child'][data-page='Home'] .hero ~ .saving-card {
     margin-bottom: 0;
@@ -5790,7 +5790,7 @@ img.chore-reward-star {
    and less space around the Extra Stars button. */
 @media (max-width: 550px) {
   .experiment-3d[data-dashboard='child'][data-page='Chores'] .progress-card.kid-bar-card {
-    margin: 0 0 8px;
+    margin: 0 0 14px;
     padding: 8px 12px;
     row-gap: 4px;
   }
