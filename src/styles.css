@@ -3658,7 +3658,8 @@ button.close-modal:not(.pip-action-button)::after {
 }
 .personal-chore-section > .section-heading > h2,
 .personal-chore-section > .chore-page-heading > h2,
-.task-section.shared-chore-section > h2 {
+.task-section.shared-chore-section > h2,
+.task-section.my-rewards-section > h2 {
   font-size: calc(clamp(26px, 4.8vw, 34px) * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-headings)); /* TEXT SIZE: Personal and shared chores headings */
   line-height: 1.2;
   font-weight: 900;
@@ -3666,7 +3667,8 @@ button.close-modal:not(.pip-action-button)::after {
   color: color-mix(in srgb, var(--pip-primary, #8250b8) 72%, #242035);
   margin: 0;
 }
-.task-section.shared-chore-section > h2 {
+.task-section.shared-chore-section > h2,
+.task-section.my-rewards-section > h2 {
   margin-bottom: 16px;
   padding: 0 0 10px;
   border-bottom: 2px solid color-mix(in srgb, var(--pip-primary, #8250b8) 40%, transparent);
@@ -3674,7 +3676,8 @@ button.close-modal:not(.pip-action-button)::after {
 @media (prefers-reduced-motion: no-preference) {
   .personal-chore-section > .section-heading,
   .personal-chore-section > .chore-page-heading,
-  .shared-chore-section > h2 {
+  .shared-chore-section > h2,
+  .my-rewards-section > h2 {
     animation: pip-new-form-enter 0.45s cubic-bezier(0.16, 0.76, 0.32, 1);
   }
 }

@@ -4923,7 +4923,7 @@ export default function App() {
         </>
       )}
       {data && page === 'Rewards' && (
-        <section className="task-section">
+        <section className={'task-section' + (isParent ? '' : ' my-rewards-section')}>
           <h2>
             {isParent
               ? 'All children’s rewards'

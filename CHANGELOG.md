@@ -13,6 +13,7 @@ Versions up to 0.4.0 were labeled after the fact, using the commit history.
 ### Changed
 - Bonus chores are no longer on the child Home screen
 - Tighter child and parent Home screens on phones
+- The child Rewards page heading now matches the chore headings
 - On phones, a slimmer Today's progress card on the child Chores page, with less space around the Extra Stars button
 - On phones, a child's chore and bonus cards are now the same height as reward cards
 - Bigger prize icons on the rewards bars; tapping one says the reward's name
