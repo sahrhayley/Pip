@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type FormEvent,
   type ReactNode,
+  type SyntheticEvent,
 } from 'react';
 import BreakReturnConfetti from './BreakReturnConfetti';
 import BeatTheSong, { BeatSongButton } from './BeatTheSong';
@@ -307,7 +308,19 @@ function playBar(card: HTMLElement) {
     );
   });
 }
+// Tapping a prize on a rewards bar says its name and nothing else. The tap stops here, so
+// it doesn't also wiggle the whole bar or flip the chore card underneath.
+function sayReward(event: SyntheticEvent, name: string) {
+  event.stopPropagation();
+  void speak(name);
+}
 function RewardBar({ goals, balance, currency }: { goals: Item[]; balance: number; currency?: Currency }) {
+  // Have the names ready before the first tap.
+  const names = goals.map((g) => g.name).join('\n');
+  useEffect(() => {
+    const cancels = names.split('\n').map(preloadSpeech);
+    return () => cancels.forEach((cancel) => cancel?.());
+  }, [names]);
   const max = Math.max(1, ...goals.map((g) => g.points));
   const unit = 10 ** (currency?.minor_units || 0);
   // Pick a round counting step (1, 2, 5, 10...) so there are never too many numbers to fit.
@@ -323,7 +336,7 @@ function RewardBar({ goals, balance, currency }: { goals: Item[]; balance: numbe
     .map((g) => {
       const at = (g.points / max) * 100;
       // Rewards with close prices drop to another row so the emojis don't overlap.
-      let row = rowEnds.findIndex((end) => at - end >= 14);
+      let row = rowEnds.findIndex((end) => at - end >= 18);
       if (row < 0) row = rowEnds.length;
       rowEnds[row] = at;
       return { g, at, row };
@@ -341,8 +354,15 @@ function RewardBar({ goals, balance, currency }: { goals: Item[]; balance: numbe
           key={g.id}
           className={'reward-marker' + (balance >= g.points ? ' is-reached' : '')}
           style={{ left: at + '%', '--reward-row': row } as CSSProperties}
-          role="img"
+          role="button"
+          tabIndex={0}
           aria-label={g.name}
+          onClick={(e) => sayReward(e, g.name)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            sayReward(e, g.name);
+          }}
         >
           <PipIcon value={g.icon || '🎁'} />
         </span>
@@ -369,7 +389,7 @@ function MiniRewardBar({
   // The next prize always shows; its neighbors only if their icons won't overlap.
   const markers = [sorted[next]];
   for (const g of near)
-    if (markers.every((m) => Math.abs(m.points - g.points) / max >= 0.24)) markers.push(g);
+    if (markers.every((m) => Math.abs(m.points - g.points) / max >= 0.38)) markers.push(g);
   const width = (v: number) => (Math.max(0, Math.min(v, max)) / max) * 100 + '%';
   return (
     <span className="mini-reward-bar">
@@ -390,8 +410,9 @@ function MiniRewardBar({
             key={g.id}
             className={'reward-marker' + (balance >= g.points ? ' is-reached' : '')}
             style={{ left: (g.points / max) * 100 + '%' }}
-            role="img"
+            role="button"
             aria-label={g.name}
+            onClick={(e) => sayReward(e, g.name)}
           >
             <PipIcon value={g.icon || '🎁'} />
           </span>
