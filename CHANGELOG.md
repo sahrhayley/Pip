@@ -15,6 +15,7 @@ Versions up to 0.4.0 were labeled after the fact, using the commit history.
 - On phones, parent chore and reward cards are now the same height and front style as the child's, with a bigger name on reward backs
 - On phones, less empty space on the parent Chores and Profile pages
 - On phones, smaller child cards on the parent Home screen
+- Removed children no longer show up in Balance history
 - Tighter child and parent Home screens on phones
 - The child Rewards page heading now matches the chore headings
 - On phones, a slimmer Today's progress card on the child Chores page, with less space around the Extra Stars button

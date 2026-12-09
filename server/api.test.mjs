@@ -852,6 +852,9 @@ test(
         (await secondParent('/balance/history?child=' + child2.id)).entries[0].note,
         'Other child bonus',
       );
+      assert.ok(
+        !(await secondParent('/balance/history')).entries.some((x) => x.child_id === child2.id),
+      );
       const surviving = await kid('/dashboard');
       assert.equal(surviving.balance, survivingBalance);
       const reopened = surviving.chores.find((x) => x.chore_id === removableShared.choreId);

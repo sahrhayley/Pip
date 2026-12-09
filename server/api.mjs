@@ -495,7 +495,7 @@ export function createApi(options = {}) {
    c.id currency_id,c.name currency_name,c.kind currency_kind,c.symbol,c.minor_units
    FROM reward_transactions t JOIN children ch ON ch.id=t.child_id AND ch.family_id=t.family_id
    JOIN currencies c ON c.id=t.currency_id AND c.family_id=t.family_id
-   WHERE t.family_id=$1 AND ($2::uuid IS NULL OR t.child_id=$2)
+   WHERE t.family_id=$1 AND ($2::uuid IS NULL OR t.child_id=$2) AND ($2::uuid IS NOT NULL OR ch.active)
    AND t.kind IN ('adjustment','bonus') AND t.parent_id IS NOT NULL
    AND t.completion_id IS NULL AND t.redemption_id IS NULL AND t.chore_adjustment_completion_id IS NULL
    AND ($3::uuid IS NULL OR (t.created_at,t.id)<(SELECT p.created_at,p.id FROM reward_transactions p WHERE p.family_id=$1 AND p.id=$3 AND ($2::uuid IS NULL OR p.child_id=$2)))
