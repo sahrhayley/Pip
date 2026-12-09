@@ -5911,3 +5911,33 @@ img.chore-reward-star {
     font-size: calc(15px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Parent kid card lifetime on phones */
   }
 }
+
+/* Parent accounts list under Profile → Account */
+.parent-accounts {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.parent-accounts li {
+  padding: 8px 0;
+}
+.parent-account-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.parent-account-row > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.experiment-3d[data-dashboard] .settings-section button.parent-account-link:not(.pip-action-button) {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  text-decoration: underline;
+}

@@ -860,6 +860,38 @@ test(
       const reopened = surviving.chores.find((x) => x.chore_id === removableShared.choreId);
       assert.ok(!['pending', 'approved'].includes(reopened.status));
       await kid('/complete', { id: reopened.id });
+      // A second parent: same family, own sign-in, removable by the first parent only.
+      const coParent = client(),
+        coEmail = randomUUID() + '@example.test',
+        coPassword = 'co-parent-test-only-12345',
+        mine = password + '-final',
+        invite = { name: 'Co parent', email: coEmail, password: coPassword };
+      await kid('/parents', undefined, 403);
+      await kid('/parents', { ...invite, currentPassword: mine }, 403);
+      await secondParent('/parents', { ...invite, currentPassword: 'wrong-password-12345' }, 400);
+      const added = await secondParent('/parents', { ...invite, currentPassword: mine }, 201);
+      await secondParent('/parents', { ...invite, currentPassword: mine }, 409);
+      await coParent('/login', { role: 'parent', login: coEmail, password: coPassword });
+      assert.deepEqual(
+        (await coParent('/dashboard')).children.map((c) => c.id),
+        [ch.id],
+      );
+      const family = (await coParent('/parents')).parents;
+      assert.deepEqual(
+        family.map((p) => [p.you, p.removable]),
+        [
+          [false, false],
+          [true, false],
+        ],
+      );
+      await coParent('/parents/delete', { parentId: family[0].id, currentPassword: coPassword }, 403);
+      await coParent('/parents/delete', { parentId: added.id, currentPassword: coPassword }, 400);
+      await other('/parents/delete', { parentId: added.id, currentPassword: password }, 404);
+      await secondParent('/parents/delete', { parentId: added.id, currentPassword: mine });
+      await coParent('/dashboard', undefined, 401);
+      await coParent('/login', { role: 'parent', login: coEmail, password: coPassword }, 401);
+      assert.equal((await secondParent('/parents')).parents.length, 1);
+      await secondParent('/parents', { ...invite, currentPassword: mine }, 201);
       await secondParent('/children/delete', { childId: ch.id });
       const empty = await secondParent('/dashboard');
       assert.equal(empty.child, null);

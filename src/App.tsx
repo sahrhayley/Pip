@@ -5545,6 +5545,12 @@ export default function App() {
                 )}
                 {isParent && (
                   <section className="panel settings-section">
+                    <h2>Parents</h2>
+                    <ParentAccounts busy={busy} onSave={(path, body) => mutate(path, body)} />
+                  </section>
+                )}
+                {isParent && (
+                  <section className="panel settings-section">
                     <h2>Account security</h2>
                     <PasswordForm
                       busy={busy}
@@ -6960,6 +6966,190 @@ function ChildProfileForm({
         Save child profile
       </AnimatedButton>
     </form>
+  );
+}
+type ParentAccount = {
+  id: string;
+  display_name: string;
+  emoji: string;
+  login: string;
+  you: boolean;
+  removable: boolean;
+};
+function ParentAccounts({
+  busy,
+  onSave,
+}: {
+  busy: boolean;
+  onSave: (path: string, body: object) => Promise<boolean>;
+}) {
+  const [parents, setParents] = useState<ParentAccount[]>([]),
+    [loadError, setLoadError] = useState(''),
+    [version, setVersion] = useState(0),
+    [adding, setAdding] = useState(false),
+    [removing, setRemoving] = useState(''),
+    [name, setName] = useState(''),
+    [email, setEmail] = useState(''),
+    [temporary, setTemporary] = useState(''),
+    [current, setCurrent] = useState('');
+  useEffect(() => {
+    let stale = false;
+    request<{ parents: ParentAccount[] }>('/parents')
+      .then((result) => {
+        if (stale) return;
+        setParents(result.parents);
+        setLoadError('');
+      })
+      .catch((e) => {
+        if (!stale) setLoadError(msg(e));
+      });
+    return () => {
+      stale = true;
+    };
+  }, [version]);
+  const close = () => {
+    setAdding(false);
+    setRemoving('');
+    setName('');
+    setEmail('');
+    setTemporary('');
+    setCurrent('');
+  };
+  const save = async (path: string, body: object) => {
+    if (!(await onSave(path, body))) return;
+    close();
+    setVersion((v) => v + 1);
+  };
+  const yourPassword = (
+    <label>
+      Your password
+      <input
+        type="password"
+        required
+        autoComplete="current-password"
+        value={current}
+        onChange={(e) => setCurrent(e.target.value)}
+      />
+    </label>
+  );
+  return (
+    <>
+      {loadError && <p role="alert">{loadError}</p>}
+      <ul className="parent-accounts">
+        {parents.map((p) => (
+          <li key={p.id}>
+            <div className="parent-account-row">
+              <span aria-hidden="true">{p.emoji}</span>
+              <div>
+                <strong>
+                  {p.display_name}
+                  {p.you ? ' (you)' : ''}
+                </strong>
+                <small>{p.login}</small>
+              </div>
+              {p.removable && removing !== p.id && (
+                <button
+                  type="button"
+                  className="parent-account-link"
+                  disabled={busy}
+                  onClick={() => {
+                    close();
+                    setRemoving(p.id);
+                  }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            {removing === p.id && (
+              <form
+                className="item-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void save('/parents/delete', { parentId: p.id, currentPassword: current });
+                }}
+              >
+                <p>{p.display_name} will be signed out and cannot sign in again.</p>
+                {yourPassword}
+                <AnimatedButton className="add-item" disabled={busy || !current}>
+                  Remove {p.display_name}
+                </AnimatedButton>
+                <button type="button" className="parent-account-link" onClick={close}>
+                  Cancel
+                </button>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+      {!adding ? (
+        <AnimatedButton
+          className="add-item"
+          disabled={busy}
+          onClick={() => {
+            close();
+            setAdding(true);
+          }}
+        >
+          Add another parent
+        </AnimatedButton>
+      ) : (
+        <form
+          className="item-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save('/parents', {
+              name,
+              email,
+              password: temporary,
+              currentPassword: current,
+            });
+          }}
+        >
+          <p>
+            They get the same access as you. After signing in, they can change the temporary password
+            here under Account.
+          </p>
+          <label>
+            Their name
+            <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label>
+            Their email
+            <input
+              type="email"
+              required
+              maxLength={254}
+              autoComplete="off"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <label>
+            Temporary password (12 or more characters)
+            <input
+              type="password"
+              required
+              minLength={12}
+              maxLength={256}
+              autoComplete="new-password"
+              value={temporary}
+              onChange={(e) => setTemporary(e.target.value)}
+            />
+          </label>
+          {yourPassword}
+          <AnimatedButton
+            className="add-item"
+            disabled={busy || !name.trim() || !email || temporary.length < 12 || !current}
+          >
+            Add parent
+          </AnimatedButton>
+          <button type="button" className="parent-account-link" onClick={close}>
+            Cancel
+          </button>
+        </form>
+      )}
+    </>
   );
 }
 function PasswordForm({

@@ -1025,6 +1025,106 @@ export function createApi(options = {}) {
       res.cookie(cookieFor(req), t, cookieOptions).json({ ok: true });
     }),
   );
+  // Adding or removing a parent asks for the signed-in parent's password again,
+  // so a device left signed in cannot be used to hand out or take away access.
+  const confirmPassword = async (s, value) => {
+    const record = await one(pool, 'SELECT password_hash FROM pip_credentials WHERE id=$1', [
+      s.credential_id,
+    ]);
+    if (
+      !record ||
+      !(await rate(pool, 'password:' + s.credential_id, 8)) ||
+      !(await verify(str(value, 256), record.password_hash))
+    )
+      fail(400, 'Your password does not match or too many attempts.');
+  };
+  // The parent who created the family. This account cannot be removed.
+  const firstParent = async (db, familyId) =>
+    (await one(db, 'SELECT id FROM parents WHERE family_id=$1 ORDER BY created_at,id LIMIT 1', [
+      familyId,
+    ])).id;
+  app.get(
+    '/parents',
+    auth,
+    wrap(async (req, res) => {
+      parent(req);
+      const s = req.actor;
+      const first = await firstParent(pool, s.family_id);
+      const rows = await many(
+        pool,
+        'SELECT p.id,p.display_name,p.emoji,c.login FROM parents p JOIN pip_credentials c ON c.parent_id=p.id AND c.family_id=p.family_id WHERE p.family_id=$1 ORDER BY p.created_at,p.id',
+        [s.family_id],
+      );
+      res.json({
+        parents: rows.map((r) => ({
+          ...r,
+          you: r.id === s.parent_id,
+          removable: r.id !== s.parent_id && r.id !== first,
+        })),
+      });
+    }),
+  );
+  app.post(
+    '/parents',
+    auth,
+    wrap(async (req, res) => {
+      parent(req);
+      const s = req.actor,
+        name = str(req.body.name, 80),
+        login = email(req.body.email),
+        secret = password(req.body.password);
+      await confirmPassword(s, req.body.currentPassword);
+      const encoded = await encode(secret);
+      const added = await tx(async (db) => {
+        await familyLock(db, s);
+        if (await one(db, 'SELECT id FROM pip_credentials WHERE login=$1', [login]))
+          fail(409, 'That email cannot be added. Use a different one.');
+        const p = await one(
+          db,
+          'INSERT INTO parents(family_id,auth_subject,display_name,email) VALUES($1,$2,$3,$4) RETURNING id',
+          [s.family_id, 'pip:' + randomUUID(), name, login],
+        );
+        await db.query(
+          'INSERT INTO pip_credentials(family_id,parent_id,login,password_hash) VALUES($1,$2,$3,$4)',
+          [s.family_id, p.id, login, encoded],
+        );
+        await audit(db, s, 'create', 'parent', p.id);
+        return p;
+      });
+      res.status(201).json({ id: added.id });
+    }),
+  );
+  app.post(
+    '/parents/delete',
+    auth,
+    wrap(async (req, res) => {
+      parent(req);
+      const s = req.actor,
+        id = uid(req.body.parentId);
+      await confirmPassword(s, req.body.currentPassword);
+      await tx(async (db) => {
+        await familyLock(db, s);
+        const target = await one(
+          db,
+          'SELECT id FROM pip_credentials WHERE family_id=$1 AND parent_id=$2',
+          [s.family_id, id],
+        );
+        if (!target) fail(404, 'Parent not found.');
+        if (id === s.parent_id) fail(400, 'You cannot remove yourself.');
+        if (id === (await firstParent(db, s.family_id)))
+          fail(403, 'The first parent account cannot be removed.');
+        // Remove the sign-in (sessions and reset links go with it). The parent row
+        // stays so past approvals still point to someone.
+        await db.query('DELETE FROM pip_credentials WHERE id=$1', [target.id]);
+        await db.query('UPDATE parents SET email=NULL WHERE family_id=$1 AND id=$2', [
+          s.family_id,
+          id,
+        ]);
+        await audit(db, s, 'archive', 'parent', id);
+      });
+      res.json({ ok: true });
+    }),
+  );
   app.post(
     '/children/delete',
     auth,
