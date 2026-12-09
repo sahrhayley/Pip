@@ -5785,3 +5785,34 @@ img.chore-reward-star {
     font-size: 36px;
   }
 }
+
+/* Phones only: a slimmer Today's progress card, with the speaker beside both rows,
+   and less space around the Extra Stars button. */
+@media (max-width: 550px) {
+  .experiment-3d[data-dashboard='child'][data-page='Chores'] .progress-card.kid-bar-card {
+    margin: 0 0 8px;
+    padding: 8px 12px;
+    row-gap: 4px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Chores'] .progress-card.kid-bar-card > div {
+    grid-column: 1;
+    margin: 0;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Chores'] .progress-card.kid-bar-card > div > strong {
+    font-size: calc(18px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Today's progress title on the child Chores page, phones */
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Chores'] .progress-card.kid-bar-card > div > span {
+    font-size: calc(15px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Today's progress count on the child Chores page, phones */
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Chores'] .progress-card.kid-bar-card > .read-aloud-control {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Chores'] .pip-action-button.bonus-jump {
+    margin: 0;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Chores'] .personal-chore-section {
+    margin-top: 12px;
+  }
+}
