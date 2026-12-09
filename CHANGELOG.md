@@ -3,6 +3,11 @@
 All notable changes to Pip. Newest first.
 Versions up to 0.4.0 were labeled after the fact, using the commit history.
 
+## [Unreleased]
+
+### Added
+- Beat the Song: on the child Chores tab, pick a chore and a 1, 2 or 5 minute song, then finish before the rainbow ring runs out
+
 ## [0.4.0] - 2026-12-08
 
 ### Added

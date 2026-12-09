@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import BreakReturnConfetti from './BreakReturnConfetti';
+import BeatTheSong from './BeatTheSong';
 import AnimatedButton from './AnimatedButton';
 import ThemedSelect from './ThemedSelect';
 import pipLogoShading from './fonts/Pip-Pillow-logo.svg';
@@ -4771,6 +4772,23 @@ export default function App() {
                 text={`You did ${done.length} of ${chores.length} chores.`}
               />
             </section>
+          )}
+          {!isParent && (
+            <BeatTheSong
+              chores={chores.filter((c) => choreState(c) === 'todo' && !takenByOther(c))}
+              busy={busy}
+              colors={colors}
+              speaker={(text, label) => <SpeakButton compact text={text} label={label} />}
+              reward={(c) => <ChoreReward points={c.points} currency={currency} />}
+              onDone={async (c) => {
+                const audio = prepareCompletionAudio();
+                if (await mutate('/complete', { id: c.id }, 'Great job!')) {
+                  finishCard(choreKey(c));
+                  celebrate();
+                  playCelebrationSound(audio);
+                }
+              }}
+            />
           )}
           {isParent && (
             <div className="panel chore-view-tabs chore-switch" role="group" aria-label="Chore views">

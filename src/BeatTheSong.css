@@ -1,0 +1,240 @@
+/* Beat the Song: the big button above a child's chores and its full-screen timer.
+   The shadows use !important to win over Pip's shared button shadow and match the mockup. */
+.beat-start,
+.beat-screen button.beat-song,
+.beat-screen button.beat-done,
+.beat-screen button.beat-again,
+.beat-screen button.beat-pause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  border: 0;
+  border-radius: 99px;
+  color: #272339;
+  font-weight: 800;
+}
+
+.beat-start {
+  width: 100%;
+  min-height: 96px;
+  margin: 0 0 20px;
+  padding: 12px;
+  background: #ffd43b;
+  box-shadow: 0 6px 0 #b58a00 !important;
+  font-size: calc(28px * var(--text-all) * var(--text-buttons)); /* TEXT SIZE: Beat the song button */
+}
+
+.beat-icon {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+/* Above the navigation and popups, below the confetti and tap effects */
+.beat-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+  background: var(--pip-bg);
+  color: #272339;
+}
+
+.beat-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 520px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.beat-content h2 {
+  margin: 0;
+  font-size: calc(30px * var(--text-all) * var(--text-headings)); /* TEXT SIZE: Beat the song heading */
+  text-align: center;
+}
+
+.beat-screen button.beat-close {
+  align-self: flex-end;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #272339;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.beat-chores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.beat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px;
+  border: 6px solid color-mix(in srgb, var(--beat-color) 32%, white);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--beat-color) 40%, white);
+  box-shadow: 0 8px 14px -6px #3b2a6655;
+}
+
+.beat-screen .beat-card > button:not(.speak-button) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  box-shadow: none !important;
+  color: #272339;
+}
+
+.beat-card strong {
+  font-size: calc(22px * var(--text-all) * var(--text-chores)); /* TEXT SIZE: Beat the song chore name */
+  overflow-wrap: anywhere;
+}
+
+.beat-card .chore-reward-box {
+  width: auto;
+  height: 40px;
+  padding: 2px 16px;
+  border-radius: 99px;
+  background: #fff0bd;
+}
+
+.beat-card-art,
+.beat-picture,
+.beat-ring-art {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  filter: drop-shadow(0 9px 6px #3b2a6640);
+}
+
+.beat-card-art {
+  height: 100px;
+  font-size: 84px;
+}
+
+.beat-picture {
+  height: 170px;
+  font-size: 140px;
+}
+
+.beat-card-art img,
+.beat-picture img,
+.beat-ring-art img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.beat-card-art img {
+  width: 100px;
+}
+
+.beat-picture img {
+  width: 170px;
+}
+
+.beat-screen button.beat-song {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 108px;
+  padding: 12px 26px;
+  border-radius: 32px;
+  background: var(--beat-color);
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--beat-color) 60%, #272339) !important;
+  font-size: calc(30px * var(--text-all) * var(--text-buttons)); /* TEXT SIZE: Song choice */
+  text-align: left;
+}
+
+.beat-song small {
+  display: block;
+  font-size: 0.6em;
+}
+
+.beat-ring {
+  position: relative;
+  flex: none;
+  width: min(460px, 86vw, 42vh);
+  aspect-ratio: 1;
+}
+
+.beat-ring i {
+  position: absolute;
+  width: 11.7%;
+  height: 11.7%;
+  border-radius: 48% 44% 36% 52%;
+  box-shadow:
+    inset 0 2px 3px #ffffff66,
+    0 3px 5px #3b2a6655;
+  transition:
+    opacity 0.5s,
+    scale 0.5s;
+}
+
+.beat-ring i.is-gone {
+  opacity: 0;
+  scale: 0.2;
+}
+
+.beat-ring-art {
+  position: absolute;
+  inset: 27%;
+  font-size: min(120px, 18vh);
+}
+
+.beat-screen button.beat-pause {
+  min-width: 100px;
+  min-height: 80px;
+  padding: 8px 28px;
+  background: #fff;
+  box-shadow: 0 6px 0 #c9b6e8 !important;
+  font-size: calc(24px * var(--text-all) * var(--text-buttons)); /* TEXT SIZE: Pause button */
+}
+
+.beat-screen button.beat-done {
+  width: 100%;
+  min-height: 92px;
+  margin-top: auto;
+  background: #17912f;
+  box-shadow: 0 7px 0 #0d6b20 !important;
+  color: #fff;
+  font-size: calc(34px * var(--text-all) * var(--text-buttons)); /* TEXT SIZE: I did it button */
+}
+
+.beat-screen button.beat-again {
+  width: 100%;
+  min-height: 76px;
+  background: #fff;
+  box-shadow: 0 6px 0 #c9b6e8 !important;
+  font-size: calc(28px * var(--text-all) * var(--text-buttons)); /* TEXT SIZE: Play again button */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beat-ring i {
+    transition: none;
+  }
+}
