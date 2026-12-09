@@ -384,6 +384,13 @@ test(
       );
       await parent('/items', { kind: 'goal', childIds: [], name: 'Nobody', points: 5 }, 400);
       await kid('/redeem', { id: reward2.id, requestKey: randomUUID() }, 404);
+      // Saving for: a child picks only their own reward.
+      assert.equal((await kid('/dashboard')).child.saving_for_goal_id, null);
+      await parent('/saving-for', { id: reward1.id }, 403);
+      await kid('/saving-for', { id: reward2.id }, 404);
+      await kid('/saving-for', { id: reward1.id });
+      assert.equal((await kid('/dashboard')).child.saving_for_goal_id, reward1.id);
+      assert.equal((await kid2('/dashboard')).child.saving_for_goal_id, null);
       const rewardEdit = {
         id: reward1.id,
         name: 'Edited reward',

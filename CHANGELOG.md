@@ -6,9 +6,13 @@ Versions up to 0.4.0 were labeled after the fact, using the commit history.
 ## [Unreleased]
 
 ### Added
+- Saving for: on a child's Home screen, they pick one reward and its picture colors in as they earn (needs `database/017_saving_for.sql`)
+- Bonus chores at the bottom of the Chores page, with an Extra Stars button near the top that jumps to them for children
 - Beat the Song: on the back of a child's chore or extra-task card, pick a 1, 2 or 5 minute song, then finish before the rainbow ring runs out
 
 ### Changed
+- Bonus chores are no longer on the child Home screen
+- Tighter child and parent Home screens on phones
 - On phones, a child's chore and bonus cards are now the same height as reward cards
 - Bigger prize icons on the rewards bars; tapping one says the reward's name
 - Bigger cost and "to go" amounts on the back of reward cards

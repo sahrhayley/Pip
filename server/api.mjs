@@ -86,6 +86,7 @@ const testPreviewActions = new Set([
   '/complete',
   '/complete/undo',
   '/redeem',
+  '/saving-for',
   '/profile',
   '/button-volume',
   '/voice-settings',
@@ -617,12 +618,12 @@ export function createApi(options = {}) {
       const children = s.parent_id
         ? await many(
             pool,
-            'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id,c.login,coalesce(c.child_setup_pending,false) AS setup_pending FROM children ch JOIN child_settings cs ON cs.child_id=ch.id LEFT JOIN pip_credentials c ON c.child_id=ch.id WHERE ch.family_id=$1 AND ch.active ORDER BY ch.created_at',
+            'SELECT ch.id,ch.display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,ch.saving_for_goal_id,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id,c.login,coalesce(c.child_setup_pending,false) AS setup_pending FROM children ch JOIN child_settings cs ON cs.child_id=ch.id LEFT JOIN pip_credentials c ON c.child_id=ch.id WHERE ch.family_id=$1 AND ch.active ORDER BY ch.created_at',
             [s.family_id],
           )
         : await many(
             pool,
-            'SELECT ch.id,coalesce(ch.nickname,ch.display_name) display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',
+            'SELECT ch.id,coalesce(ch.nickname,ch.display_name) display_name,ch.emoji,ch.theme,ch.avatar_media_id,ch.speech_voice,ch.speech_rate,ch.speech_pitch,ch.button_volume,ch.saving_for_goal_id,cs.require_chore_approval,cs.require_redemption_approval,cs.currency_id FROM children ch JOIN child_settings cs ON cs.child_id=ch.id WHERE ch.family_id=$1 AND ch.id=$2 AND ch.active',
             [s.family_id, s.child_id],
           );
       const id = s.child_id || req.query.child || children[0]?.id;
@@ -1268,6 +1269,31 @@ export function createApi(options = {}) {
       await tx(async (db) => {
         await familyLock(db, s);
         await db.query('UPDATE families SET completion_sound=$1 WHERE id=$2', [sound, s.family_id]);
+      });
+      res.json({ ok: true });
+    }),
+  );
+  app.post(
+    '/saving-for',
+    auth,
+    wrap(async (req, res) => {
+      const s = req.actor;
+      if (!s.child_id) fail(403, 'Sign in as the child to pick a reward.');
+      const id = uid(req.body.id);
+      await tx(async (db) => {
+        await familyLock(db, s);
+        const ch = await child(db, req);
+        const g = await one(
+          db,
+          "SELECT g.id FROM goals g JOIN prizes p ON p.id=g.prize_id AND p.family_id=g.family_id WHERE g.id=$1 AND g.family_id=$2 AND g.child_id=$3 AND g.status='active' AND p.active",
+          [id, s.family_id, ch.id],
+        );
+        if (!g) fail(404, 'Reward not found.');
+        await db.query('UPDATE children SET saving_for_goal_id=$1 WHERE family_id=$2 AND id=$3', [
+          g.id,
+          s.family_id,
+          ch.id,
+        ]);
       });
       res.json({ ok: true });
     }),

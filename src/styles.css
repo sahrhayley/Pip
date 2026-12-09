@@ -3540,26 +3540,6 @@ button.close-modal:not(.pip-action-button)::after {
 .bonus-expand-content[hidden] {
   display: none !important;
 }
-.bonus-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 9px;
-  text-align: center;
-  padding: 18px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--pip-primary, #8250b8) 8%, var(--pip-bg, #faf3ff));
-}
-.bonus-empty > span {
-  font-size: calc(34px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Empty bonus emoji */
-}
-.bonus-empty strong {
-  font-size: calc(21px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-bonus)); /* TEXT SIZE: Empty bonus heading */
-}
-.bonus-empty p {
-  font-size: calc(17px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-bonus)); /* TEXT SIZE: Empty bonus description */
-  margin: 0;
-}
 @media (max-width: 420px) {
   .hero {
     padding: 18px 14px;
@@ -3580,8 +3560,7 @@ button.close-modal:not(.pip-action-button)::after {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .bonus-expand-content:not([hidden]),
-  .bonus-empty {
+  .bonus-expand-content:not([hidden]) {
     animation: pip-new-form-enter 0.48s cubic-bezier(0.16, 0.76, 0.32, 1);
   }
 }
@@ -3723,13 +3702,6 @@ button.close-modal:not(.pip-action-button)::after {
 }
 .bonus-toggle-action[aria-expanded='true'] .pip-action-arrow {
   transform: rotate(-90deg);
-}
-.bonus-heading-main .bonus-toggle-status {
-  font-size: calc(17px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-bonus)); /* TEXT SIZE: Bonus toggle status */
-  font-weight: 650;
-  line-height: 1.35;
-  margin: 4px 0 0;
-  text-align: center;
 }
 @media (max-width: 420px) {
   .bonus-toggle-action .pip-action-content {
@@ -5593,4 +5565,223 @@ img.chore-reward-star {
 .prize-choices button:last-child {
   background: var(--pip-primary, #8250b8);
   color: white;
+}
+
+/* Chores page: jump button to the bonus chores, and their section at the bottom */
+.experiment-3d .pip-action-button.bonus-jump {
+  width: 100%;
+  min-height: 56px;
+  font-size: calc(21px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Jump to Extra Stars button */
+}
+#extra-stars {
+  scroll-margin-top: 12px;
+}
+#extra-stars h2 {
+  margin: 0;
+}
+
+/* Child Home: the reward being saved for */
+.saving-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.experiment-3d .saving-heading h2 {
+  margin: 0;
+}
+.saving-goal,
+.saving-choices {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.saving-choices {
+  flex-wrap: wrap;
+}
+.experiment-3d button.saving-choice,
+.experiment-3d button.saving-picture {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border-radius: 20px;
+  border: 3px solid color-mix(in srgb, var(--pip-primary) 30%, var(--pip-bg));
+  background: color-mix(in srgb, var(--pip-bg) 70%, white);
+  font-size: 44px;
+  line-height: 1;
+}
+.experiment-3d button.saving-choice[aria-pressed='true'],
+.experiment-3d .saving-card.is-full button.saving-picture {
+  border-color: var(--pip-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pip-primary) 30%, transparent);
+}
+.saving-picture > span {
+  grid-area: 1 / 1;
+}
+.saving-picture-empty {
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+.saving-picture-full {
+  transition: clip-path 0.6s ease;
+}
+.saving-details {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.saving-details > strong {
+  font-size: calc(20px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Saving-for reward name */
+  line-height: 1.2;
+}
+.saving-details > span {
+  font-size: calc(19px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Saving-for amount */
+  font-weight: 800;
+}
+.experiment-3d button.saving-change {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 56px;
+  padding: 6px 8px;
+  border-radius: 16px;
+}
+.saving-change > img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .saving-picture-full {
+    transition: none;
+  }
+}
+
+/* Phones only: parent Home sections sit closer together */
+@media (max-width: 550px) {
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero {
+    margin-bottom: 6px;
+  }
+  /* The parent page is a flex column, so neighbouring margins add up (6 + 6). */
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero ~ .pip-motion-anchor {
+    margin: 6px 0;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero ~ .pip-motion-anchor > .panel {
+    margin: 0;
+  }
+}
+
+/* Phones only: fit the child Home on one screen. Space comes from padding, gaps and
+   decoration; buttons and prize icons keep their size. */
+@media (max-width: 550px) {
+  /* !important beats the shared bottom-menu spacing rule above. */
+  .experiment-3d[data-dashboard='child'][data-page='Home'] {
+    padding-top: 10px;
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .pip-header {
+    margin-bottom: 8px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero .hero-stats > div.stat-card .balance-metric-label {
+    font-size: calc(21px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Child Home Today / Balance labels on phones */
+    line-height: 1.1;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero .hero-stats > div.stat-card .balance-metric-amount {
+    font-size: calc(34px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Child Home Today / Balance numbers on phones */
+    line-height: 1.1;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero .hero-stats > div.stat-card .card-unit {
+    line-height: 1.1;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .balance-change-right {
+    flex-direction: row;
+    align-items: center;
+    max-width: 170px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero {
+    padding: 10px 12px 6px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero .hero-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 18px;
+    font-size: calc(32px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Child Home profile emoji on phones */
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .greeting h2 {
+    font-size: calc(20px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-headings)); /* TEXT SIZE: Child Home greeting on phones */
+    line-height: 1.15;
+    margin: 0 0 2px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero .balance-grid {
+    margin-top: 8px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero .hero-stats > div.stat-card {
+    gap: 0;
+    min-height: 0;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero .hero-stats > div.stat-card .card-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero .lifetime {
+    margin: 2px 0 0;
+    padding: 0;
+    transform: none;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero {
+    margin-bottom: 6px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero ~ :is(.pip-motion-anchor, .reward-bar-card, .saving-card) {
+    margin-top: 6px;
+    margin-bottom: 6px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .hero ~ .saving-card {
+    margin-bottom: 0;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .pip-motion-anchor > .panel {
+    margin: 0;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] :is(.balance-update-panel, .reward-bar-card, .saving-card) {
+    padding: 7px 14px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] :is(.balance-update-panel h2, .saving-heading h2, .reward-bar-card > div > strong) {
+    margin: 0;
+    font-size: calc(19px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Child Home card titles on phones */
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .balance-change-row {
+    padding: 4px 0 0;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .balance-change-info {
+    gap: 0;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .balance-history-actions {
+    margin-top: 4px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .reward-bar-card > div:first-child {
+    margin-bottom: 2px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .reward-bar {
+    padding-bottom: calc(var(--reward-rows) * 52px + 24px);
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .saving-goal,
+  .experiment-3d[data-dashboard='child'][data-page='Home'] .saving-choices {
+    margin-top: 2px;
+  }
+  .experiment-3d[data-dashboard='child'][data-page='Home'] :is(button.saving-choice, button.saving-picture) {
+    width: 64px;
+    height: 64px;
+    font-size: 36px;
+  }
 }

@@ -55,6 +55,7 @@ type Child = VoicePreferences & {
   currency_id: string;
   require_chore_approval: boolean;
   require_redemption_approval: boolean;
+  saving_for_goal_id?: string | null;
 };
 type Item = {
   id: string;
@@ -368,6 +369,95 @@ function RewardBar({ goals, balance, currency }: { goals: Item[]; balance: numbe
         </span>
       ))}
     </div>
+  );
+}
+// The one reward a child is saving for. Its picture colors in from the bottom as they earn.
+function SavingFor({
+  goals,
+  savedId,
+  balance,
+  currency,
+  busy,
+  speech,
+  onPick,
+}: {
+  goals: Item[];
+  savedId?: string | null;
+  balance: number;
+  currency?: Currency;
+  busy: boolean;
+  speech: (goal: Item) => string;
+  onPick: (id: string) => Promise<boolean>;
+}) {
+  const [choosing, setChoosing] = useState(false);
+  const goal = goals.find((g) => g.id === savedId);
+  const picking = choosing || !goal;
+  const have = goal ? Math.max(0, Math.min(balance, goal.points)) : 0;
+  const empty = goal ? 100 - (have / goal.points) * 100 : 100;
+  const picture = goal && <PipIcon value={goal.icon || '🎁'} />;
+  return (
+    <section className={'panel saving-card' + (goal && !empty ? ' is-full' : '')}>
+      <div className="saving-heading">
+        <h2>{picking ? 'Save for what?' : 'Saving for'}</h2>
+        <SpeakButton
+          compact
+          label="Read what you are saving for"
+          text={picking ? 'Pick something to save for!' : speech(goal)}
+        />
+      </div>
+      {picking ? (
+        <div className="saving-choices">
+          {goals.map((g) => (
+            <button
+              type="button"
+              key={g.id}
+              className="saving-choice"
+              aria-label={g.name}
+              aria-pressed={g.id === savedId}
+              disabled={busy}
+              onClick={async () => {
+                void speak(g.name);
+                if (g.id === savedId || (await onPick(g.id))) setChoosing(false);
+              }}
+            >
+              <PipIcon value={g.icon || '🎁'} />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="saving-goal">
+          <button
+            type="button"
+            className="saving-picture"
+            aria-label={'Hear about ' + goal.name}
+            onClick={() => void speak(speech(goal))}
+          >
+            <span className="saving-picture-empty" aria-hidden="true">
+              {picture}
+            </span>
+            <span
+              className="saving-picture-full"
+              style={{ clipPath: 'inset(' + empty + '% 0 0 0)' }}
+              aria-hidden="true"
+            >
+              {picture}
+            </span>
+          </button>
+          <div className="saving-details">
+            <strong>{goal.name}</strong>
+            <span>
+              {starText(format(have, currency))} / {starText(format(goal.points, currency))}
+            </span>
+          </div>
+          {goals.length > 1 && (
+            <button type="button" className="saving-change" onClick={() => setChoosing(true)}>
+              <img src={pipIconUrl('rewards')} alt="" />
+              Change
+            </button>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 // Card-back version of the rewards bar: the nearest prizes on one short line.
@@ -4049,13 +4139,6 @@ export default function App() {
   }
   function bonusSection(visible: Child[]) {
     if (!data) return null;
-    const available = bonuses.filter(
-      (c) =>
-        c.bonus_ready !== false &&
-        c.scheduled_today !== false &&
-        c.status !== 'approved' &&
-        c.status !== 'pending',
-    ).length;
     return (
       <div className="pip-motion-anchor bonus-motion-anchor">
         <section className="panel bonus-opportunities-panel">
@@ -4072,81 +4155,50 @@ export default function App() {
                   <img className="pip-star" src={pipIconUrl('star')} alt="" /> Earn Extra Stars
                 </AnimatedButton>
               </h2>
-              {!isParent && (
-                <p className="bonus-toggle-status">
-                  {available
-                    ? available + ' ready to claim'
-                    : bonuses.length
-                      ? 'See your bonus opportunities'
-                      : 'No bonuses yet'}
-                </p>
-              )}
             </div>
             <SpeakButton
               compact
               label="Read bonus opportunities"
-              text={
-                isParent
-                  ? 'Add bonus chores or completion bonuses.'
-                  : bonuses.length
-                    ? 'Bonus chores! Tap one to hear it.'
-                    : 'No bonus chores right now.'
-              }
+              text="Add bonus chores or completion bonuses."
             />
           </div>
-          {isParent && (
-            <AnimatedButton
-              aria-haspopup="dialog"
-              className="add-item"
-              disabled={busy || !data.children.length}
-              onClick={() => {
-                setBonusOpen(true);
-                setEditingChore(null);
-                setAdding('bonus');
-              }}
-            >
-              ＋ Add bonus
-            </AnimatedButton>
-          )}
+          <AnimatedButton
+            aria-haspopup="dialog"
+            className="add-item"
+            disabled={busy || !data.children.length}
+            onClick={() => {
+              setBonusOpen(true);
+              setEditingChore(null);
+              setAdding('bonus');
+            }}
+          >
+            ＋ Add bonus
+          </AnimatedButton>
           <div id="bonus-opportunity-content" hidden={!bonusOpen} className="bonus-expand-content">
-            {bonusOpen &&
-              (isParent ? (
-                <>
-                  {visible.map((kid) => {
-                    const items = familyBonuses.filter((c) => c.child_id === kid.id);
-                    return (
-                      <section className="child-chore-group bonus-child-group" key={kid.id}>
-                        <h3>
-                          <span className="child-group-avatar" aria-hidden="true">
-                            {kid.emoji}
-                          </span>
-                          {kid.display_name}
-                        </h3>
-                        {items.length ? taskGrid(items, kid) : <p>No bonus opportunities yet.</p>}
-                      </section>
-                    );
-                  })}
-                  {!familyBonuses.length && (
-                    <p className="bonus-hint">
-                      Ideas: help with laundry, help a sibling, finish all daily chores, or a
-                      seven-day chore streak. Add a bonus to make it available to your children.
-                    </p>
-                  )}
-                </>
-              ) : bonuses.length ? (
-                taskGrid(bonuses)
-              ) : (
-                <div className="bonus-empty">
-                  <span aria-hidden="true">✨</span>
-                  <strong>No bonus opportunities yet</strong>
-                  <p>Check back when your parent adds one.</p>
-                  <SpeakButton
-                    compact
-                    label="Read bonus message"
-                    text="No bonus chores right now."
-                  />
-                </div>
-              ))}
+            {bonusOpen && (
+              <>
+                {visible.map((kid) => {
+                  const items = familyBonuses.filter((c) => c.child_id === kid.id);
+                  return (
+                    <section className="child-chore-group bonus-child-group" key={kid.id}>
+                      <h3>
+                        <span className="child-group-avatar" aria-hidden="true">
+                          {kid.emoji}
+                        </span>
+                        {kid.display_name}
+                      </h3>
+                      {items.length ? taskGrid(items, kid) : <p>No bonus opportunities yet.</p>}
+                    </section>
+                  );
+                })}
+                {!familyBonuses.length && (
+                  <p className="bonus-hint">
+                    Ideas: help with laundry, help a sibling, finish all daily chores, or a
+                    seven-day chore streak. Add a bonus to make it available to your children.
+                  </p>
+                )}
+              </>
+            )}
           </div>
         </section>
       </div>
@@ -4770,9 +4822,21 @@ export default function App() {
                       <RewardBar goals={goals} balance={data.balance} currency={currency} />
                     </section>
                   )}
+                  {goals.length > 0 && (
+                    <SavingFor
+                      key={child?.id}
+                      goals={goals}
+                      savedId={child?.saving_for_goal_id}
+                      balance={data.balance}
+                      currency={currency}
+                      busy={busy}
+                      speech={(g) => goalSpeech(g, currency, data.balance)}
+                      onPick={(id) => mutate('/saving-for', { id })}
+                    />
+                  )}
                 </>
               )}
-              {bonusSection(homeChildren)}
+              {isParent && bonusSection(homeChildren)}
             </>
           )}
         </>
@@ -4801,6 +4865,22 @@ export default function App() {
               />
             </section>
           )}
+          {!isParent && bonuses.length > 0 && (
+            <AnimatedButton
+              type="button"
+              className="add-item bonus-toggle-action bonus-jump"
+              onClick={() => {
+                void speak('Bonus chores! Tap one to hear it.');
+                document.getElementById('extra-stars')?.scrollIntoView({
+                  behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'auto'
+                    : 'smooth',
+                });
+              }}
+            >
+              <img className="pip-star" src={pipIconUrl('star')} alt="" /> Extra Stars
+            </AnimatedButton>
+          )}
           {isParent && (
             <div className="panel chore-view-tabs chore-switch" role="group" aria-label="Chore views">
               <button
@@ -4824,6 +4904,22 @@ export default function App() {
             : choreSections(
                 data.children,
               )}
+          {isParent && choreView === 'cards' && bonusSection(data.children)}
+          {!isParent && bonuses.length > 0 && (
+            <section id="extra-stars" className="panel bonus-opportunities-panel">
+              <div className="bonus-heading">
+                <h2>
+                  <img className="pip-star" src={pipIconUrl('star')} alt="" /> Extra Stars
+                </h2>
+                <SpeakButton
+                  compact
+                  label="Read bonus opportunities"
+                  text="Bonus chores! Tap one to hear it."
+                />
+              </div>
+              {taskGrid(bonuses)}
+            </section>
+          )}
         </>
       )}
       {data && page === 'Rewards' && (
