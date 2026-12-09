@@ -4924,6 +4924,15 @@ body *:not(.pip-header h1):not(.pip-header h1 *) {
   font-weight: 800;
   font-synthesis: weight;
 }
+/* On phones the title and count are smaller, so each stays on one line */
+@media (max-width: 550px) {
+  .experiment-3d .progress-card.kid-bar-card:not(.reward-bar-card) > div > strong {
+    font-size: calc(20px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Today's progress title on phones */
+  }
+  .experiment-3d .progress-card.kid-bar-card:not(.reward-bar-card) > div > span {
+    font-size: calc(17px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Today's progress chore count on phones */
+  }
+}
 /* Collapsible Child sound settings */
 .experiment-3d .settings-section.is-collapsed > :not(.settings-child-heading) {
   display: none;

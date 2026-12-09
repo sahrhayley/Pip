@@ -12,6 +12,7 @@ Versions up to 0.4.0 were labeled after the fact, using the commit history.
 - On phones, a child's chore and bonus cards are now the same height as reward cards
 - Bigger prize icons on the rewards bars; tapping one says the reward's name
 - Bigger cost and "to go" amounts on the back of reward cards
+- Smaller "Today's progress" text on phones so it stays on one line
 
 ## [0.4.0] - 2026-12-08
 
