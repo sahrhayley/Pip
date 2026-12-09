@@ -5857,3 +5857,57 @@ img.chore-reward-star {
     margin-top: 6px;
   }
 }
+
+/* Phones only: compact kid cards on the parent Home screen */
+@media (max-width: 550px) {
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-list {
+    gap: 14px;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-card {
+    padding: 10px 12px;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-avatar {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+    font-size: calc(25px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Parent kid card emoji on phones */
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-values.hero-stats {
+    margin: 8px 0 0;
+    padding-bottom: 8px;
+  }
+  /* Icon beside the label, number underneath */
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-values > div.stat-card {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-content: center;
+    align-items: center;
+    justify-items: center;
+    column-gap: 6px;
+    row-gap: 2px;
+    padding: 8px 4px;
+    border-radius: 18px;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-values > div.stat-card .card-icon {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-values > div.stat-card > :is(.balance-metric-amount, .card-star-row, .card-unit) {
+    grid-column: 1 / -1;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-values > div.stat-card .balance-metric-label {
+    font-size: calc(19px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Parent kid card labels on phones */
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-values > div.stat-card .balance-metric-amount {
+    font-size: calc(30px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Parent kid card numbers on phones */
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-values > div.stat-card .card-unit {
+    font-size: calc(14px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Parent kid card small text on phones */
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero .family-balance-card .family-lifetime {
+    margin: 0;
+    font-size: calc(15px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Parent kid card lifetime on phones */
+  }
+}
