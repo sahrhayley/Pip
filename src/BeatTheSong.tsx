@@ -53,25 +53,34 @@ function SongIcon({ name }: { name: string }) {
   return url ? <img className="beat-icon" src={url} alt="" draggable={false} /> : null;
 }
 
-type BeatChore = { id: string; name: string; icon: string | null; color: string };
+type BeatChore = { id: string; name: string; icon: string | null };
 
+/** The button on the back of a chore card. */
+export function BeatSongButton({ disabled, onClick }: { disabled?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="chore-song-button" disabled={disabled} onClick={onClick}>
+      <SongIcon name="beat-song" />
+      Beat the song
+    </button>
+  );
+}
+
+/** Full screen song timer for one chore: pick a song, then race the rainbow ring. */
 export default function BeatTheSong<T extends BeatChore>({
-  chores,
+  chore,
   busy,
   colors,
   speaker,
-  reward,
   onDone,
+  onClose,
 }: {
-  chores: T[];
+  chore: T;
   busy: boolean;
   colors: { primary: string; bg: string };
   speaker: (text: string, label: string) => ReactNode;
-  reward: (chore: T) => ReactNode;
   onDone: (chore: T) => Promise<void>;
+  onClose: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [chore, setChore] = useState<T | null>(null);
   const [song, setSong] = useState<Song | null>(null);
   const [left, setLeft] = useState(DOTS);
   const [playing, setPlaying] = useState(false);
@@ -81,11 +90,7 @@ export default function BeatTheSong<T extends BeatChore>({
   function close() {
     audio.current?.pause();
     stopSpeaking();
-    setOpen(false);
-    setChore(null);
-    setSong(null);
-    setPlaying(false);
-    setEnded(false);
+    onClose();
   }
   function play() {
     // A blocked or failed start leaves the Play button showing, so a tap can retry.
@@ -110,20 +115,18 @@ export default function BeatTheSong<T extends BeatChore>({
     play();
   }
   async function finish() {
-    if (!chore) return;
     audio.current?.pause();
     await onDone(chore);
     close();
   }
 
   useEffect(() => {
-    if (!open) return;
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close();
     };
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
-  }, [open]);
+  }, []);
 
   // Keep the screen awake during a song, where the browser allows it (HTTPS only).
   useEffect(() => {
@@ -149,125 +152,94 @@ export default function BeatTheSong<T extends BeatChore>({
     };
   }, [playing]);
 
-  const art = (item: T) => <PipIcon value={item.icon || '⭐'} />;
-  const heading = ended ? 'Keep going!' : left <= 4 ? 'Almost there!' : chore?.name;
+  const art = <PipIcon value={chore.icon || '⭐'} />;
+  const heading = ended ? 'Keep going!' : left <= 4 ? 'Almost there!' : chore.name;
 
-  return (
-    <>
-      {chores.length > 0 && (
-        <button type="button" className="beat-start" disabled={busy} onClick={() => setOpen(true)}>
-          <SongIcon name="beat-song" />
-          Beat the song
+  return createPortal(
+    <div
+      className="beat-screen"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Beat the song"
+      style={{ '--pip-primary': colors.primary, '--pip-bg': colors.bg } as CSSProperties}
+    >
+      <audio
+        ref={audio}
+        preload="none"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onTimeUpdate={(event) => {
+          if (!song) return;
+          const share = 1 - event.currentTarget.currentTime / song.seconds;
+          setLeft(Math.max(0, Math.min(DOTS, Math.ceil(share * DOTS))));
+        }}
+        onEnded={() => {
+          setLeft(0);
+          setEnded(true);
+        }}
+      />
+      <div className="beat-content">
+        <button type="button" className="beat-close" aria-label="Close" onClick={close}>
+          ×
         </button>
-      )}
-      {open &&
-        createPortal(
-          <div
-            className="beat-screen"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Beat the song"
-            style={{ '--pip-primary': colors.primary, '--pip-bg': colors.bg } as CSSProperties}
-          >
-            <audio
-              ref={audio}
-              preload="none"
-              onPlay={() => setPlaying(true)}
-              onPause={() => setPlaying(false)}
-              onTimeUpdate={(event) => {
-                if (!song) return;
-                const share = 1 - event.currentTarget.currentTime / song.seconds;
-                setLeft(Math.max(0, Math.min(DOTS, Math.ceil(share * DOTS))));
-              }}
-              onEnded={() => {
-                setLeft(0);
-                setEnded(true);
-              }}
-            />
-            <div className="beat-content">
-              <button type="button" className="beat-close" aria-label="Close" onClick={close}>
-                ×
+        {!song ? (
+          <>
+            <div className="beat-picture">{art}</div>
+            <h2>Pick a song</h2>
+            {speaker('Pick a song. Short, medium, or long.', 'Read song choices aloud')}
+            {songs.map((item) => (
+              <button
+                type="button"
+                className="beat-song"
+                key={item.id}
+                style={{ '--beat-color': item.color } as CSSProperties}
+                onClick={() => start(item)}
+              >
+                <SongIcon name={'song-' + item.id} />
+                <span>
+                  {item.label}
+                  <small>{item.time}</small>
+                </span>
               </button>
-              {!chore ? (
-                <>
-                  <h2>Pick a chore</h2>
-                  <div className="beat-chores">
-                    {chores.map((item) => (
-                      <div
-                        className="beat-card"
-                        key={item.id}
-                        style={{ '--beat-color': item.color } as CSSProperties}
-                      >
-                        <button type="button" onClick={() => setChore(item)}>
-                          <span className="beat-card-art">{art(item)}</span>
-                          <strong>{item.name}</strong>
-                          {reward(item)}
-                        </button>
-                        {speaker(item.name + '.', 'Read ' + item.name + ' aloud')}
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : !song ? (
-                <>
-                  <div className="beat-picture">{art(chore)}</div>
-                  <h2>Pick a song</h2>
-                  {speaker('Pick a song. Short, medium, or long.', 'Read song choices aloud')}
-                  {songs.map((item) => (
-                    <button
-                      type="button"
-                      className="beat-song"
-                      key={item.id}
-                      style={{ '--beat-color': item.color } as CSSProperties}
-                      onClick={() => start(item)}
-                    >
-                      <SongIcon name={'song-' + item.id} />
-                      <span>
-                        {item.label}
-                        <small>{item.time}</small>
-                      </span>
-                    </button>
-                  ))}
-                </>
-              ) : (
-                <>
-                  <div className="beat-ring" role="img" aria-label={`${left} of ${DOTS} left`}>
-                    {dots.map((style, i) => (
-                      <i key={i} className={i < left ? undefined : 'is-gone'} style={style} />
-                    ))}
-                    <span className="beat-ring-art">{art(chore)}</span>
-                  </div>
-                  <h2 aria-live="polite">{heading}</h2>
-                  {!ended && (
-                    <button
-                      type="button"
-                      className="beat-pause"
-                      aria-label={playing ? 'Pause' : 'Play'}
-                      onClick={() => (playing ? audio.current?.pause() : play())}
-                    >
-                      {pipIconUrl(playing ? 'song-pause' : 'song-play') ? (
-                        <SongIcon name={playing ? 'song-pause' : 'song-play'} />
-                      ) : playing ? (
-                        'Pause'
-                      ) : (
-                        'Play'
-                      )}
-                    </button>
-                  )}
-                  <button type="button" className="beat-done" disabled={busy} onClick={finish}>
-                    I did it!
-                  </button>
-                  {ended && (
-                    <button type="button" className="beat-again" onClick={replay}>
-                      Play again
-                    </button>
-                  )}
-                </>
-              )}
+            ))}
+          </>
+        ) : (
+          <>
+            <div className="beat-ring" role="img" aria-label={`${left} of ${DOTS} left`}>
+              {dots.map((style, i) => (
+                <i key={i} className={i < left ? undefined : 'is-gone'} style={style} />
+              ))}
+              <span className="beat-ring-art">{art}</span>
             </div>
-          </div>,
-          document.body,
+            <h2 aria-live="polite">{heading}</h2>
+            {!ended && (
+              <button
+                type="button"
+                className="beat-pause"
+                aria-label={playing ? 'Pause' : 'Play'}
+                onClick={() => (playing ? audio.current?.pause() : play())}
+              >
+                {pipIconUrl(playing ? 'song-pause' : 'song-play') ? (
+                  <SongIcon name={playing ? 'song-pause' : 'song-play'} />
+                ) : playing ? (
+                  'Pause'
+                ) : (
+                  'Play'
+                )}
+              </button>
+            )}
+            <button type="button" className="beat-done" disabled={busy} onClick={finish}>
+              I did it!
+            </button>
+            {ended && (
+              <button type="button" className="beat-again" onClick={replay}>
+                Play again
+              </button>
+            )}
+          </>
         )}
-    </>
+      </div>
+    </div>,
+    document.body,
   );
 }

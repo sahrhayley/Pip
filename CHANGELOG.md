@@ -6,7 +6,10 @@ Versions up to 0.4.0 were labeled after the fact, using the commit history.
 ## [Unreleased]
 
 ### Added
-- Beat the Song: on the child Chores tab, pick a chore and a 1, 2 or 5 minute song, then finish before the rainbow ring runs out
+- Beat the Song: on the back of a child's chore or extra-task card, pick a 1, 2 or 5 minute song, then finish before the rainbow ring runs out
+
+### Changed
+- On phones, a child's chore and bonus cards are now the same height as reward cards
 
 ## [0.4.0] - 2026-12-08
 

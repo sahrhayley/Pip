@@ -5245,6 +5245,7 @@ img.chore-reward-star {
   color: #fff;
   font-size: calc(21px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Chore Done button */
   font-weight: 900;
+  line-height: 1.1; /* "Claim bonus" wraps without making the button taller */
   opacity: 1;
   transition: background 0.25s, transform 0.1s;
 }
@@ -5254,6 +5255,32 @@ img.chore-reward-star {
 }
 .experiment-3d .illustrated-chore-card .chore-flip-actions > button.chore-done-button:not(:disabled):active {
   transform: translateY(4px);
+}
+/* Beat the song: sits above Done on a child's card, same size. */
+.experiment-3d .illustrated-chore-card .chore-flip-actions > button.chore-song-button:not(.pip-action-button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 62px;
+  margin-bottom: 4px; /* room for its own bottom edge above Done */
+  padding: 8px;
+  border: 0;
+  border-radius: 99px;
+  background: #ffd43b;
+  box-shadow: 0 5px 0 #b58a00, inset 0 2px 3px #ffffff66;
+  color: #272339;
+  font-size: calc(21px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Chore card Beat the song button */
+  font-weight: 900;
+  line-height: 1.1;
+}
+.experiment-3d .illustrated-chore-card .chore-flip-actions > button.chore-song-button:not(:disabled):active {
+  transform: translateY(4px);
+}
+.chore-song-button > .beat-icon {
+  width: 34px;
+  height: 34px;
 }
 .chore-done-button > svg {
   flex-shrink: 0;
@@ -5486,20 +5513,30 @@ img.chore-reward-star {
   height: 34px;
 }
 
-/* Shorter reward cards on a child's phone */
+/* Shorter cards on a child's phone: chores, bonuses and rewards are all one size. */
 @media (max-width: 550px) {
-  .experiment-3d[data-dashboard='child'] .illustrated-chore-card.illustrated-reward {
+  .experiment-3d[data-dashboard='child'] .illustrated-chore-card {
     --chore-height: 290px;
+  }
+  .experiment-3d[data-dashboard='child'] .chore-card-shell.illustrated-chore-card .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
+    grid-template-rows: 86px minmax(0, 1fr) 44px 46px; /* picture, name, stars, speaker */
   }
   .experiment-3d[data-dashboard='child'] .chore-card-shell.illustrated-chore-card.illustrated-reward .chore-flip-front > .chore-card-toggle:not(.pip-action-button) {
     grid-template-rows: 70px minmax(0, 1fr) 44px 14px 46px;
     padding-top: 34px;
   }
+  .experiment-3d[data-dashboard='child'] .illustrated-chore-card .chore-flip-front .task-icon {
+    font-size: calc(72px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Chore card picture on phones */
+  }
   .experiment-3d[data-dashboard='child'] .illustrated-chore-card.illustrated-reward .chore-flip-front .task-icon {
     font-size: calc(60px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Reward card picture on phones */
   }
-  .experiment-3d[data-dashboard='child'] .illustrated-chore-card.illustrated-reward .chore-flip-top .chore-back-title {
-    height: 52px;
+  .experiment-3d[data-dashboard='child'] .illustrated-chore-card .chore-flip-top .chore-back-title {
+    height: 48px;
+  }
+  .experiment-3d[data-dashboard='child'] .illustrated-chore-card .chore-flip-back > .chore-flip-surface:not(.pip-action-button) {
+    padding-top: 8px;
+    gap: 2px;
   }
 }
 
