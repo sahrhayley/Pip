@@ -6016,3 +6016,37 @@ img.chore-reward-star {
     line-height: 1.2;
   }
 }
+
+/* Parent Rewards page: same heading as Chores, and each child's stars pinned right. */
+.experiment-3d .task-section > .rewards-title {
+  margin-top: 0;
+  padding-top: 0;
+}
+.reward-child-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.child-chore-group .reward-child-heading > h3 {
+  margin: 0;
+  font-size: calc(25px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-chores)); /* TEXT SIZE: Reward child name */
+}
+.reward-child-heading > .goal-intro {
+  margin: 0 0 0 auto;
+  line-height: 1.5;
+}
+/* Keeps "All children's rewards" on one line on larger phones. */
+@media (min-width: 385px) and (max-width: 480px) {
+  .rewards-title > .chore-page-heading {
+    gap: 4px;
+  }
+  .rewards-title > .chore-page-heading > h2 {
+    white-space: nowrap;
+  }
+  .rewards-title .chore-page-heading .pip-action-content {
+    padding: 9px 3px;
+  }
+}

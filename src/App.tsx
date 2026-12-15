@@ -4949,20 +4949,22 @@ export default function App() {
       )}
       {data && page === 'Rewards' && (
         <section className={'task-section' + (isParent ? '' : ' my-rewards-section')}>
-          <h2>
-            {isParent
-              ? 'All children’s rewards'
-              : 'My rewards'}
-          </h2>
-          {isParent && (
-            <AnimatedButton
-              aria-haspopup="dialog"
-              className="add-item"
-              disabled={!data.children.length || busy}
-              onClick={() => setAdding('goal')}
-            >
-              ＋ Add reward
-            </AnimatedButton>
+          {isParent ? (
+            <div className="task-section personal-chore-section rewards-title">
+              <div className="chore-page-heading">
+                <h2>All children’s rewards</h2>
+                <AnimatedButton
+                  aria-haspopup="dialog"
+                  className="add-item"
+                  disabled={!data.children.length || busy}
+                  onClick={() => setAdding('goal')}
+                >
+                  ＋ Add reward
+                </AnimatedButton>
+              </div>
+            </div>
+          ) : (
+            <h2>My rewards</h2>
           )}
           {isParent ? (
             rewardChildren.map((c) => {
@@ -4970,13 +4972,15 @@ export default function App() {
                 balance = homeBalances.find((x) => x.child_id === c.id)?.balance || 0;
               return (
                 <section className="child-chore-group reward-child-group" key={c.id}>
-                  <h3>
-                    <span className="child-group-avatar" aria-hidden="true">
-                      {c.emoji || '🌱'}
-                    </span>
-                    {c.display_name}
-                  </h3>
-                  <p className="goal-intro">Available: {starText(format(balance, cur))}</p>
+                  <div className="reward-child-heading">
+                    <h3>
+                      <span className="child-group-avatar" aria-hidden="true">
+                        {c.emoji || '🌱'}
+                      </span>
+                      {c.display_name}
+                    </h3>
+                    <p className="goal-intro">Available: {starText(format(balance, cur))}</p>
+                  </div>
                   {rewardGrid(
                     (data.familyGoals || []).filter((g) => g.child_id === c.id),
                     balance,
