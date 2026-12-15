@@ -4233,7 +4233,7 @@ export default function App() {
   function rewardGrid(items: Item[], balance: number, cur?: Currency, targetId?: string) {
     return items.length ? (
       <div className="task-grid chore-grid reward-grid">
-        {items.map((g) => {
+        {[...items].sort((x, y) => x.points - y.points).map((g) => {
           const ready = balance >= g.points && !g.reward_pending,
             cost = format(g.points, cur),
             progress = Math.max(0, Math.min(balance, g.points));
