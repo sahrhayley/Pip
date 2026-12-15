@@ -3609,7 +3609,7 @@ export default function App() {
       <p className="chore-empty">Add a child to assign chores.</p>
     );
   }
-  function choreSections(visible: Child[]) {
+  function choreSections(visible: Child[], part: 'main' | 'done' = 'main') {
     const openPersonal = personalChores.filter((c) => !inDone(c)),
       completedPersonal = personalChores.filter((c) => inDone(c));
     const openShared = sharedChores.filter((c) => !inDone(c)),
@@ -3623,6 +3623,40 @@ export default function App() {
       : completedPersonal.length;
     const completedFamilyCount = isParent ? completedRules.length : completedShared.length;
     const completedCount = completedIndividualCount + completedFamilyCount;
+    const DoneBox = isParent ? 'section' : 'details';
+    const DoneHeading = isParent ? 'div' : 'summary';
+    const doneSection = completedCount > 0 && (
+          <div
+            className={
+              isParent ? 'pip-motion-anchor chore-group-motion-anchor' : 'child-completed-wrap'
+            }
+          >
+            <DoneBox className="task-section completed-chore-section" aria-label="Done">
+              <DoneHeading className="completed-chore-heading">
+                <h2>
+                  <span aria-hidden="true">✓ </span>Done
+                </h2>
+                <span>{completedCount} done</span>
+              </DoneHeading>
+              {completedIndividualCount > 0 &&
+                (isParent ? (
+                  individualChoreGroups(visible, true)
+                ) : (
+                  <>
+                    <h3>Your chores</h3>
+                    {taskGrid(completedPersonal)}
+                  </>
+                ))}
+              {completedFamilyCount > 0 && (
+                <div className="completed-family-chores">
+                  <h3>Family chores</h3>
+                  {isParent ? familyChoreGrid(completedRules) : taskGrid(completedShared)}
+                </div>
+              )}
+            </DoneBox>
+          </div>
+    );
+    if (part === 'done') return doneSection;
     return (
       <>
         <section className="task-section personal-chore-section">
@@ -3687,37 +3721,7 @@ export default function App() {
             </p>
           )}
         </section>
-        {completedCount > 0 && (
-          <div
-            className={
-              isParent ? 'pip-motion-anchor chore-group-motion-anchor' : 'child-completed-wrap'
-            }
-          >
-            <section className="task-section completed-chore-section" aria-label="Done">
-              <div className="completed-chore-heading">
-                <h2>
-                  <span aria-hidden="true">✓ </span>Done
-                </h2>
-                <span>{completedCount} done</span>
-              </div>
-              {completedIndividualCount > 0 &&
-                (isParent ? (
-                  individualChoreGroups(visible, true)
-                ) : (
-                  <>
-                    <h3>Your chores</h3>
-                    {taskGrid(completedPersonal)}
-                  </>
-                ))}
-              {completedFamilyCount > 0 && (
-                <div className="completed-family-chores">
-                  <h3>Family chores</h3>
-                  {isParent ? familyChoreGrid(completedRules) : taskGrid(completedShared)}
-                </div>
-              )}
-            </section>
-          </div>
-        )}
+        {isParent && doneSection}
       </>
     );
   }
@@ -5065,6 +5069,7 @@ export default function App() {
               {taskGrid(bonuses)}
             </section>
           )}
+          {!isParent && choreSections(data.children, 'done')}
         </>
       )}
       {data && page === 'Rewards' && (
