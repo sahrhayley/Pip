@@ -450,7 +450,7 @@ function SavingFor({
           <div className="saving-details">
             <strong>{goal.name}</strong>
             <span>
-              {starText(format(have, currency))} / {starText(format(goal.points, currency))}
+              {isStarCurrency(currency) ? have.toLocaleString() : format(have, currency)}/{starText(format(goal.points, currency))}
             </span>
           </div>
           {goals.length > 1 && (
