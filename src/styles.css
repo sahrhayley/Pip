@@ -6175,3 +6175,25 @@ img.chore-reward-star {
   height: calc(100% - 16px);
   aspect-ratio: 1;
 }
+
+/* Children's Done list starts closed so finished chores aren't tapped by accident. */
+details.completed-chore-section > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 56px;
+  margin: 0;
+}
+details.completed-chore-section > summary::-webkit-details-marker {
+  display: none;
+}
+details.completed-chore-section > summary::after {
+  content: '▼';
+  font-size: 22px;
+}
+details.completed-chore-section[open] > summary::after {
+  content: '▲';
+}
+details.completed-chore-section:not([open]) > summary {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
