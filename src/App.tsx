@@ -4182,11 +4182,6 @@ export default function App() {
                 </AnimatedButton>
               </h2>
             </div>
-            <SpeakButton
-              compact
-              label="Read bonus opportunities"
-              text="Add bonus chores or completion bonuses."
-            />
           </div>
           <AnimatedButton
             aria-haspopup="dialog"
@@ -4200,6 +4195,11 @@ export default function App() {
           >
             ＋ Add bonus
           </AnimatedButton>
+          <SpeakButton
+            compact
+            label="Read bonus opportunities"
+            text="Add bonus chores or completion bonuses."
+          />
           <div id="bonus-opportunity-content" hidden={!bonusOpen} className="bonus-expand-content">
             {bonusOpen && (
               <>
