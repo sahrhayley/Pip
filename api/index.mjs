@@ -9,6 +9,10 @@ if (!process.env.DATABASE_URL || !process.env.APP_ORIGIN)
 const app = express();
 // Vercel sits in front of the app, so read each visitor's real address for login limits.
 app.set('trust proxy', 1);
+// The hosted copy takes no new families.
+app.post('/api/register', (_, res) =>
+  res.status(403).json({ error: 'Sign-ups are closed.' }),
+);
 app.use(
   '/api',
   createApi({
