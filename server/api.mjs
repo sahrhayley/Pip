@@ -477,6 +477,23 @@ export function createApi(options = {}) {
       res.json({ ok: true });
     }),
   );
+  // Star counts for the shared tablet's face screen, where nobody is signed in yet.
+  // Only answers for login codes the caller already has, and only with the balance.
+  app.post(
+    '/tablet-balances',
+    wrap(async (req, res) => {
+      const logins = Array.isArray(req.body.logins) ? req.body.logins : [];
+      if (!logins.length || logins.length > 12) fail(400, 'Choose up to 12 children.');
+      if (!(await rate(pool, 'tablet:' + req.ip, 200)))
+        fail(429, 'Too many attempts. Try again in 15 minutes.');
+      const balances = await many(
+        pool,
+        'SELECT c.login,coalesce(rb.balance,0)::text balance,cur.name,cur.symbol,cur.kind,cur.minor_units FROM pip_credentials c JOIN children ch ON ch.id=c.child_id AND ch.active JOIN child_settings cs ON cs.child_id=ch.id JOIN currencies cur ON cur.id=cs.currency_id LEFT JOIN reward_balances rb ON rb.family_id=ch.family_id AND rb.child_id=ch.id AND rb.currency_id=cs.currency_id WHERE c.login=ANY($1)',
+        [logins.map((x) => str(x, 64).toLowerCase())],
+      );
+      res.json({ balances: balances.map((x) => ({ ...x, balance: Number(x.balance) })) });
+    }),
+  );
   app.post(
     '/logout',
     wrap(async (req, res) => {

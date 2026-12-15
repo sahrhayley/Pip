@@ -1,0 +1,226 @@
+/* Shared tablet: face picker, "All done" button and the "Still there?" screen. */
+.tablet-panel {
+  text-align: center;
+}
+.tablet-faces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 18px;
+}
+.tablet-faces button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 150px;
+  padding: 20px 16px;
+  border: 4px solid var(--face);
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 7px 0 var(--face);
+  font-size: 24px;
+  font-weight: 800;
+  color: #34304a;
+}
+.tablet-face {
+  display: grid;
+  place-items: center;
+  font-size: 76px;
+  line-height: 1.2;
+}
+.tablet-face img {
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+}
+.tablet-panel > .tablet-face {
+  justify-content: center;
+}
+.tablet-back {
+  float: left;
+  min-width: 56px;
+  min-height: 56px;
+  border-radius: 18px;
+  background: var(--pip-bg);
+  font-size: 30px;
+}
+.tablet-problem {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  font-size: 22px;
+  font-weight: 800;
+}
+.tablet-problem span {
+  font-size: 56px;
+}
+.tablet-grownup {
+  display: block;
+  margin: 28px 0 0 auto;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #fff;
+  color: #716d85;
+  font-weight: 700;
+}
+.tablet-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 14px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--pip-primary) 40%, transparent);
+  color: var(--pip-primary);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.tablet-done .tablet-face {
+  font-size: 26px;
+}
+.tablet-done .tablet-face img {
+  width: 30px;
+  height: 30px;
+}
+.tablet-idle {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  background: rgb(52 48 74 / 0.75);
+}
+.tablet-idle button {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 32px 40px;
+  border-radius: 36px;
+  background: #fff;
+  color: #34304a;
+  font-size: 30px;
+  font-weight: 800;
+}
+.tablet-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 190px;
+  height: 190px;
+}
+.tablet-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(#ef1c1c, #ff7a12, #ffdc00, #32b45a, #1253e6, #ef1c1c);
+  /* A ring that empties over the 15 seconds before signing out. */
+  mask:
+    conic-gradient(#000 var(--left), transparent 0),
+    radial-gradient(closest-side, transparent 80%, #000 81%);
+  mask-composite: intersect;
+  animation: tablet-ring 15s linear forwards;
+}
+@property --left {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+@keyframes tablet-ring {
+  to {
+    --left: 0deg;
+  }
+}
+
+/* "Who's playing?" fills the whole screen, in either orientation. */
+.pip-shell.login-shell.tablet-home {
+  display: flex;
+  flex-direction: column;
+  max-width: 1200px;
+  min-height: 100dvh;
+  padding-bottom: 20px;
+}
+.tablet-home .tablet-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.tablet-home h2 {
+  font-size: clamp(32px, 6vmin, 68px);
+}
+.tablet-home .tablet-faces {
+  flex: 1;
+  align-self: stretch;
+  align-items: stretch;
+  gap: 4vmin;
+  margin: 4vmin 0 2vmin;
+}
+.tablet-home .tablet-faces button {
+  flex: 1 1 260px;
+  align-content: center;
+  border-width: 6px;
+  border-radius: 44px;
+  font-size: clamp(28px, 5.5vmin, 60px);
+}
+.tablet-home .tablet-faces .tablet-face {
+  font-size: clamp(90px, 24vmin, 250px);
+}
+.tablet-home .tablet-faces .tablet-face img {
+  width: 1.1em;
+  height: 1.1em;
+}
+.tablet-home .tablet-panel > .tablet-face {
+  font-size: clamp(76px, 13vmin, 150px);
+}
+.tablet-home .picture-picker {
+  width: 100%;
+  max-width: 640px;
+}
+.tablet-home .picture-picker .emoji-grid button {
+  min-height: clamp(64px, 11vmin, 120px);
+  font-size: clamp(36px, 7vmin, 72px);
+}
+.tablet-home .tablet-back {
+  align-self: flex-start;
+}
+.tablet-home .tablet-grownup {
+  margin-top: 16px;
+}
+
+.tablet-home .tablet-balance {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  font-size: 1.15em;
+}
+.tablet-home .tablet-balance img {
+  width: 1.2em;
+  height: 1.2em;
+}
+/* Sideways tablet: wider picture grid so the password fits without scrolling. */
+@media (orientation: landscape) and (min-width: 900px) {
+  .tablet-home .picture-picker {
+    max-width: 980px;
+  }
+  .tablet-home .picture-picker .emoji-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .tablet-home .tablet-faces .tablet-face {
+    font-size: clamp(90px, 21vmin, 220px);
+  }
+  .tablet-home .tablet-panel > .tablet-face {
+    font-size: 72px;
+  }
+  .tablet-home.pip-shell {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+  .tablet-home .tablet-grownup {
+    margin-top: 10px;
+  }
+}

@@ -57,6 +57,7 @@ export async function generatePipVoice(text) {
   return Buffer.from(await audio.toBlob().arrayBuffer());
 }
 export const publicSpeech = new Set([
+  'Who’s playing? Tap your face.',
   'Tap three pictures in order.',
   'Tap six pictures in order.',
   'Ask a grown-up for your code. Pick three pictures, then pick them again.',

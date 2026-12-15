@@ -10,6 +10,8 @@ import {
 } from 'react';
 import BreakReturnConfetti from './BreakReturnConfetti';
 import BeatTheSong, { BeatSongButton } from './BeatTheSong';
+import { IdleSignOut, WhosPlaying } from './SharedTablet';
+import { saveTabletKids, tabletKids, type TabletKid } from './shared-tablet';
 import AnimatedButton from './AnimatedButton';
 import ThemedSelect from './ThemedSelect';
 import pipLogoShading from './fonts/Pip-Pillow-logo.svg';
@@ -2383,10 +2385,19 @@ function ChildAccess({
     </div>
   );
 }
-function Login({ onLogin, onForgot }: { onLogin: () => Promise<void>; onForgot: () => void }) {
+function Login({
+  onLogin,
+  onForgot,
+  onBack,
+}: {
+  onLogin: () => Promise<void>;
+  onForgot: () => void;
+  /** Set on a shared tablet, where this is the grown-up screen. */
+  onBack?: () => void;
+}) {
   const [setup, setSetup] = useState(false);
   const [mode, setMode] = useState<'parent' | 'child' | 'register'>(() =>
-    rememberedChildCode() ? 'child' : 'parent',
+    !onBack && rememberedChildCode() ? 'child' : 'parent',
   );
   const [pictureLength, setPictureLength] = useState<3 | 6>(3),
     [remember, setRemember] = useState(() => !!rememberedChildCode());
@@ -2431,6 +2442,11 @@ function Login({ onLogin, onForgot }: { onLogin: () => Promise<void>; onForgot: 
       <header className="pip-header">
         <PipLogo />
       </header>
+      {onBack && (
+        <button type="button" className="text-action" onClick={onBack}>
+          ← Who’s playing?
+        </button>
+      )}
       <section className="hero">
         <h2>Little steps. Big rewards.</h2>
         <p>A place to grow, earn and play.</p>
@@ -2629,6 +2645,13 @@ export default function App() {
     [adding, setAdding] = useState<ItemKind | 'bonus' | null>(null);
   const [bonusOpen, setBonusOpen] = useState(false);
   const [songChore, setSongChore] = useState<Item | null>(null);
+  const [songPlaying, setSongPlaying] = useState(false);
+  const [sharedKids, setSharedKids] = useState<TabletKid[] | null>(tabletKids);
+  const [grownUp, setGrownUp] = useState(false);
+  function updateSharedKids(kids: TabletKid[] | null) {
+    saveTabletKids(kids);
+    setSharedKids(kids);
+  }
   const [editingChore, setEditingChore] = useState<Item | null>(null);
   const [editingReward, setEditingReward] = useState<Item | null>(null);
   const [pastOpen, setPastOpen] = useState(false);
@@ -2693,6 +2716,21 @@ export default function App() {
   ];
   const activeSettings = settingsTabs.some((t) => t.id === settingsTab) ? settingsTab : 'display';
   const current = data?.user || (previewing ? null : user);
+  const onSharedTablet = !!sharedKids && user?.role === 'child';
+  const familyTiles = (): TabletKid[] =>
+    (data?.children || [])
+      .filter((c) => c.login && !c.setup_pending)
+      .map((c) => ({
+        login: c.login!,
+        name: c.display_name,
+        emoji: c.emoji || '🌱',
+        theme: c.theme || 'lavender',
+      }));
+  useEffect(() => {
+    if (!sharedKids || !isParent || !data) return;
+    const next = familyTiles();
+    if (JSON.stringify(next) !== JSON.stringify(sharedKids)) updateSharedKids(next);
+  }, [data, isParent]);
   const [speakerOverride, setSpeakerOverride] = useState<boolean | null>(null);
   const [prize, setPrize] = useState<Item | null>(null);
   const showSpeakers = !isParent || (speakerOverride ?? current?.show_speaker_buttons ?? true);
@@ -3121,6 +3159,31 @@ export default function App() {
       locked.current = false;
       setBusy(false);
       setRevision((x) => x + 1);
+    }
+  }
+  // Shared tablet only: end the kid's turn and go to "Who's playing?".
+  async function leaveTablet() {
+    if (locked.current) return;
+    locked.current = true;
+    stopSpeaking();
+    try {
+      // After "Switch account" a parent is still signed in on this tablet. End that first,
+      // without the child's account header, so it can never be what shows next.
+      if (accountContext) {
+        const response = await fetch('/api/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        if (!response.ok) throw new Error('Cannot connect to Pip. Check the server.');
+      }
+      await request('/logout', {});
+      selectAccountContext('');
+      window.location.reload();
+    } catch (e) {
+      locked.current = false;
+      setError(msg(e));
     }
   }
   async function logout() {
@@ -4578,7 +4641,53 @@ export default function App() {
         }}
       />
     );
-  if (!user) return <Login onLogin={checkSession} onForgot={() => setForgot(true)} />;
+  if (!user && sharedKids && !grownUp)
+    return (
+      <WhosPlaying
+        kids={sharedKids}
+        themes={themes}
+        header={<PipLogo />}
+        speaker={(text) => <SpeakButton compact text={text} />}
+        picker={(value, onChange, length) => (
+          <PicturePicker value={value} onChange={onChange} length={length} />
+        )}
+        loadBalances={async (logins) => {
+          const result = await request<{ balances: (Currency & { login: string; balance: number })[] }>(
+            '/tablet-balances',
+            { logins },
+          );
+          return Object.fromEntries(
+            result.balances.map((x) => [
+              x.login,
+              isStarCurrency(x) ? (
+                <>
+                  <img className="pip-star" src={pipIconUrl('star')} alt="stars" />
+                  {x.balance.toLocaleString()}
+                </>
+              ) : (
+                format(x.balance, x)
+              ),
+            ]),
+          );
+        }}
+        onSignIn={async (login, sequence) => {
+          await request('/login', { role: 'child', login, pictures: sequence });
+          await checkSession();
+        }}
+        onGrownUp={() => setGrownUp(true)}
+      />
+    );
+  if (!user)
+    return (
+      <Login
+        onLogin={async () => {
+          await checkSession();
+          setGrownUp(false);
+        }}
+        onForgot={() => setForgot(true)}
+        onBack={sharedKids ? () => setGrownUp(false) : undefined}
+      />
+    );
   return (
     <main
       className={'pip-shell themed-shell experiment-3d' + (!showSpeakers ? ' hide-read-aloud' : '')}
@@ -4594,6 +4703,15 @@ export default function App() {
       )}
       <header className="pip-header">
         <PipLogo />
+        {onSharedTablet && (
+          <button type="button" className="tablet-done" onClick={() => void leaveTablet()}>
+            <span className="tablet-face" aria-hidden="true">
+              <PipIcon value={current?.emoji || '🌱'} />
+            </span>
+            <span aria-hidden="true">👋</span>
+            All done
+          </button>
+        )}
         {!isParent && (
           <div className="header-read-page">
             <SpeakButton text={pageSpeech()} label={'Read ' + page + ' aloud'} compact />
@@ -5574,6 +5692,23 @@ export default function App() {
                   </section>
                 )}
                 {isParent && (
+                  <section className="panel profile-section settings-section">
+                    <h2>Shared tablet</h2>
+                    <label className="toggle-row">
+                      <input
+                        type="checkbox"
+                        checked={!!sharedKids}
+                        onChange={(e) => updateSharedKids(e.target.checked ? familyTiles() : null)}
+                      />{' '}
+                      This is a shared tablet
+                    </label>
+                    <p>
+                      Kids tap their face to sign in, and are signed out after they walk away. Only
+                      this device changes.
+                    </p>
+                  </section>
+                )}
+                {isParent && (
                   <section className="panel settings-section">
                     <h2>Parents</h2>
                     <ParentAccounts busy={busy} onSave={(path, body) => mutate(path, body)} />
@@ -5600,9 +5735,13 @@ export default function App() {
                   <AnimatedButton
                     className="add-item"
                     disabled={busy}
-                    onClick={() => (previewing ? switchPreview('') : accountContext && !isParent ? void returnToParentAccount() : void logout())}
+                    onClick={() => (previewing ? switchPreview('') : onSharedTablet ? void leaveTablet() : accountContext && !isParent ? void returnToParentAccount() : void logout())}
                   >
-                    {previewing || (accountContext && !isParent) ? 'Back to parent' : 'Sign out / switch account'}
+                    {onSharedTablet
+                      ? 'All done'
+                      : previewing || (accountContext && !isParent)
+                        ? 'Back to parent'
+                        : 'Sign out / switch account'}
                   </AnimatedButton>
                 </section>
               </>
@@ -5827,12 +5966,21 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {onSharedTablet && (
+        <IdleSignOut
+          paused={songPlaying}
+          emoji={current?.emoji || '🌱'}
+          onAsk={() => void speak('Are you still there?')}
+          onSignOut={leaveTablet}
+        />
+      )}
       {songChore && (
         <BeatTheSong
           chore={songChore}
           busy={busy}
           colors={colors}
           speaker={(text, label) => <SpeakButton compact text={text} label={label} />}
+          onPlayingChange={setSongPlaying}
           onClose={() => setSongChore(null)}
           onDone={async (c) => {
             const audio = prepareCompletionAudio();
