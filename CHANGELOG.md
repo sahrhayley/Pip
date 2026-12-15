@@ -9,6 +9,10 @@ Versions up to 0.4.0 were labeled after the fact, using the commit history.
 - The hosted copy does not accept new family sign-ups
 - Vercel setup (`api/index.mjs`, `vercel.json`): leaves out unused voice files, reads real visitor addresses for login limits, runs on Node 22
 
+### Sign-in screen
+- The faint sparkle on the purple banner is now the outline of the Pip star, on every screen that has it
+- No Read aloud button on parent sign-in; on child sign-in it sits to the right of Picture login
+
 ### Removed
 - Unused Supabase file and package
 

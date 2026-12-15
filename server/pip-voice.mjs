@@ -63,5 +63,4 @@ export const publicSpeech = new Set([
   'Ask a grown-up for your code. Pick three pictures, then pick them again.',
   'Type your code, tap your pictures, then tap sign in.',
   'Create your family. Enter your name, family name, email and password.',
-  'Parent login. Enter your email and password.',
 ]);

@@ -2463,22 +2463,24 @@ function Login({
             Child
           </button>
         </div>
-        <h2>
-          {mode === 'register'
-            ? 'Create your family'
-            : mode === 'child'
-              ? 'Picture login'
-              : 'Parent login'}
-        </h2>
-        <SpeakButton
-          text={
-            mode === 'child'
-              ? 'Type your code, tap your pictures, then tap sign in.'
-              : mode === 'register'
-                ? 'Create your family. Enter your name, family name, email and password.'
-                : 'Parent login. Enter your email and password.'
-          }
-        />
+        <div className={mode === 'child' ? 'login-title-row' : undefined}>
+          <h2>
+            {mode === 'register'
+              ? 'Create your family'
+              : mode === 'child'
+                ? 'Picture login'
+                : 'Parent login'}
+          </h2>
+          {mode !== 'parent' && (
+            <SpeakButton
+              text={
+                mode === 'child'
+                  ? 'Type your code, tap your pictures, then tap sign in.'
+                  : 'Create your family. Enter your name, family name, email and password.'
+              }
+            />
+          )}
+        </div>
         <form className="item-form" onSubmit={submit}>
           {mode === 'register' && (
             <>
