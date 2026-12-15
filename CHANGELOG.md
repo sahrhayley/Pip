@@ -5,6 +5,9 @@ Versions up to 0.4.0 were labeled after the fact, using the commit history.
 
 ## [Unreleased]
 
+### Hosting
+- Vercel setup (`api/index.mjs`, `vercel.json`): leaves out unused voice files, reads real visitor addresses for login limits, runs on Node 22
+
 ### Removed
 - Unused Supabase file and package
 
