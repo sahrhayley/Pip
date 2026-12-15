@@ -6071,21 +6071,32 @@ img.chore-reward-star {
   }
 }
 
-/* Parent Chores: Earn Extra Stars and Add bonus share one line. */
+/* Parent Chores: Earn Extra Stars and Add bonus share one line and are the same size. */
 .bonus-motion-anchor > .bonus-opportunities-panel {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   column-gap: 10px;
 }
-.bonus-motion-anchor .bonus-heading {
-  flex: 1;
+.bonus-motion-anchor .bonus-heading,
+.bonus-motion-anchor .bonus-opportunities-panel > .add-item {
+  flex: 1 1 0;
+  align-self: stretch;
   min-width: 0;
   margin: 0;
 }
+.bonus-motion-anchor .bonus-heading {
+  align-items: stretch;
+}
+.bonus-motion-anchor .bonus-heading-main,
+.bonus-motion-anchor .bonus-heading-main h2 {
+  display: flex;
+  flex: 1;
+}
+.bonus-motion-anchor .bonus-heading-main .pip-action-button.bonus-toggle-action,
 .bonus-motion-anchor .bonus-opportunities-panel > .add-item {
-  flex: 0 0 auto;
-  margin: 0;
+  min-height: 56px;
+  font-size: calc(clamp(16px, 2.4vw, 20px) * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Parent bonus buttons */
 }
 .bonus-motion-anchor .bonus-heading-main .pip-action-button.bonus-toggle-action {
   margin: 0;
@@ -6098,18 +6109,18 @@ img.chore-reward-star {
     column-gap: 6px;
     padding: 10px;
   }
-  .bonus-motion-anchor .bonus-heading {
-    gap: 6px;
-  }
-  .bonus-motion-anchor .bonus-heading-main .pip-action-button.bonus-toggle-action {
-    font-size: calc(14px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Parent bonus toggle on phones */
-  }
+  .bonus-motion-anchor .bonus-heading-main .pip-action-button.bonus-toggle-action,
   .bonus-motion-anchor .bonus-opportunities-panel > .add-item {
-    font-size: calc(13px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Add bonus on phones */
+    min-height: 48px;
+    font-size: calc(12px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Parent bonus buttons on phones */
   }
   .bonus-motion-anchor .pip-action-content {
-    padding: 9px 4px;
-    gap: 4px;
+    padding: 9px 2px;
+    gap: 3px;
+  }
+  .bonus-motion-anchor .pip-star {
+    width: 14px;
+    height: 14px;
   }
 }
 /* Small phones: no room for the down arrow; the button still opens and closes. */
