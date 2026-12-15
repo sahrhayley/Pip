@@ -6050,3 +6050,71 @@ img.chore-reward-star {
     padding: 9px 3px;
   }
 }
+
+/* iPad and wider: parent Home sections sit closer together. */
+@media (min-width: 551px) {
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero {
+    margin-bottom: 6px;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero ~ .pip-motion-anchor {
+    margin: 6px 0;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero ~ .pip-motion-anchor > .panel {
+    margin: 0;
+  }
+  /* Parent Chores: Family Chores sits closer to the chores above it. */
+  .experiment-3d[data-dashboard='parent'][data-page='Chores'] .personal-chore-section {
+    margin-bottom: 0;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Chores'] .task-section.shared-chore-section {
+    margin-top: 0;
+  }
+}
+
+/* Parent Chores: Earn Extra Stars and Add bonus share one line. */
+.bonus-motion-anchor > .bonus-opportunities-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+}
+.bonus-motion-anchor .bonus-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.bonus-motion-anchor .bonus-opportunities-panel > .add-item {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.bonus-motion-anchor .bonus-heading-main .pip-action-button.bonus-toggle-action {
+  margin: 0;
+}
+.bonus-motion-anchor .bonus-expand-content {
+  flex: 0 0 100%;
+}
+@media (max-width: 550px) {
+  .bonus-motion-anchor > .bonus-opportunities-panel {
+    column-gap: 6px;
+    padding: 10px;
+  }
+  .bonus-motion-anchor .bonus-heading {
+    gap: 6px;
+  }
+  .bonus-motion-anchor .bonus-heading-main .pip-action-button.bonus-toggle-action {
+    font-size: calc(14px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Parent bonus toggle on phones */
+  }
+  .bonus-motion-anchor .bonus-opportunities-panel > .add-item {
+    font-size: calc(13px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Add bonus on phones */
+  }
+  .bonus-motion-anchor .pip-action-content {
+    padding: 9px 4px;
+    gap: 4px;
+  }
+}
+/* Small phones: no room for the down arrow; the button still opens and closes. */
+@media (max-width: 384px) {
+  .bonus-motion-anchor .bonus-toggle-action .pip-action-arrow {
+    display: none;
+  }
+}
