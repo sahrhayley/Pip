@@ -589,6 +589,19 @@ body:has(.themed-shell) {
   color: #25233c;
   font-size: calc(16px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Form inputs and dropdowns */
 }
+/* iPhone and iPad give date boxes their own width unless the native look is off. */
+.item-form input[type='date'] {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+.item-form input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
 .item-form input[type='color'] {
   height: 44px;
   padding: 5px;

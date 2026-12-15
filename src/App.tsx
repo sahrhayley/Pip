@@ -6290,13 +6290,15 @@ function ItemForm({
             />
           </label>
           <label>
-            {kind === 'chore' ? 'Reward' : 'Cost'} (
-            {currencyLabel(currency) === 'stars' ? (
-              <img className="pip-star" src={pipIconUrl('star')} alt="stars" />
-            ) : (
-              currencyLabel(currency)
-            )}
-            )
+            <span>
+              {kind === 'chore' ? 'Reward' : 'Cost'} (
+              {currencyLabel(currency) === 'stars' ? (
+                <img className="pip-star" src={pipIconUrl('star')} alt="stars" />
+              ) : (
+                currencyLabel(currency)
+              )}
+              )
+            </span>
             <input
               type="number"
               min={currency?.minor_units ? '0.01' : '1'}
