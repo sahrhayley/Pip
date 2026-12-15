@@ -5,6 +5,10 @@ Versions up to 0.4.0 were labeled after the fact, using the commit history.
 
 ## [Unreleased]
 
+### Sign-in screen
+- The faint sparkle on the purple banner is now the outline of the Pip star, on every screen that has it
+- No Read aloud button on parent sign-in; on child sign-in it sits to the right of Picture login
+
 ### Removed
 - Unused Supabase file and package
 

@@ -122,13 +122,15 @@ p {
   box-shadow: 0 6px 0 #e5cbed;
 }
 .hero:after {
-  content: '✦';
+  content: '';
   position: absolute;
   right: 8px;
-  top: -35px;
-  font-size: calc(180px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* TEXT SIZE: Hero decorative star */
-  line-height: 1;
-  color: #ffffff12;
+  top: -15px;
+  width: calc(150px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons)); /* SIZE: Hero decorative star */
+  height: calc(150px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-icons));
+  background: #ffffff12;
+  -webkit-mask: url('./assets/icons/Dashboard-Icons/webp/star.webp') center / contain no-repeat;
+  mask: url('./assets/icons/Dashboard-Icons/webp/star.webp') center / contain no-repeat;
   pointer-events: none;
 }
 .greeting {
@@ -6150,4 +6152,26 @@ img.chore-reward-star {
 .experiment-3d[data-dashboard='parent']:is([data-page='Home'], [data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
   > .read-page-footer {
   margin-top: 0;
+}
+
+/* Child sign-in: title and Read aloud share one line, button on the right. */
+.pip-shell .login-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pip-shell .login-title-row h2 {
+  margin: 0;
+}
+.pip-shell .login-title-row .speak-button {
+  flex: none;
+  margin: 0 0 0 auto;
+}
+/* The sign-in banner is short, so size the star to show all of it. */
+.login-shell .hero:after {
+  top: 8px;
+  width: auto;
+  height: calc(100% - 16px);
+  aspect-ratio: 1;
 }
