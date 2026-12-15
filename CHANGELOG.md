@@ -13,6 +13,7 @@ Versions up to 0.4.0 were labeled after the fact, using the commit history.
 - Beat the Song: on the back of a child's chore or extra-task card, pick a 1, 2 or 5 minute song, then finish before the rainbow ring runs out
 
 ### Changed
+- The "Saving for" title matches "My rewards", and on iPad the reward name and stars sit on one bigger line, with the count in a yellow pill on all screens
 - The Saving for count shows one star, after the total (0/10)
 - On the parent Manage page, the family member tabs sit above "Manage chores" and its buttons, and the "Every day" heading is gone
 - The Add chore form keeps the Reward label on one line, and its date boxes match the other boxes

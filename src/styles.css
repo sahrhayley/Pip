@@ -5633,8 +5633,12 @@ img.chore-reward-star {
   justify-content: space-between;
   gap: 8px;
 }
-.experiment-3d .saving-heading h2 {
+.experiment-3d .panel.saving-card .saving-heading h2 {
   margin: 0;
+  font-size: calc(26px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Saving for title, same as My rewards */
+  -webkit-text-stroke: 0.4px currentColor;
+  font-weight: 900;
+  font-synthesis: weight;
 }
 .saving-goal,
 .saving-choices {
@@ -5690,6 +5694,16 @@ img.chore-reward-star {
 .saving-details > span {
   font-size: calc(19px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-balances)); /* TEXT SIZE: Saving-for amount */
   font-weight: 800;
+  /* Same yellow pill as the stars on the reward cards */
+  width: fit-content;
+  max-width: 100%;
+  align-self: center;
+  padding: 3px 18px;
+  border-radius: 99px;
+  background: #fff0bd;
+  box-shadow:
+    inset 0 2px 2px #fff,
+    0 3px 5px -2px #8a5a1055;
 }
 .experiment-3d button.saving-change {
   display: flex;
@@ -5986,4 +6000,19 @@ img.chore-reward-star {
   box-shadow: none;
   color: inherit;
   text-decoration: underline;
+}
+
+/* iPad only: the reward and its stars share one bigger line */
+@media (min-width: 551px) and (pointer: coarse) {
+  .saving-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 18px;
+  }
+  .saving-details > strong,
+  .saving-details > span {
+    font-size: calc(30px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen)); /* TEXT SIZE: Saving-for name and stars on iPad */
+    line-height: 1.2;
+  }
 }
