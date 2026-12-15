@@ -3674,7 +3674,7 @@ export default function App() {
     const visible = scheduled.filter(matchesFilter);
     const bonuses = choreLibrary.filter((rule) => isBonus(rule) && matchesFilter(rule));
     const groups = [
-      { title: 'Every day', rules: visible.filter((r) => r.recurrence === 'daily') },
+      { title: '', rules: visible.filter((r) => r.recurrence === 'daily') },
       { title: 'Certain days', rules: visible.filter((r) => r.recurrence === 'custom' || r.recurrence === 'weekly') },
       { title: 'One time', rules: visible.filter((r) => r.recurrence === 'once' && !isPast(r)) },
       { title: 'Past one-time', rules: visible.filter(isPast) },
@@ -3831,6 +3831,18 @@ export default function App() {
     };
     return (
       <section className="task-section daily-chore-manager">
+        <div className="panel chore-view-tabs manage-filter" role="group" aria-label="Show chores for">
+          {filters.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={manageFilter === f.id}
+              onClick={() => setManageFilter(f.id)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
         <div className="chore-page-heading">
           <h2>Manage chores</h2>
           <AnimatedButton aria-haspopup="dialog" className="add-item" disabled={busy} onClick={() => setPastOpen(true)}>
@@ -3845,22 +3857,10 @@ export default function App() {
             ＋ Add chore
           </AnimatedButton>
         </div>
-        <div className="panel chore-view-tabs manage-filter" role="group" aria-label="Show chores for">
-          {filters.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={manageFilter === f.id}
-              onClick={() => setManageFilter(f.id)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
         {!visible.length && <p className="chore-empty">No chores here yet.</p>}
         {groups.map((group) => (
           <section className="chore-group" key={group.title}>
-            <h3 className="chore-group-title">{group.title}</h3>
+            {group.title && <h3 className="chore-group-title">{group.title}</h3>}
             {group.rules.map((rule) => choreRule(rule, kidId))}
           </section>
         ))}

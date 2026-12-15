@@ -5886,6 +5886,9 @@ img.chore-reward-star {
   .experiment-3d[data-dashboard='parent'][data-page='Chores'] .panel.chore-view-tabs {
     margin-bottom: 10px;
   }
+  .experiment-3d[data-dashboard='parent'][data-page='Chores'] .daily-chore-manager .panel.chore-view-tabs.manage-filter {
+    margin-bottom: 22px;
+  }
   .experiment-3d[data-dashboard='parent'][data-page='Chores'] .personal-chore-section {
     margin-top: 6px;
     margin-bottom: 0;
