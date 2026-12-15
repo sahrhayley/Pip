@@ -6129,3 +6129,25 @@ img.chore-reward-star {
     display: none;
   }
 }
+
+/* Parent Chores, Rewards and Profile: Read aloud / Stop sit the same distance below the page's last item as on Home. */
+.experiment-3d[data-dashboard='parent']:is([data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
+  > :has(+ .read-page-footer) {
+  margin-bottom: 6px;
+}
+.experiment-3d[data-dashboard='parent']:is([data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
+  > :has(+ .read-page-footer)
+  > :last-child,
+.experiment-3d[data-dashboard='parent']:is([data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
+  > :has(+ .read-page-footer)
+  > :last-child > :last-child,
+.experiment-3d[data-dashboard='parent']:is([data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
+  > :has(+ .read-page-footer)
+  > :last-child > :last-child > :last-child {
+  margin-bottom: 0;
+}
+/* Short pages: keep the buttons under the content instead of pinned to the screen bottom. */
+.experiment-3d[data-dashboard='parent']:is([data-page='Home'], [data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
+  > .read-page-footer {
+  margin-top: 0;
+}
