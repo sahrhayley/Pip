@@ -6016,3 +6016,138 @@ img.chore-reward-star {
     line-height: 1.2;
   }
 }
+
+/* Parent Rewards page: same heading as Chores, and each child's stars pinned right. */
+.experiment-3d .task-section > .rewards-title {
+  margin-top: 0;
+  padding-top: 0;
+}
+.reward-child-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.child-chore-group .reward-child-heading > h3 {
+  margin: 0;
+  font-size: calc(25px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-chores)); /* TEXT SIZE: Reward child name */
+}
+.reward-child-heading > .goal-intro {
+  margin: 0 0 0 auto;
+  line-height: 1.5;
+}
+/* Keeps "All children's rewards" on one line on larger phones. */
+@media (min-width: 385px) and (max-width: 480px) {
+  .rewards-title > .chore-page-heading {
+    gap: 4px;
+  }
+  .rewards-title > .chore-page-heading > h2 {
+    white-space: nowrap;
+  }
+  .rewards-title .chore-page-heading .pip-action-content {
+    padding: 9px 3px;
+  }
+}
+
+/* iPad and wider: parent Home sections sit closer together. */
+@media (min-width: 551px) {
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero {
+    margin-bottom: 6px;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero ~ .pip-motion-anchor {
+    margin: 6px 0;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Home'] .hero ~ .pip-motion-anchor > .panel {
+    margin: 0;
+  }
+  /* Parent Chores: Family Chores sits closer to the chores above it. */
+  .experiment-3d[data-dashboard='parent'][data-page='Chores'] .personal-chore-section {
+    margin-bottom: 0;
+  }
+  .experiment-3d[data-dashboard='parent'][data-page='Chores'] .task-section.shared-chore-section {
+    margin-top: 0;
+  }
+}
+
+/* Parent Chores: Earn Extra Stars and Add bonus share one line and are the same size. */
+.bonus-motion-anchor > .bonus-opportunities-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+}
+.bonus-motion-anchor .bonus-heading,
+.bonus-motion-anchor .bonus-opportunities-panel > .add-item {
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
+  margin: 0;
+}
+.bonus-motion-anchor .bonus-heading {
+  align-items: stretch;
+}
+.bonus-motion-anchor .bonus-heading-main,
+.bonus-motion-anchor .bonus-heading-main h2 {
+  display: flex;
+  flex: 1;
+}
+.bonus-motion-anchor .bonus-heading-main .pip-action-button.bonus-toggle-action,
+.bonus-motion-anchor .bonus-opportunities-panel > .add-item {
+  min-height: 56px;
+  font-size: calc(clamp(16px, 2.4vw, 20px) * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Parent bonus buttons */
+}
+.bonus-motion-anchor .bonus-heading-main .pip-action-button.bonus-toggle-action {
+  margin: 0;
+}
+.bonus-motion-anchor .bonus-expand-content {
+  flex: 0 0 100%;
+}
+@media (max-width: 550px) {
+  .bonus-motion-anchor > .bonus-opportunities-panel {
+    column-gap: 6px;
+    padding: 10px;
+  }
+  .bonus-motion-anchor .bonus-heading-main .pip-action-button.bonus-toggle-action,
+  .bonus-motion-anchor .bonus-opportunities-panel > .add-item {
+    min-height: 48px;
+    font-size: calc(12px * var(--text-all) * var(--pip-text-dashboard) * var(--pip-text-screen) * var(--text-buttons)); /* TEXT SIZE: Parent bonus buttons on phones */
+  }
+  .bonus-motion-anchor .pip-action-content {
+    padding: 9px 2px;
+    gap: 3px;
+  }
+  .bonus-motion-anchor .pip-star {
+    width: 14px;
+    height: 14px;
+  }
+}
+/* Small phones: no room for the down arrow; the button still opens and closes. */
+@media (max-width: 384px) {
+  .bonus-motion-anchor .bonus-toggle-action .pip-action-arrow {
+    display: none;
+  }
+}
+
+/* Parent Chores, Rewards and Profile: Read aloud / Stop sit the same distance below the page's last item as on Home. */
+.experiment-3d[data-dashboard='parent']:is([data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
+  > :has(+ .read-page-footer) {
+  margin-bottom: 6px;
+}
+.experiment-3d[data-dashboard='parent']:is([data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
+  > :has(+ .read-page-footer)
+  > :last-child,
+.experiment-3d[data-dashboard='parent']:is([data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
+  > :has(+ .read-page-footer)
+  > :last-child > :last-child,
+.experiment-3d[data-dashboard='parent']:is([data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
+  > :has(+ .read-page-footer)
+  > :last-child > :last-child > :last-child {
+  margin-bottom: 0;
+}
+/* Short pages: keep the buttons under the content instead of pinned to the screen bottom. */
+.experiment-3d[data-dashboard='parent']:is([data-page='Home'], [data-page='Chores'], [data-page='Rewards'], [data-page='Profile'])
+  > .read-page-footer {
+  margin-top: 0;
+}

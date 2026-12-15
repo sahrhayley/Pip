@@ -73,6 +73,7 @@ export default function BeatTheSong<T extends BeatChore>({
   speaker,
   onDone,
   onClose,
+  onPlayingChange,
 }: {
   chore: T;
   busy: boolean;
@@ -80,6 +81,7 @@ export default function BeatTheSong<T extends BeatChore>({
   speaker: (text: string, label: string) => ReactNode;
   onDone: (chore: T) => Promise<void>;
   onClose: () => void;
+  onPlayingChange: (playing: boolean) => void;
 }) {
   const [song, setSong] = useState<Song | null>(null);
   const [left, setLeft] = useState(DOTS);
@@ -127,6 +129,12 @@ export default function BeatTheSong<T extends BeatChore>({
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
   }, []);
+
+  // The shared tablet must not sign a kid out mid-song.
+  useEffect(() => {
+    onPlayingChange(playing);
+    return () => onPlayingChange(false);
+  }, [playing]);
 
   // Keep the screen awake during a song, where the browser allows it (HTTPS only).
   useEffect(() => {
